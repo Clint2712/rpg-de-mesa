@@ -99,15 +99,56 @@ details { border-top: 1px solid var(--linha); }
 summary { padding: .75rem 0; font-weight: 700; cursor: pointer; }
 details .bloco { padding-bottom: 1rem; }
 #foto-atual { width: 170px; height: 170px; margin: 0 auto; }
-#foto .arquivo { background: var(--acao); color: var(--na-acao); border-radius: 6px; min-height: 48px; place-content: center; font-weight: 700; cursor: pointer; }
-#foto .arquivo:focus-within { outline: 3px solid var(--acao); outline-offset: 2px; }
 .arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 #ficha-resumo { white-space: pre-line; }
-#lista-mesa li:has(> .acoes) { display: grid; gap: .5rem; padding: .8rem 0; }
+#lista-mesa li:has(> .acoes), #lista-mapas li { display: grid; gap: .5rem; padding: .8rem 0; }
 .npc { flex-wrap: wrap; padding: .8rem 0; } .npc .cresce { flex: 1; min-width: 8rem; overflow-wrap: anywhere; } .npc .acoes { flex-basis: 100%; }
 #imagem-mestre { width: auto; max-width: 100vw; max-height: 100dvh; margin: auto; padding: .75rem; background: #06100d; }
 #imagem-mestre img { display: block; max-width: calc(100vw - 2rem); max-height: calc(100dvh - 7rem); margin: 0 auto .75rem; border-radius: 6px; }
 #rolando[popover] { border: 0; padding: 0; background: none; color: inherit; height: auto; top: auto; }
+.aviso-janela { background: #06100df2; border: 1px solid var(--perigo); border-radius: 6px; padding: .5rem .8rem; }
+#mapa { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--mesa); overflow: hidden; }
+#mapa[open] { display: flex; flex-direction: column; }
+#mapa-area { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#mapa-cena { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#mapa-imagem, #mapa-desenho, #mapa-regua-caixa { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#mapa-desenho { overflow: hidden; }
+.grade { fill: none; stroke: #00000073; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.grade.forte { stroke: #ff3bd4; }
+.risco { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.nevoa { fill: #050807; shape-rendering: crispEdges; } .nevoa.clara { fill-opacity: .72; }
+#mapa-regua { fill: none; stroke: var(--acao); stroke-width: 4; stroke-dasharray: 9 6; filter: drop-shadow(0 0 2px #000); }
+#mapa-medida { position: absolute; transform: translate(-50%, -50%); background: #06100d; color: var(--acao); border-radius: 4px; padding: 0 .4rem; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.peca { position: absolute; width: var(--casa); height: var(--casa); transform: translate(-50%, -50%); pointer-events: none; }
+.peca img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2.5px solid var(--jogador); background: #28453c; }
+.peca.inimigo img { border-color: #ff6f55; }
+.peca.oculta img { opacity: .55; border-style: dashed; }
+.peca.escolhida { z-index: 1; } .peca.escolhida img { outline: 3px solid var(--acao); outline-offset: 1px; }
+.peca span { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #06100de6; border-radius: 4px; padding: 0 .3rem; font: 700 .8rem/1.3 "Alegreya Sans", system-ui, sans-serif; }
+#mapa-barra { position: absolute; left: env(safe-area-inset-left); top: 0; bottom: 0; display: flex; flex-flow: column wrap; justify-content: center; align-content: flex-start; gap: 3px; padding: 4px; pointer-events: none; }
+#mapa-barra button { pointer-events: auto; width: 44px; height: 44px; min-height: 0; flex: none; padding: 0; display: grid; place-items: center; background: #f4f1e8; color: #14110d; border: 1px solid #14110d; }
+#mapa-barra button[aria-pressed=true] { background: #6fc8f0; }
+#mapa-barra svg { width: 29px; height: 29px; }
+#mapa-tira { position: absolute; bottom: 6px; left: calc(56px + env(safe-area-inset-left)); right: 6px; margin-inline: auto; width: fit-content; max-width: 32rem; display: grid; gap: .4rem; background: #10231fee; border: 1px solid var(--linha); border-radius: 8px; padding: .5rem .7rem; line-height: 1.25; }
+#mapa-tira .acoes { gap: .4rem; } #mapa-tira .acoes:empty { display: none; } #mapa-tira button { padding: .3rem .8rem; }
+#mapa-tira button.cor { width: 44px; padding: 0; border: 3px solid #10231f; } #mapa-tira button.cor[aria-pressed=true] { border-color: #fff; }
+#mapa-aviso { position: absolute; top: 6px; left: calc(56px + env(safe-area-inset-left)); right: 6px; }
+#mapa-vazio { position: absolute; inset: 0 1rem 0 64px; display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; }
+#mapa-rodape #rodape { position: static; }
+#mapa-rodape #rodape .foto, #mapa-rodape #rodape svg { width: 50px; height: 50px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  #mapa[open] { flex-direction: row; }
+  #mapa-rodape #rodape { flex-direction: column; justify-content: center; align-items: center; gap: 1.2rem; height: 100%; padding: .5rem calc(.5rem + env(safe-area-inset-right)) .5rem .5rem; border-top: 0; border-left: 1px solid var(--linha); }
+  #mapa-rodape #rodape button { width: 5rem; }
+}
+#dados-mapa { width: min(30rem, 100vw); max-width: none; max-height: 100dvh; padding: 1rem; }
+#dados-mapa #painel-dados { border: 0; padding: 0; } #dados-mapa .cabeca { display: flex; justify-content: flex-end; margin-bottom: -2.6rem; }
+#lista-pecas li { padding: .6rem 0; } #lista-pecas .cresce { flex: 1; } #lista-pecas .foto { width: 52px; height: 52px; }
+.arquivo { background: var(--acao); color: var(--na-acao); border-radius: 6px; min-height: 48px; place-content: center; font-weight: 700; cursor: pointer; }
+.arquivo:focus-within { outline: 3px solid var(--acao); outline-offset: 2px; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .4rem; } legend { font-weight: 500; padding: 0; }
+#previa { position: relative; width: 100%; overflow: hidden; border: 1px solid #6b8a7e; } #previa.arrasta { touch-action: none; cursor: grab; }
+#previa img, #previa svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -166,6 +207,11 @@ details .bloco { padding-bottom: 1rem; }
       <p id="sala-papel" class="papel"></p>
       <p id="sala-encerrada" class="erro" hidden>Sala encerrada. Os jogadores não conseguem entrar até você reabrir.</p>
     </div>
+    <div class="bloco painel">
+      <h2>Mapa</h2>
+      <p id="texto-mapa" class="suave"></p>
+      <button id="abrir-mapa">Abrir mapa</button>
+    </div>
     <div class="mesa">
       <div class="bloco painel" id="painel-dados">
         <h2>Dados</h2>
@@ -218,6 +264,81 @@ details .bloco { padding-bottom: 1rem; }
     Mochila
   </button>
 </nav>
+
+<dialog id="mapa" aria-label="Mapa">
+  <div id="mapa-area">
+    <div id="mapa-cena" hidden>
+      <img id="mapa-imagem" alt="" referrerpolicy="no-referrer" draggable="false">
+      <svg id="mapa-desenho" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div id="mapa-pecas"></div>
+      <svg id="mapa-regua-caixa" aria-hidden="true"><path id="mapa-regua"/></svg>
+      <p id="mapa-medida" role="status"></p>
+    </div>
+    <div id="mapa-vazio" hidden><p id="mapa-vazio-texto"></p><button id="mapa-escolher">Escolher mapa</button></div>
+    <div id="mapa-barra" role="toolbar" aria-label="Ferramentas do mapa" aria-orientation="vertical">
+      <button data-ferramenta="mover" aria-label="Mover peças" title="Mover peças"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M18 8v42l11-10 8 17 8-4-8-16h15z" fill="currentColor"/></svg></button>
+      <button id="mapa-abrir-pecas" data-so-mestre aria-label="Peças" title="Peças"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="32" cy="20" r="11"/><path d="M12 56c0-13 8-21 20-21s20 8 20 21z"/></svg></button>
+      <button id="mapa-abrir-mapas" data-so-mestre aria-label="Mapas" title="Mapas"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 15l17-7 16 7 17-7v41l-17 7-16-7-17 7zM24 8v41M40 15v41"/></svg></button>
+      <button data-ferramenta="desenhar" aria-label="Desenhar" title="Desenhar"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 54l4-15L42 11l11 11-28 28zM36 17l11 11"/></svg></button>
+      <button data-ferramenta="regua" aria-label="Régua" title="Régua"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 44 44 6l14 14-38 38zM16 34l6 6M24 26l8 8M32 18l6 6M40 10l8 8"/></svg></button>
+      <button data-ferramenta="nevoa" data-mestre aria-label="Névoa" title="Névoa"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 32c8-13 17-19 28-19s20 6 28 19c-8 13-17 19-28 19S12 45 4 32z"/><circle cx="32" cy="32" r="8"/><path d="M10 56 54 8"/></svg></button>
+      <button id="mapa-abrir-dados" aria-label="Dados" title="Dados"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M32 6 55 19v26L32 58 9 45V19z"/><path d="M32 6 18 40h28zM9 45l9-5M55 45l-9-5M18 40l14 18 14-18M9 19l9 21M55 19l-9 21"/></svg></button>
+      <button data-fechar aria-label="Fechar mapa" title="Fechar mapa"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 14l36 36M50 14 14 50"/></svg></button>
+    </div>
+    <div id="mapa-tira" hidden><p id="mapa-dica" role="status"></p><div id="mapa-acoes" class="acoes"></div></div>
+    <p id="mapa-aviso" class="erro aviso-janela" role="alert" hidden></p>
+  </div>
+  <div id="mapa-rodape"></div>
+</dialog>
+
+<dialog id="dados-mapa" aria-label="Dados">
+  <div class="cabeca"><button class="leve" data-fechar>Fechar</button></div>
+  <div id="dados-mapa-caixa"></div>
+  <p class="erro aviso-janela" role="alert" hidden></p>
+</dialog>
+
+<dialog id="pecas" class="cheia" aria-labelledby="pecas-titulo">
+  <div class="bloco">
+    <div class="cabeca"><h1 id="pecas-titulo">Peças</h1><button class="leve" data-fechar>Fechar</button></div>
+    <p class="suave">Os seus personagens entram escondidos. Toque na peça para mostrar aos jogadores.</p>
+    <p id="sem-pecas" class="suave">Ainda não há jogadores nem personagens nesta sala.</p>
+    <ul id="lista-pecas"></ul>
+  </div>
+</dialog>
+
+<dialog id="mapas" class="cheia" aria-labelledby="mapas-titulo">
+  <div class="bloco">
+    <div class="cabeca"><h1 id="mapas-titulo">Mapas</h1><button class="leve" data-fechar>Fechar</button></div>
+    <button id="novo-mapa">Novo mapa</button>
+    <p id="sem-mapas" class="suave">Nenhum mapa guardado ainda.</p>
+    <ul id="lista-mapas"></ul>
+    <p class="erro aviso-janela" role="alert" hidden></p>
+  </div>
+</dialog>
+
+<dialog id="mapa-form" class="cheia" aria-labelledby="form-mapa-titulo">
+  <form id="form-mapa" class="bloco" novalidate>
+    <div class="cabeca"><h1 id="form-mapa-titulo"></h1><button type="button" class="leve" data-fechar>Fechar</button></div>
+    <label>Nome do mapa<input name="nome" maxlength="60" autocomplete="off"></label>
+    <fieldset id="escolha-tipo"><legend>Tipo</legend>
+      <label class="marcar"><input type="radio" name="tipo" value="batalha" checked> Batalha, com grade</label>
+      <label class="marcar"><input type="radio" name="tipo" value="mundo"> Mundo, sem grade</label>
+    </fieldset>
+    <div id="escolha-imagem" class="bloco">
+      <label class="arquivo">Escolher imagem do celular<input type="file" id="arquivo-mapa" accept="image/*"></label>
+      <label>Ou use um link<span class="junto"><input name="link" type="url" maxlength="2000" placeholder="https://" autocomplete="off"><button type="button" class="leve" id="usar-link-mapa">Usar link</button></span></label>
+      <p id="abrindo-mapa" class="suave" role="status" hidden>Abrindo a imagem...</p>
+    </div>
+    <div id="previa" hidden><img id="previa-imagem" alt="Prévia do mapa" referrerpolicy="no-referrer"><svg id="previa-grade" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div id="ajuste-grade" class="bloco">
+      <label>Quadrados na largura<span class="junto"><button type="button" class="leve quadrado" data-colunas="-1" aria-label="Menos quadrados">−</button><input name="colunas" value="20" inputmode="decimal" maxlength="5" autocomplete="off"><button type="button" class="leve quadrado" data-colunas="1" aria-label="Mais quadrados">+</button></span></label>
+      <p class="suave">Se a imagem já tem grade, arraste as linhas rosa até casarem com ela. O número aceita vírgula, como 24,9.</p>
+      <label class="marcar"><input type="checkbox" name="grade" checked> Desenhar a grade no mapa</label>
+    </div>
+    <p id="erro-mapa" class="erro" role="alert" hidden></p>
+    <button>Salvar mapa</button>
+  </form>
+</dialog>
 
 <dialog id="ficha" class="cheia" aria-labelledby="ficha-nome">
   <div class="bloco">
@@ -302,6 +423,7 @@ details .bloco { padding-bottom: 1rem; }
 <script src="dados.js"></script>
 <script src="voz.js"></script>
 <script src="personagens.js"></script>
+<script src="mapa.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -314,6 +436,9 @@ const ERROS = [
   ["ROLAGEM_INVALIDA", "Use de 1 a 10 dados e soma entre -999 e 999."],
   ["SEM_ACESSO", "Você não tem mais acesso a essa sala."],
   ["FICHA_INVALIDA", "A ficha não foi salva: algum campo não foi aceito."],
+  ["MAPAS_DEMAIS", "Esta sala já tem 50 mapas. Apague algum antes de criar outro."],
+  ["PECAS_DEMAIS", "Este mapa já tem 100 peças. Tire alguma antes de colocar outra."],
+  ["RISCOS_DEMAIS", "Este mapa já tem 200 riscos. Apague alguns antes de riscar mais."],
   ["SEM_FOTO", "Coloque uma foto nesse personagem antes de mostrar."],
   ["NotAllowedError", "O navegador bloqueou o microfone. Libere o acesso nas permissões do site e tente de novo."],
   ["NotFoundError", "Nenhum microfone encontrado neste aparelho."],
@@ -331,6 +456,7 @@ function avisar(erro) {
   const bruto = erro ? `${erro.name || ""} ${erro.code || ""} ${erro.message || erro}` : "";
   $("aviso").textContent = erro ? (ERROS.find(([c]) => bruto.includes(c)) || [0, `Algo deu errado: ${bruto.trim()}`])[1] : "";
   $("aviso").hidden = !erro;
+  for (const a of document.querySelectorAll(".aviso-janela")) { a.textContent = $("aviso").textContent; a.hidden = !erro; } // janelas abertas cobrem o de cima
 }
 async function pedir(consulta) {
   const { data, error } = await consulta;
@@ -449,7 +575,7 @@ aoEnviar("form-codigo", async (c, form) => {
 let ultimaSala = "";
 async function telaSala(id) {
   const s = await pedir(sb.from("salas")
-    .select("id, nome, mestre_id, encerrada_em, foto_mostrada, mestre:perfis!mestre_id(nome), sala_codigos(codigo), sala_jogadores(jogador_id, entrou_em, silenciado, perfis(nome))")
+    .select("id, nome, mestre_id, encerrada_em, foto_mostrada, mapa_mostrado, mestre:perfis!mestre_id(nome), sala_codigos(codigo), sala_jogadores(jogador_id, entrou_em, silenciado, perfis(nome))")
     .eq("id", id).order("entrou_em", { referencedTable: "sala_jogadores" }).maybeSingle());
   if (location.hash !== "#sala=" + id) return;
   if (!s) {
@@ -476,6 +602,7 @@ async function telaSala(id) {
   desenharMesa();
   personagens.desenhar();
   personagens.mostrarImagem();
+  mapa.desenharBotao();
   const acao = $("acao-sala");
   acao.textContent = !mestre ? "Sair da sala" : s.encerrada_em ? "Reabrir sala" : "Encerrar sala";
   acao.className = mestre && s.encerrada_em ? "" : "perigo";
@@ -532,7 +659,7 @@ $("copiar").onclick = async ev => {
 $("voltar").onclick = () => { location.hash = ""; };
 
 // ---------- Ao vivo: canal da sala, dados e voz ----------
-const personagens = iniciarPersonagens();
+const personagens = iniciarPersonagens(), mapa = iniciarMapa();
 let canal = null, voz = null, ultimaRolagem = null, filaRolagens = Promise.resolve(), naFila = 0;
 
 // O aviso não leva dados: quem recebe busca no servidor só o que tem permissão de ver.
@@ -540,7 +667,7 @@ function avisarSala() { if (canal) canal.send({ type: "broadcast", event: "mudou
 
 function abrirCanal(id) {
   fecharCanal();
-  personagens.entrar(id);
+  personagens.entrar(id); mapa.entrar(id);
   const chave = crypto.randomUUID();
   canal = sb.channel("sala:" + id, { config: { private: true, presence: { key: chave } } });
   voz = criarVoz({ canal, meuId: eu.id, chave, aoMudar: desenharMesa });
@@ -548,14 +675,14 @@ function abrirCanal(id) {
   canal.subscribe(estado => { if (estado === "SUBSCRIBED") atualizarSala(id); });
 }
 function fecharCanal() {
-  personagens.sair();
+  mapa.sair(); personagens.sair();
   if (voz) voz.sair();
   if (canal) sb.removeChannel(canal);
   canal = voz = ultimaRolagem = sala = null;
   $("historico").replaceChildren();
   $("sem-rolagens").hidden = false;
 }
-const atualizarSala = id => Promise.all([telaSala(id).then(() => personagens.buscar(id)), buscarRolagens(id)]).catch(() => {});
+const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), mapa.buscar(id)])), buscarRolagens(id)]).catch(() => {});
 
 const formula = r => `${r.resultados.length}d${r.lados}${r.bonus ? (r.bonus > 0 ? " + " : " - ") + Math.abs(r.bonus) : ""}`;
 const total = r => r.resultados.reduce((a, b) => a + b, r.bonus);
@@ -611,6 +738,7 @@ $("botoes-dados").append(...[4, 6, 8, 10, 12, 20, 100].map(lados => criarBotao("
     p_sala: id, p_quantidade: $("qtd").valueAsNumber || 0, p_lados: lados,
     p_bonus: soma(), p_secreta: !$("campo-secreta").hidden && $("secreta").checked
   }));
+  if ($("dados-mapa").open) $("dados-mapa").close(); // para ver o dado rolar em cima do mapa
   avisarSala();
   await buscarRolagens(id);
 })));
