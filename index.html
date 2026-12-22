@@ -143,7 +143,7 @@ details .bloco { padding-bottom: 1rem; }
 }
 #dados-mapa { width: min(30rem, 100vw); max-width: none; max-height: 100dvh; padding: 1rem; }
 #dados-mapa #painel-dados { border: 0; padding: 0; } #dados-mapa .cabeca { display: flex; justify-content: flex-end; margin-bottom: -2.6rem; }
-#lista-pecas li { padding: .6rem 0; } #lista-pecas .cresce { flex: 1; } #lista-pecas .foto { width: 52px; height: 52px; }
+.lista-pecas li { padding: .6rem 0; gap: .6rem; } .lista-pecas .cresce { flex: 1; } .lista-pecas button { padding: .5rem .8rem; flex: none; } .lista-pecas .foto { width: 52px; height: 52px; }
 .arquivo { background: var(--acao); color: var(--na-acao); border-radius: 6px; min-height: 48px; place-content: center; font-weight: 700; cursor: pointer; }
 .arquivo:focus-within { outline: 3px solid var(--acao); outline-offset: 2px; }
 fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .4rem; } legend { font-weight: 500; padding: 0; }
@@ -300,9 +300,14 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .4rem; } legend
 <dialog id="pecas" class="cheia" aria-labelledby="pecas-titulo">
   <div class="bloco">
     <div class="cabeca"><h1 id="pecas-titulo">Peças</h1><button class="leve" data-fechar>Fechar</button></div>
-    <p class="suave">Os seus personagens entram escondidos. Toque na peça para mostrar aos jogadores.</p>
-    <p id="sem-pecas" class="suave">Ainda não há jogadores nem personagens nesta sala.</p>
-    <ul id="lista-pecas"></ul>
+    <h2>NPCs do mestre</h2>
+    <p class="suave">Entram escondidos. Toque na peça para mostrar aos jogadores.</p>
+    <form id="form-npc"><div class="junto"><input name="nome" maxlength="60" autocomplete="off" aria-label="Nome do novo NPC" placeholder="Nome do novo NPC"><button>Criar</button></div></form>
+    <ul id="pecas-npcs" class="lista-pecas"></ul>
+    <h2>Jogadores</h2>
+    <p id="sem-pecas" class="suave">Nenhum jogador entrou ainda.</p>
+    <ul id="pecas-jogadores" class="lista-pecas"></ul>
+    <p class="erro aviso-janela" role="alert" hidden></p>
   </div>
 </dialog>
 

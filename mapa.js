@@ -362,30 +362,46 @@ function iniciarMapa() {
   // ---------- Peças (mestre) ----------
   function desenharOpcoes() {
     const lista = personagens.lista(), tem = id => m.pecas.some(p => p.personagem === id);
-    const opcao = (nome, papel, foto, jaTem, repetir, id) => {
+    const opcao = (nome, detalhe, foto, jaTem, id, npc) => {
       const li = document.createElement("li"), img = document.createElement("img"), n = document.createElement("span");
       img.className = "foto"; img.alt = ""; personagens.porFoto(img, foto);
       n.className = "cresce"; n.textContent = nome;
-      const s = document.createElement("span"); s.className = "papel" + (papel === "Só do mestre" ? " mestre" : ""); s.textContent = papel;
-      n.append(document.createElement("br"), s);
-      const b = criarBotao(jaTem ? repetir ? "Colocar outra" : "No mapa" : "Colocar", jaTem ? "leve" : "", `Colocar ${nome}`, async () => {
+      if (detalhe) {
+        const s = document.createElement("span"); s.className = "papel"; s.textContent = detalhe;
+        n.append(document.createElement("br"), s);
+      }
+      const b = criarBotao(jaTem ? npc ? "Colocar outro" : "No mapa" : "Colocar", jaTem ? "leve" : "", `Colocar ${nome}`, async () => {
         $("pecas").close();
         await colocar(await id());
       });
-      b.disabled = jaTem && !repetir;
-      li.append(img, n, b);
+      b.disabled = jaTem && !npc;
+      li.append(img, n);
+      if (npc) li.append(criarBotao("Ficha", "leve", `Abrir a ficha de ${nome}`, () => personagens.abrir("ficha", npc)));
+      li.append(b);
       return li;
     };
     const jogadores = sala.sala_jogadores.map(j => {
       const p = lista.find(x => x.jogador_id === j.jogador_id);
-      return opcao((p && p.dados.nome) || j.perfis.nome, "Jogador", p && p.foto, !!p && tem(p.id), false,
+      return opcao((p && p.dados.nome) || j.perfis.nome, "", p && p.foto, !!p && tem(p.id),
         async () => p ? p.id : pedir(sb.rpc("criar_personagem", { p_sala: sala.id, p_jogador: j.jogador_id })));
     });
-    const meus = lista.filter(p => !p.jogador_id).map(p => opcao(p.dados.nome || "Personagem sem nome", "Só do mestre", p.foto, tem(p.id), true, async () => p.id));
-    const grupo = m.tipo === "mundo" ? [opcao("Grupo", "Uma peça para todos", null, tem(null), false, async () => null)] : [];
-    $("lista-pecas").replaceChildren(...grupo, ...jogadores, ...meus);
-    $("sem-pecas").hidden = $("lista-pecas").children.length > 0;
+    const npcs = lista.filter(p => !p.jogador_id).map(p => opcao(p.dados.nome || "Personagem sem nome", "", p.foto, tem(p.id), async () => p.id, p.id));
+    const grupo = m.tipo === "mundo" ? [opcao("Grupo", "Uma peça para todos", null, tem(null), async () => null)] : [];
+    $("pecas-npcs").replaceChildren(...npcs);
+    $("pecas-jogadores").replaceChildren(...grupo, ...jogadores);
+    $("sem-pecas").hidden = jogadores.length > 0;
   }
+  aoEnviar("form-npc", async (c, f) => {
+    const nome = c.nome.value.trim();
+    if (!nome) return c.nome.focus();
+    const id = await pedir(sb.rpc("criar_personagem", { p_sala: sala.id }));
+    await pedir(sb.rpc("salvar_personagem", { p_personagem: id, p_campos: { nome } }));
+    f.reset();
+    await personagens.buscar(sala.id);
+    desenharOpcoes();
+    $("pecas-npcs").lastElementChild.scrollIntoView({ block: "nearest" });
+  });
+  $("ficha").addEventListener("close", () => { if (m && $("pecas").open) desenharOpcoes(); }); // nome ou foto podem ter mudado
   // Entra no quadrado livre mais perto do meio da tela.
   async function colocar(personagem) {
     const r = naTela(area), meio = noMapa({ x: r.width / 2, y: r.height / 2 });
