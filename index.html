@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa de RPG</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:wght@600;700&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  --mesa: #10231f; --painel: #193029; --linha: #345248; --texto: #edf1e6; --suave: #a9bdb1;
+  --acao: #f0b442; --na-acao: #1d1605; --perigo: #ff9b86; --jogador: #8fcbe6;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--mesa); color: var(--texto); font: 400 18px/1.5 "Alegreya Sans", system-ui, sans-serif; }
+h1, h2 { font-family: Alegreya, Georgia, serif; line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 6vw, 2.9rem); overflow-wrap: anywhere; }
+h2 { font-size: 1.4rem; }
+p { margin: 0; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 1.25rem; border-bottom: 1px solid var(--linha); }
+header strong { font: 700 1.2rem Alegreya, Georgia, serif; }
+header div { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+#quem { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main { max-width: 62rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+section { display: grid; gap: 2rem; }
+.estreita { max-width: 25rem; margin: 0 auto; }
+form, .bloco { display: grid; gap: .9rem; align-content: start; }
+.duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; }
+.duas > *, .painel { background: var(--painel); border: 1px solid var(--linha); border-radius: 10px; padding: 1.4rem; }
+.mesa { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.lateral { display: grid; gap: 1.25rem; }
+@media (max-width: 760px) { .mesa { grid-template-columns: minmax(0, 1fr); } }
+.opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+.acoes, #botoes-dados { display: flex; flex-wrap: wrap; gap: .6rem; }
+#botoes-dados button { min-width: 4rem; }
+label.marcar { display: flex; align-items: center; gap: .6rem; }
+.marcar input { width: 1.2rem; height: 1.2rem; accent-color: var(--acao); }
+#historico { max-height: 21rem; overflow-y: auto; }
+#historico li { min-height: 0; padding: .55rem 0; align-items: baseline; }
+#historico b { font: 700 1.5rem/1 Alegreya, Georgia, serif; font-variant-numeric: lining-nums; color: var(--jogador); }
+#historico b.mestre { color: var(--acao); }
+#rolando { position: fixed; inset: auto 0 6vh; margin: 0 auto; width: min(46rem, 100vw); pointer-events: none; overflow: hidden; text-align: center; z-index: 5; }
+#palco { display: block; width: 100%; }
+#resultado { display: inline-block; margin: .6rem 1rem 0; padding: .5rem 1.4rem; border-radius: 8px; background: #06100df2; border: 1px solid #6b8a7e; font-size: 1.15rem; }
+#resultado:empty { visibility: hidden; }
+#resultado strong { font: 700 2.4rem/1.1 Alegreya, Georgia, serif; font-variant-numeric: lining-nums; color: var(--acao); vertical-align: -.15em; margin-left: .3em; }
+label { display: grid; gap: .3rem; font-weight: 500; }
+input { font: inherit; color: inherit; background: var(--mesa); border: 1px solid #6b8a7e; border-radius: 6px; padding: .6rem .75rem; width: 100%; }
+button { font: 700 1rem "Alegreya Sans", system-ui, sans-serif; color: var(--na-acao); background: var(--acao); border: 1px solid var(--acao); border-radius: 6px; min-height: 44px; padding: .5rem 1.1rem; cursor: pointer; justify-self: start; }
+button:hover { filter: brightness(1.1); }
+button:disabled { opacity: .55; cursor: default; }
+button.leve { background: transparent; color: var(--texto); border-color: #6b8a7e; }
+button.perigo { background: transparent; color: var(--perigo); border-color: var(--perigo); }
+button.texto { background: none; border: 0; color: var(--acao); padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--acao); outline-offset: 2px; }
+.suave { color: var(--suave); }
+.erro { color: var(--perigo); font-weight: 500; }
+.topo { display: grid; gap: .5rem; justify-items: start; }
+.papel { font-weight: 700; color: var(--jogador); }
+.papel.mestre { color: var(--acao); }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.6rem; padding: .5rem 0; border-top: 1px solid var(--linha); }
+li > span:first-child { overflow-wrap: anywhere; min-width: 0; }
+.codigo { font: 700 clamp(1.8rem, 8vw, 2.5rem)/1.1 Alegreya, Georgia, serif; letter-spacing: .08em; color: var(--acao); font-variant-numeric: lining-nums; user-select: all; }
+dialog { background: var(--painel); color: inherit; border: 1px solid #6b8a7e; border-radius: 10px; padding: 1.5rem; width: min(27rem, calc(100vw - 2rem)); }
+dialog::backdrop { background: #06100dcc; }
+dialog .bloco div { display: flex; flex-wrap: wrap; gap: .75rem; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Mesa de RPG</strong>
+  <div id="conta" hidden><span id="quem"></span><button class="leve" id="sair-conta">Sair da conta</button></div>
+</header>
+<main>
+  <p id="aviso" class="erro" role="alert" hidden></p>
+
+  <section id="tela-config" class="estreita" hidden>
+    <h1>Falta ligar o banco de dados</h1>
+    <p>Preencha o endereço e a chave do Supabase no arquivo <code>config.js</code> e recarregue a página.</p>
+  </section>
+
+  <section id="tela-entrar" class="estreita" hidden>
+    <h1 id="titulo-entrar"></h1>
+    <form id="form-entrar">
+      <label id="campo-nome">Seu nome na mesa<input name="nome" maxlength="40" autocomplete="nickname"></label>
+      <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+      <label>Senha<input name="senha" type="password" required minlength="6"></label>
+      <button id="botao-entrar"></button>
+    </form>
+    <p><span id="texto-troca"></span> <button class="texto" id="trocar"></button></p>
+  </section>
+
+  <section id="tela-salas" hidden>
+    <h1>Minhas salas</h1>
+    <div class="duas">
+      <form id="form-codigo">
+        <h2>Entrar como jogador</h2>
+        <label>Código da sala<input name="codigo" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <button>Entrar na sala</button>
+      </form>
+      <form id="form-criar">
+        <h2>Criar como mestre</h2>
+        <label>Nome da sala<input name="nome" required maxlength="60" autocomplete="off"></label>
+        <button>Criar sala</button>
+      </form>
+    </div>
+    <div>
+      <ul id="lista-salas"></ul>
+      <p id="sem-salas" class="suave" hidden>Você ainda não está em nenhuma sala.</p>
+    </div>
+    <div class="bloco" id="painel-mestres" hidden>
+      <h2>Quem pode ser mestre</h2>
+      <p class="suave">Só você vê esta lista. Quem perde a autorização não cria salas novas, mas continua mestre das que já criou.</p>
+      <ul id="lista-pessoas"></ul>
+    </div>
+  </section>
+
+  <section id="tela-sala" hidden>
+    <div class="topo">
+      <button class="texto" id="voltar">Voltar para minhas salas</button>
+      <h1 id="sala-nome"></h1>
+      <p id="sala-papel" class="papel"></p>
+      <p id="sala-encerrada" class="erro" hidden>Sala encerrada. Os jogadores não conseguem entrar até você reabrir.</p>
+    </div>
+    <div class="mesa">
+      <div class="bloco painel" id="painel-dados">
+        <h2>Dados</h2>
+        <div class="opcoes">
+          <label>Quantidade<input id="qtd" type="number" min="1" max="10" value="1" inputmode="numeric"></label>
+          <label>Bônus<input id="bonus" type="number" min="-999" max="999" value="0"></label>
+        </div>
+        <label class="marcar" id="campo-secreta"><input type="checkbox" id="secreta"> Rolar em segredo, só eu vejo</label>
+        <div id="botoes-dados" role="group" aria-label="Escolha o dado para rolar"></div>
+        <ul id="historico" aria-label="Rolagens da sala"></ul>
+        <p id="sem-rolagens" class="suave">Ninguém rolou dados ainda.</p>
+      </div>
+      <div class="lateral">
+      <div class="bloco painel">
+        <h2>Na mesa</h2>
+        <div class="acoes">
+          <button id="voz"></button>
+          <button id="mudo" class="leve"></button>
+        </div>
+        <ul id="lista-mesa"></ul>
+        <p id="sem-jogadores" class="suave" hidden>Nenhum jogador entrou ainda.</p>
+      </div>
+      <div class="bloco painel" id="painel-convite">
+        <h2>Convidar jogadores</h2>
+        <p class="codigo" id="codigo"></p>
+        <p class="suave">Quem tiver uma conta entra na sala com este código.</p>
+        <button id="copiar">Copiar código</button>
+      </div>
+      </div>
+    </div>
+    <button id="acao-sala"></button>
+  </section>
+</main>
+
+<div id="rolando" hidden>
+  <canvas id="palco" aria-hidden="true"></canvas>
+  <p id="resultado" role="status"></p>
+</div>
+
+<dialog id="confirma" aria-labelledby="confirma-titulo">
+  <form method="dialog" class="bloco">
+    <h2 id="confirma-titulo"></h2>
+    <p id="confirma-texto"></p>
+    <div><button class="perigo" value="sim" id="confirma-sim"></button><button class="leve" value="nao" autofocus>Cancelar</button></div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="dados.js"></script>
+<script src="voz.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const TELAS = ["config", "entrar", "salas", "sala"];
+let sb, eu = null, criandoConta = false, sala = null, relogio;
+
+const ERROS = [
+  ["CODIGO_INVALIDO", "Nenhuma sala aberta com esse código. Confira com o mestre."],
+  ["NAO_AUTORIZADO", "Você não está autorizado a criar salas. Fale com o administrador."],
+  ["SO_O_ADMIN", "Só o administrador pode fazer isso."],
+  ["ROLAGEM_INVALIDA", "Use de 1 a 10 dados e bônus entre -999 e 999."],
+  ["SEM_ACESSO", "Você não tem mais acesso a essa sala."],
+  ["NotAllowedError", "O navegador bloqueou o microfone. Libere o acesso nas permissões do site e tente de novo."],
+  ["NotFoundError", "Nenhum microfone encontrado neste aparelho."],
+  ["SEM_MICROFONE", "A voz só funciona com o site aberto por um endereço https."],
+  ["SO_O_MESTRE", "Só o mestre da sala pode fazer isso."],
+  ["invalid_credentials", "E-mail ou senha incorretos."],
+  ["user_already_exists", "Já existe uma conta com esse e-mail. Entre com ela."],
+  ["weak_password", "Senha fraca demais. Use uma mais longa."],
+  ["email_address_invalid", "Esse e-mail não é válido."],
+  ["email_not_confirmed", "Confirme seu e-mail antes de entrar."],
+  ["rate_limit", "Muitas tentativas. Espere um pouco e tente de novo."],
+  ["Failed to fetch", "Sem conexão com o servidor. Verifique a internet e tente de novo."]
+];
+function avisar(erro) {
+  const bruto = erro ? `${erro.name || ""} ${erro.code || ""} ${erro.message || erro}` : "";
+  $("aviso").textContent = erro ? (ERROS.find(([c]) => bruto.includes(c)) || [0, `Algo deu errado: ${bruto.trim()}`])[1] : "";
+  $("aviso").hidden = !erro;
+}
+async function pedir(consulta) {
+  const { data, error } = await consulta;
+  if (error) throw error;
+  return data;
+}
+function mostrar(nome) { for (const t of TELAS) $("tela-" + t).hidden = t !== nome; }
+
+// Impede clique duplo e mostra o erro de qualquer ação.
+async function executar(botao, acao) {
+  avisar(null);
+  botao.disabled = true;
+  try { await acao(); } catch (e) { avisar(e); } finally { botao.disabled = false; }
+}
+function aoEnviar(id, acao) {
+  $(id).addEventListener("submit", ev => {
+    ev.preventDefault();
+    executar(ev.submitter || ev.target.querySelector("button"), () => acao(ev.target.elements, ev.target));
+  });
+}
+function confirmar(titulo, texto, sim) {
+  $("confirma-titulo").textContent = titulo;
+  $("confirma-texto").textContent = texto;
+  $("confirma-sim").textContent = sim;
+  const d = $("confirma");
+  d.returnValue = "";
+  d.showModal();
+  return new Promise(ok => d.addEventListener("close", () => ok(d.returnValue === "sim"), { once: true }));
+}
+function linha(nome, papel, botao) {
+  const li = document.createElement("li"), s = document.createElement("span");
+  s.textContent = nome;
+  if (papel) {
+    const p = document.createElement("span");
+    p.className = "papel" + (papel.startsWith("Mestre") ? " mestre" : "");
+    p.textContent = papel;
+    s.append(document.createElement("br"), p);
+  }
+  li.append(s);
+  if (botao) li.append(botao);
+  return li;
+}
+function criarBotao(texto, classe, rotulo, acao) {
+  const b = document.createElement("button");
+  b.textContent = texto; b.className = classe; b.setAttribute("aria-label", rotulo);
+  b.onclick = () => executar(b, acao);
+  return b;
+}
+
+// ---------- Entrar / criar conta ----------
+function telaEntrar() {
+  $("titulo-entrar").textContent = criandoConta ? "Criar conta" : "Entrar";
+  $("botao-entrar").textContent = criandoConta ? "Criar conta" : "Entrar";
+  $("texto-troca").textContent = criandoConta ? "Já tem conta?" : "Primeira vez aqui?";
+  $("trocar").textContent = criandoConta ? "Entrar" : "Criar conta";
+  $("campo-nome").hidden = !criandoConta;
+  const campos = $("form-entrar").elements;
+  campos.nome.required = criandoConta;
+  campos.senha.autocomplete = criandoConta ? "new-password" : "current-password";
+  mostrar("entrar");
+}
+$("trocar").onclick = () => { criandoConta = !criandoConta; avisar(null); telaEntrar(); };
+aoEnviar("form-entrar", async (c, form) => {
+  const email = c.email.value.trim(), password = c.senha.value;
+  if (criandoConta) {
+    const nome = c.nome.value.trim();
+    if (!nome) throw "Escreva seu nome na mesa.";
+    const { session } = await pedir(sb.auth.signUp({ email, password, options: { data: { nome } } }));
+    if (!session) throw { code: "email_not_confirmed" };
+  } else {
+    await pedir(sb.auth.signInWithPassword({ email, password }));
+  }
+  form.reset();
+  criandoConta = false;
+});
+$("sair-conta").onclick = ev => executar(ev.target, async () => {
+  await pedir(sb.auth.signOut({ scope: "local" }));
+  location.hash = "";
+});
+
+// ---------- Minhas salas ----------
+async function telaSalas() {
+  const [salas, perfil] = await Promise.all([
+    pedir(sb.from("salas").select("id, nome, mestre_id, encerrada_em").order("criada_em", { ascending: false })),
+    pedir(sb.from("perfis").select("admin, mestre").eq("id", eu.id).single())]);
+  const pessoas = perfil.admin ? await pedir(sb.rpc("listar_pessoas")) : [];
+  if (location.hash.startsWith("#sala=")) return;
+  $("lista-salas").replaceChildren(...salas.map(s => {
+    const papel = (s.mestre_id === eu.id ? "Mestre" : "Jogador") + (s.encerrada_em ? ", encerrada" : "");
+    return linha(s.nome, papel, criarBotao("Abrir", "leve", `Abrir ${s.nome}`, async () => { location.hash = "sala=" + s.id; }));
+  }));
+  $("sem-salas").hidden = salas.length > 0;
+  $("form-criar").hidden = !perfil.admin && !perfil.mestre;
+  $("painel-mestres").hidden = !perfil.admin;
+  $("lista-pessoas").replaceChildren(...pessoas.map(p =>
+    linha(`${p.nome} (${p.email})`, p.admin ? "Mestre, administrador" : p.mestre ? "Mestre autorizado" : "Jogador",
+      !p.admin && criarBotao(p.mestre ? "Retirar autorização" : "Autorizar como mestre", p.mestre ? "perigo" : "leve",
+        `${p.mestre ? "Retirar autorização de" : "Autorizar como mestre"} ${p.nome}`, async () => {
+          await pedir(sb.rpc("definir_mestre", { p_pessoa: p.id, p_mestre: !p.mestre }));
+          await telaSalas();
+        }))));
+  mostrar("salas");
+}
+aoEnviar("form-criar", async (c, form) => {
+  const nome = c.nome.value.trim();
+  if (!nome) throw "Escreva o nome da sala.";
+  const id = await pedir(sb.rpc("criar_sala", { p_nome: nome }));
+  form.reset(); location.hash = "sala=" + id;
+});
+aoEnviar("form-codigo", async (c, form) => {
+  const id = await pedir(sb.rpc("entrar_na_sala", { p_codigo: c.codigo.value }));
+  form.reset(); location.hash = "sala=" + id;
+});
+
+// ---------- Sala ----------
+let ultimaSala = "";
+async function telaSala(id) {
+  const s = await pedir(sb.from("salas")
+    .select("id, nome, mestre_id, encerrada_em, mestre:perfis!mestre_id(nome), sala_codigos(codigo), sala_jogadores(jogador_id, entrou_em, silenciado, perfis(nome))")
+    .eq("id", id).order("entrou_em", { referencedTable: "sala_jogadores" }).maybeSingle());
+  if (location.hash !== "#sala=" + id) return;
+  if (!s) {
+    location.hash = "";
+    await telaSalas();
+    avisar("Você não tem mais acesso a essa sala: ela foi encerrada ou você saiu dela.");
+    return;
+  }
+  // Só redesenha quando algo mudou, para não tirar o foco de quem está usando.
+  const retrato = JSON.stringify(s);
+  if (retrato === ultimaSala && !$("tela-sala").hidden) return;
+  ultimaSala = retrato;
+  sala = s;
+  const mestre = s.mestre_id === eu.id;
+  $("sala-nome").textContent = s.nome;
+  $("sala-papel").textContent = mestre ? "Você é o mestre" : "Você é jogador";
+  $("sala-papel").classList.toggle("mestre", mestre);
+  $("sala-encerrada").hidden = !s.encerrada_em;
+  $("painel-convite").hidden = !mestre || !!s.encerrada_em;
+  $("codigo").textContent = s.sala_codigos ? s.sala_codigos.codigo : "";
+  $("campo-secreta").hidden = !mestre;
+  $("sem-jogadores").hidden = s.sala_jogadores.length > 0;
+  if (voz) voz.definirSilenciados(s.sala_jogadores.filter(j => j.silenciado).map(j => j.jogador_id));
+  desenharMesa();
+  const acao = $("acao-sala");
+  acao.textContent = !mestre ? "Sair da sala" : s.encerrada_em ? "Reabrir sala" : "Encerrar sala";
+  acao.className = mestre && s.encerrada_em ? "" : "perigo";
+  mostrar("sala");
+}
+function desenharMesa() {
+  if (!sala) return;
+  const mestre = sala.mestre_id === eu.id;
+  const papel = (nome, id) => { const v = voz && voz.estado(id); return v ? `${nome}, ${v}` : nome; };
+  $("lista-mesa").replaceChildren(
+    linha(sala.mestre.nome, papel("Mestre", sala.mestre_id)),
+    ...sala.sala_jogadores.map(j => {
+      if (!mestre) return linha(j.perfis.nome, papel("Jogador", j.jogador_id));
+      const acoes = document.createElement("span");
+      acoes.className = "acoes";
+      acoes.append(
+        criarBotao(j.silenciado ? "Liberar voz" : "Silenciar", "leve", `${j.silenciado ? "Liberar voz de" : "Silenciar"} ${j.perfis.nome}`, async () => {
+          await pedir(sb.rpc("silenciar_jogador", { p_sala: sala.id, p_jogador: j.jogador_id, p_silenciado: !j.silenciado }));
+          await telaSala(sala.id); avisarSala();
+        }),
+        criarBotao("Remover", "perigo", `Remover ${j.perfis.nome}`, () => remover(j)));
+      return linha(j.perfis.nome, papel("Jogador", j.jogador_id), acoes);
+    }));
+  const naVoz = !!voz && voz.ativa();
+  $("voz").textContent = naVoz ? "Sair da voz" : "Entrar na voz";
+  $("voz").className = naVoz ? "perigo" : "";
+  $("mudo").hidden = !naVoz;
+  $("mudo").textContent = naVoz && voz.mudo() ? "Ligar microfone" : "Desligar microfone";
+}
+async function remover(j) {
+  if (!await confirmar(`Remover ${j.perfis.nome}?`, "O código da sala vai mudar, para que essa pessoa não entre de novo com o antigo.", "Remover jogador")) return;
+  await pedir(sb.rpc("remover_jogador", { p_sala: sala.id, p_jogador: j.jogador_id }));
+  await telaSala(sala.id); avisarSala();
+}
+$("acao-sala").onclick = ev => executar(ev.target, async () => {
+  const { id, mestre_id, encerrada_em } = sala;
+  if (mestre_id !== eu.id) {
+    if (!await confirmar("Sair da sala?", "Para voltar, você vai precisar do código.", "Sair da sala")) return;
+    await pedir(sb.rpc("sair_da_sala", { p_sala: id }));
+    location.hash = "";
+    return;
+  }
+  if (!encerrada_em && !await confirmar("Encerrar a sala?", "Os jogadores perdem o acesso na hora. Nada é apagado e você pode reabrir depois.", "Encerrar sala")) return;
+  await pedir(sb.rpc("definir_sala_encerrada", { p_sala: id, p_encerrada: !encerrada_em }));
+  await telaSala(id); avisarSala();
+});
+$("copiar").onclick = async ev => {
+  try { await navigator.clipboard.writeText($("codigo").textContent); ev.target.textContent = "Código copiado"; }
+  catch { getSelection().selectAllChildren($("codigo")); ev.target.textContent = "Código selecionado, copie"; }
+  setTimeout(() => { ev.target.textContent = "Copiar código"; }, 2000);
+};
+$("voltar").onclick = () => { location.hash = ""; };
+
+// ---------- Ao vivo: canal da sala, dados e voz ----------
+let canal = null, voz = null, ultimaRolagem = null, filaRolagens = Promise.resolve(), naFila = 0;
+
+// O aviso não leva dados: quem recebe busca no servidor só o que tem permissão de ver.
+function avisarSala() { if (canal) canal.send({ type: "broadcast", event: "mudou", payload: {} }); }
+
+function abrirCanal(id) {
+  fecharCanal();
+  const chave = crypto.randomUUID();
+  canal = sb.channel("sala:" + id, { config: { private: true, presence: { key: chave } } });
+  voz = criarVoz({ canal, meuId: eu.id, chave, aoMudar: desenharMesa });
+  canal.on("broadcast", { event: "mudou" }, () => atualizarSala(id));
+  canal.subscribe(estado => { if (estado === "SUBSCRIBED") atualizarSala(id); });
+}
+function fecharCanal() {
+  if (voz) voz.sair();
+  if (canal) sb.removeChannel(canal);
+  canal = voz = ultimaRolagem = sala = null;
+  $("historico").replaceChildren();
+  $("sem-rolagens").hidden = false;
+}
+const atualizarSala = id => Promise.all([telaSala(id), buscarRolagens(id)]).catch(() => {});
+
+const formula = r => `${r.resultados.length}d${r.lados}${r.bonus ? (r.bonus > 0 ? " + " : " - ") + Math.abs(r.bonus) : ""}`;
+const total = r => r.resultados.reduce((a, b) => a + b, r.bonus);
+function anotar(r) {
+  const li = document.createElement("li"), s = document.createElement("span"), d = document.createElement("span"), t = document.createElement("b");
+  s.textContent = `${r.autor_nome} rolou ${formula(r)}${r.secreta ? " em segredo" : ""} `;
+  d.className = "suave"; d.textContent = `[${r.resultados.join(", ")}]`;
+  t.textContent = total(r); t.className = r.do_mestre ? "mestre" : "";
+  s.append(d); li.append(s, t);
+  $("historico").prepend(li);
+  while ($("historico").children.length > 50) $("historico").lastChild.remove();
+  $("sem-rolagens").hidden = true;
+}
+async function buscarRolagens(id) {
+  const primeira = ultimaRolagem === null, meuCanal = canal;
+  let q = sb.from("rolagens").select("id, autor_nome, do_mestre, lados, bonus, resultados, secreta").eq("sala_id", id).order("id", { ascending: false }).limit(50);
+  if (!primeira) q = q.gt("id", ultimaRolagem);
+  const novas = (await pedir(q)).reverse();
+  if (canal !== meuCanal) return;
+  for (const r of novas) {
+    if (r.id <= (ultimaRolagem || 0)) continue; // outra busca já trouxe
+    ultimaRolagem = r.id;
+    if (primeira) anotar(r); else { naFila++; filaRolagens = filaRolagens.then(() => mostrarRolagem(r, meuCanal)); }
+  }
+  ultimaRolagem ??= 0;
+}
+const esperar = ms => new Promise(ok => setTimeout(ok, ms));
+async function mostrarRolagem(r, meuCanal) {
+  if (canal === meuCanal) {
+    $("resultado").textContent = "";
+    $("rolando").hidden = false;
+    await animarDados($("palco"), { lados: r.lados, resultados: r.resultados, doMestre: r.do_mestre });
+    if (canal === meuCanal) {
+      const forte = document.createElement("strong");
+      forte.textContent = total(r);
+      $("resultado").append(`${r.autor_nome} rolou ${formula(r)}`, forte);
+      anotar(r);
+      for (let i = 0; i < 30 && !(naFila > 1 && i > 7); i++) await esperar(100); // com fila, passa mais rápido
+    }
+  }
+  naFila--;
+  if (!naFila) $("rolando").hidden = true;
+}
+$("botoes-dados").append(...[4, 6, 8, 10, 12, 20, 100].map(lados => criarBotao("d" + lados, "leve", "Rolar d" + lados, async () => {
+  const id = sala.id;
+  await pedir(sb.rpc("rolar_dados", {
+    p_sala: id, p_quantidade: $("qtd").valueAsNumber || 0, p_lados: lados,
+    p_bonus: $("bonus").value === "" ? 0 : $("bonus").valueAsNumber, p_secreta: !$("campo-secreta").hidden && $("secreta").checked
+  }));
+  avisarSala();
+  await buscarRolagens(id);
+})));
+$("voz").onclick = ev => executar(ev.target, async () => {
+  if (voz.ativa()) voz.sair(); else await voz.entrar();
+  desenharMesa();
+});
+$("mudo").onclick = () => voz.alternarMudo();
+
+// ---------- Navegação ----------
+async function navegar() {
+  clearInterval(relogio);
+  fecharCanal();
+  $("conta").hidden = !eu;
+  if (!eu) return telaEntrar();
+  $("quem").textContent = eu.user_metadata.nome || eu.email;
+  const id = (location.hash.match(/^#sala=([0-9a-f-]{36})$/) || [])[1];
+  try {
+    if (!id) return await telaSalas();
+    ultimaSala = "";
+    relogio = setInterval(() => { if (!document.hidden) atualizarSala(id); }, 4000);
+    abrirCanal(id);
+    await telaSala(id);
+  } catch (e) { avisar(e); }
+}
+window.addEventListener("hashchange", () => { avisar(null); navegar(); });
+
+if (!CONFIG.url || !CONFIG.chave) mostrar("config");
+else {
+  sb = supabase.createClient(CONFIG.url, CONFIG.chave);
+  sb.auth.onAuthStateChange((evento, sessao) => {
+    const novo = sessao ? sessao.user : null;
+    if (evento !== "INITIAL_SESSION" && (novo && novo.id) === (eu && eu.id)) return;
+    eu = novo;
+    setTimeout(navegar, 0); // fora do callback, como a biblioteca exige
+  });
+}
+</script>
+</body>
+</html>
