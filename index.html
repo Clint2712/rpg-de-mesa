@@ -35,6 +35,10 @@ form, .bloco { display: grid; gap: .9rem; align-content: start; }
 .opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
 .acoes, #botoes-dados { display: flex; flex-wrap: wrap; gap: .6rem; }
 #botoes-dados button { min-width: 4rem; }
+#somar { display: grid; gap: .5rem; }
+#somar-atributos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
+#somar-atributos button { justify-self: stretch; padding: .35rem 0; line-height: 1.2; }
+#somar-atributos b { display: block; font: 700 1.4rem/1.1 Alegreya, Georgia, serif; font-variant-numeric: lining-nums; }
 label.marcar { display: flex; align-items: center; gap: .6rem; }
 .marcar input { width: 1.2rem; height: 1.2rem; accent-color: var(--acao); }
 #historico { max-height: 21rem; overflow-y: auto; }
@@ -47,7 +51,7 @@ label.marcar { display: flex; align-items: center; gap: .6rem; }
 #resultado:empty { visibility: hidden; }
 #resultado strong { font: 700 2.4rem/1.1 Alegreya, Georgia, serif; font-variant-numeric: lining-nums; color: var(--acao); vertical-align: -.15em; margin-left: .3em; }
 label { display: grid; gap: .3rem; font-weight: 500; }
-input { font: inherit; color: inherit; background: var(--mesa); border: 1px solid #6b8a7e; border-radius: 6px; padding: .6rem .75rem; width: 100%; }
+input, select { font: inherit; color: inherit; background: var(--mesa); border: 1px solid #6b8a7e; border-radius: 6px; padding: .6rem .75rem; width: 100%; }
 button { font: 700 1rem "Alegreya Sans", system-ui, sans-serif; color: var(--na-acao); background: var(--acao); border: 1px solid var(--acao); border-radius: 6px; min-height: 44px; padding: .5rem 1.1rem; cursor: pointer; justify-self: start; }
 button:hover { filter: brightness(1.1); }
 button:disabled { opacity: .55; cursor: default; }
@@ -172,6 +176,12 @@ details .bloco { padding-bottom: 1rem; }
         <div class="opcoes">
           <label>Quantidade<input id="qtd" type="number" min="1" max="10" value="1" inputmode="numeric"></label>
           <label>Bônus<input id="bonus" type="number" min="-999" max="999" value="0"></label>
+        </div>
+        <div id="somar">
+          <label id="campo-somar-de">Somar atributos de<select id="somar-de"></select></label>
+          <span id="somar-titulo">Somar atributos</span>
+          <div id="somar-atributos" role="group" aria-label="Atributos para somar ao dado"></div>
+          <p id="somar-total" class="suave" role="status"></p>
         </div>
         <label class="marcar" id="campo-secreta"><input type="checkbox" id="secreta"> Rolar em segredo, só eu vejo</label>
         <div id="botoes-dados" role="group" aria-label="Escolha o dado para rolar"></div>
@@ -603,7 +613,7 @@ $("botoes-dados").append(...[4, 6, 8, 10, 12, 20, 100].map(lados => criarBotao("
   const id = sala.id;
   await pedir(sb.rpc("rolar_dados", {
     p_sala: id, p_quantidade: $("qtd").valueAsNumber || 0, p_lados: lados,
-    p_bonus: $("bonus").value === "" ? 0 : $("bonus").valueAsNumber, p_secreta: !$("campo-secreta").hidden && $("secreta").checked
+    p_bonus: ($("bonus").value === "" ? 0 : $("bonus").valueAsNumber) + personagens.soma(), p_secreta: !$("campo-secreta").hidden && $("secreta").checked
   }));
   avisarSala();
   await buscarRolagens(id);
