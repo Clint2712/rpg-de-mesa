@@ -99,7 +99,6 @@ function iniciarPersonagens() {
       const npcs = lista.filter(p => !p.jogador_id);
       trocarLista($("lista-npcs"), [npcs.map(p => [p.id, p.foto, p.dados.nome]), sala.foto_mostrada], () => npcs.map(linhaNpc));
     }
-    desenharSoma();
     const p = oAberto();
     if (!p) { if (aberto) fechar(); return; }
     const d = p.dados;
@@ -118,48 +117,6 @@ function iniciarPersonagens() {
     $("sem-itens").hidden = !!(d.itens || []).length;
     $("mochila-dono").textContent = p.jogador_id === eu.id ? "" : nomeDe(p);
   }
-  // ---------- Somar atributos ao dado ----------
-  const ATRIBUTOS = { for: "For", hab: "Hab", res: "Res", arm: "Arm", pdf: "PdF" };
-  const somando = new Set();
-  const quemSoma = () => mestre() ? lista.find(p => p.id === $("somar-de").value) : doJogador(eu.id);
-  // O campo da ficha é texto livre: só soma quando for um número inteiro.
-  function valorDe(p, a) {
-    const v = String((p && p.dados[a]) ?? "").trim();
-    return /^[+-]?\d+$/.test(v) ? Number(v) : null;
-  }
-  const soma = () => [...somando].reduce((s, a) => s + (valorDe(quemSoma(), a) ?? 0), 0);
-  function desenharSoma() {
-    const souMestre = mestre(), npcs = lista.filter(p => !p.jogador_id), de = $("somar-de");
-    $("somar").hidden = souMestre && !npcs.length;
-    $("campo-somar-de").hidden = !souMestre;
-    $("somar-titulo").hidden = souMestre;
-    trocarLista(de, npcs.map(p => [p.id, nomeDe(p)]), () => {
-      const antes = de.value;
-      return [new Option("Ninguém", ""), ...npcs.map(p => new Option(nomeDe(p), p.id, false, p.id === antes))];
-    });
-    const p = quemSoma(), valores = Object.keys(ATRIBUTOS).map(a => valorDe(p, a));
-    $("somar-atributos").hidden = souMestre && !p;
-    for (const [i, b] of [...$("somar-atributos").children].entries()) {
-      const a = b.dataset.atributo, ligado = somando.has(a) && valores[i] !== null;
-      b.disabled = valores[i] === null;
-      b.className = ligado ? "" : "leve";
-      b.setAttribute("aria-pressed", ligado);
-      b.lastElementChild.textContent = valores[i] ?? "-";
-    }
-    const s = soma(), algum = valores.some(v => v !== null);
-    $("somar-total").hidden = souMestre && !p;
-    $("somar-total").textContent = !algum ? "Preencha os atributos na ficha para somar aqui."
-      : valores.some((v, i) => v !== null && somando.has(Object.keys(ATRIBUTOS)[i])) ? `Soma no dado: ${s < 0 ? "-" : "+"}${Math.abs(s)}`
-      : "Toque no que quiser somar ao dado.";
-  }
-  $("somar-atributos").append(...Object.entries(ATRIBUTOS).map(([a, nome]) => {
-    const b = document.createElement("button"), v = document.createElement("b");
-    b.type = "button"; b.dataset.atributo = a; b.append(nome, v);
-    b.onclick = () => { if (!somando.delete(a)) somando.add(a); desenharSoma(); };
-    return b;
-  }));
-  $("somar-de").onchange = () => { somando.clear(); desenharSoma(); };
-
   function linhaNpc(p) {
     const li = document.createElement("li"), img = document.createElement("img"), nome = document.createElement("span"), acoes = document.createElement("span");
     img.className = "foto"; img.alt = ""; porFoto(img, p.foto);
@@ -337,13 +294,13 @@ function iniciarPersonagens() {
   window.addEventListener("beforeunload", ev => { if (enviando || Object.keys(pendentes).length) { gravar(); ev.preventDefault(); } });
 
   return {
-    buscar, abrirDoJogador, mostrarImagem, desenhar, soma,
+    buscar, abrirDoJogador, mostrarImagem, desenhar,
     entrar(id) { idSala = id; },
     sair() {
       gravar();
       fechar();
       if ($("imagem-mestre").open) $("imagem-mestre").close();
-      idSala = vista = null; lista = []; pendentes = {}; imagens.clear(); somando.clear();
+      idSala = vista = null; lista = []; pendentes = {}; imagens.clear();
       $("rodape").hidden = true;
       document.body.classList.remove("com-rodape");
     }
