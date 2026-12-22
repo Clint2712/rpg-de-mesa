@@ -149,6 +149,20 @@ details .bloco { padding-bottom: 1rem; }
 fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .4rem; } legend { font-weight: 500; padding: 0; }
 #previa { position: relative; width: 100%; overflow: hidden; border: 1px solid #6b8a7e; } #previa.arrasta { touch-action: none; cursor: grab; }
 #previa img, #previa svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#lista-manuais li, #fontes li { display: grid; gap: .5rem; padding: .8rem 0; }
+#fontes b { color: var(--acao); } #fontes p { overflow-wrap: anywhere; }
+mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px; }
+.caixa-resposta { background: var(--painel); border: 1px solid var(--acao); border-radius: 8px; padding: 1rem; }
+.caixa-resposta p { white-space: pre-line; overflow-wrap: anywhere; }
+#leitor { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--mesa); }
+#leitor[open] { display: flex; flex-direction: column; }
+#leitor .cabeca { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem .8rem; }
+#leitor-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#leitor-caixa { flex: 1; min-height: 0; overflow: auto; background: #06100d; }
+#leitor-folha { display: block; margin: 0 auto; }
+#leitor-abrindo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #06100df2; border-radius: 6px; padding: .4rem .9rem; pointer-events: none; }
+#leitor-barra { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .5rem .8rem calc(.5rem + env(safe-area-inset-bottom)); }
+#leitor-barra input { width: 4.2rem; padding: .4rem; text-align: center; } #leitor-total { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -211,6 +225,11 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .4rem; } legend
       <h2>Mapa</h2>
       <p id="texto-mapa" class="suave"></p>
       <button id="abrir-mapa">Abrir mapa</button>
+    </div>
+    <div class="bloco painel">
+      <h2>Manuais</h2>
+      <p class="suave">Regras, kits, vantagens e magias para consultar durante o jogo.</p>
+      <button id="abrir-manuais">Abrir manuais</button>
     </div>
     <div class="mesa">
       <div class="bloco painel" id="painel-dados">
@@ -345,6 +364,44 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .4rem; } legend
   </form>
 </dialog>
 
+<dialog id="manuais" class="cheia" aria-labelledby="manuais-titulo">
+  <div class="bloco">
+    <div class="cabeca"><h1 id="manuais-titulo">Manuais</h1><button class="leve" data-fechar>Fechar</button></div>
+    <p class="erro aviso-janela" role="alert" hidden></p>
+    <form id="form-pergunta" hidden><div class="junto"><input name="pergunta" maxlength="300" autocomplete="off" aria-label="Pergunta para os manuais" placeholder="Perguntar aos manuais"><button>Perguntar</button></div></form>
+    <p id="procurando" class="suave" role="status" hidden>Procurando nos manuais...</p>
+    <div id="resposta" class="bloco" hidden>
+      <div class="caixa-resposta"><h2>Resposta</h2><p id="resposta-texto" role="status"></p></div>
+      <h2 id="fontes-titulo"></h2>
+      <ul id="fontes"></ul>
+      <h2>Lista de manuais</h2>
+    </div>
+    <p id="sem-manuais" class="suave" hidden>Nenhum manual nesta sala ainda.</p>
+    <ul id="lista-manuais"></ul>
+    <form id="form-manual" novalidate hidden>
+      <h2>Adicionar manual</h2>
+      <label>Nome do manual<input name="nome" maxlength="80" autocomplete="off"></label>
+      <label class="arquivo">Escolher PDF do celular<input type="file" id="arquivo-manual" accept="application/pdf,.pdf"></label>
+      <label>Ou use um link<span class="junto"><input name="link" type="url" maxlength="2000" placeholder="https://" autocomplete="off"><button class="leve">Usar link</button></span></label>
+      <p id="enviando-manual" class="suave" role="status" hidden></p>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="leitor" aria-labelledby="leitor-nome">
+  <div class="cabeca"><h2 id="leitor-nome"></h2><button class="leve" data-fechar>Fechar</button></div>
+  <p class="erro aviso-janela" role="alert" hidden></p>
+  <div id="leitor-caixa" tabindex="0"><canvas id="leitor-folha" role="img"></canvas></div>
+  <p id="leitor-abrindo" role="status" hidden>Abrindo a página...</p>
+  <div id="leitor-barra">
+    <button class="leve quadrado" id="leitor-antes" aria-label="Página anterior">‹</button>
+    <input id="leitor-pagina" type="number" min="1" inputmode="numeric" aria-label="Ir para a página"><span id="leitor-total"></span>
+    <button class="leve quadrado" id="leitor-depois" aria-label="Próxima página">›</button>
+    <button class="leve quadrado" id="leitor-menos" aria-label="Diminuir">−</button>
+    <button class="leve quadrado" id="leitor-mais" aria-label="Aumentar">+</button>
+  </div>
+</dialog>
+
 <dialog id="ficha" class="cheia" aria-labelledby="ficha-nome">
   <div class="bloco">
     <div class="cabeca"><h1 id="ficha-nome"></h1><button class="leve" data-fechar>Fechar</button></div>
@@ -429,6 +486,7 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .4rem; } legend
 <script src="voz.js"></script>
 <script src="personagens.js"></script>
 <script src="mapa.js"></script>
+<script src="manuais.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -443,6 +501,10 @@ const ERROS = [
   ["FICHA_INVALIDA", "A ficha não foi salva: algum campo não foi aceito."],
   ["MAPAS_DEMAIS", "Esta sala já tem 50 mapas. Apague algum antes de criar outro."],
   ["PECAS_DEMAIS", "Este mapa já tem 100 peças. Tire alguma antes de colocar outra."],
+  ["MANUAIS_DEMAIS", "Esta sala já tem 50 manuais. Apague algum antes de colocar outro."],
+  ["MANUAL_GRANDE", "Este PDF é grande demais. O limite é de 50 MB e 3000 páginas."],
+  ["FunctionsFetchError", "Sem conexão com o servidor. Verifique a internet e tente de novo."],
+  ["FunctionsHttpError", "A resposta não veio desta vez. Tente de novo."],
   ["RISCOS_DEMAIS", "Este mapa já tem 200 riscos. Apague alguns antes de riscar mais."],
   ["SEM_FOTO", "Coloque uma foto nesse personagem antes de mostrar."],
   ["NotAllowedError", "O navegador bloqueou o microfone. Libere o acesso nas permissões do site e tente de novo."],
@@ -664,7 +726,7 @@ $("copiar").onclick = async ev => {
 $("voltar").onclick = () => { location.hash = ""; };
 
 // ---------- Ao vivo: canal da sala, dados e voz ----------
-const personagens = iniciarPersonagens(), mapa = iniciarMapa();
+const personagens = iniciarPersonagens(), mapa = iniciarMapa(), manuais = iniciarManuais();
 let canal = null, voz = null, ultimaRolagem = null, filaRolagens = Promise.resolve(), naFila = 0;
 
 // O aviso não leva dados: quem recebe busca no servidor só o que tem permissão de ver.
@@ -680,14 +742,14 @@ function abrirCanal(id) {
   canal.subscribe(estado => { if (estado === "SUBSCRIBED") atualizarSala(id); });
 }
 function fecharCanal() {
-  mapa.sair(); personagens.sair();
+  mapa.sair(); personagens.sair(); manuais.sair();
   if (voz) voz.sair();
   if (canal) sb.removeChannel(canal);
   canal = voz = ultimaRolagem = sala = null;
   $("historico").replaceChildren();
   $("sem-rolagens").hidden = false;
 }
-const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), mapa.buscar(id)])), buscarRolagens(id)]).catch(() => {});
+const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), mapa.buscar(id), manuais.buscar(id)])), buscarRolagens(id)]).catch(() => {});
 
 const formula = r => `${r.resultados.length}d${r.lados}${r.bonus ? (r.bonus > 0 ? " + " : " - ") + Math.abs(r.bonus) : ""}`;
 const total = r => r.resultados.reduce((a, b) => a + b, r.bonus);
