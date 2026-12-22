@@ -171,8 +171,9 @@ details .bloco { padding-bottom: 1rem; }
         <h2>Dados</h2>
         <div class="opcoes">
           <label>Quantidade<input id="qtd" type="number" min="1" max="10" value="1" inputmode="numeric"></label>
-          <label>Bônus<input id="bonus" type="number" min="-999" max="999" value="0"></label>
+          <label>Somar<input id="bonus" maxlength="80" autocomplete="off" placeholder="3+1+3" aria-describedby="soma"></label>
         </div>
+        <p id="soma" class="suave" role="status"></p>
         <label class="marcar" id="campo-secreta"><input type="checkbox" id="secreta"> Rolar em segredo, só eu vejo</label>
         <div id="botoes-dados" role="group" aria-label="Escolha o dado para rolar"></div>
         <ul id="historico" aria-label="Rolagens da sala"></ul>
@@ -310,7 +311,7 @@ const ERROS = [
   ["CODIGO_INVALIDO", "Nenhuma sala aberta com esse código. Confira com o mestre."],
   ["NAO_AUTORIZADO", "Você não está autorizado a criar salas. Fale com o administrador."],
   ["SO_O_ADMIN", "Só o administrador pode fazer isso."],
-  ["ROLAGEM_INVALIDA", "Use de 1 a 10 dados e bônus entre -999 e 999."],
+  ["ROLAGEM_INVALIDA", "Use de 1 a 10 dados e soma entre -999 e 999."],
   ["SEM_ACESSO", "Você não tem mais acesso a essa sala."],
   ["FICHA_INVALIDA", "A ficha não foi salva: algum campo não foi aceito."],
   ["SEM_FOTO", "Coloque uma foto nesse personagem antes de mostrar."],
@@ -599,11 +600,16 @@ async function mostrarRolagem(r, meuCanal) {
   naFila--;
   if (!naFila) $("rolando").hidden = true;
 }
+// Soma todos os números escritos: "3+1+3" ou "Hab 3 + For 1 + espada 3" dão 7.
+const soma = () => [...$("bonus").value.matchAll(/([+-])?[^\d+-]*(\d+)/g)].reduce((s, [, sinal, n]) => s + (sinal === "-" ? -n : +n), 0);
+function mostrarSoma() { const s = soma(); $("soma").textContent = `Soma no dado: ${s < 0 ? "-" : "+"}${Math.abs(s)}`; }
+$("bonus").oninput = mostrarSoma;
+mostrarSoma();
 $("botoes-dados").append(...[4, 6, 8, 10, 12, 20, 100].map(lados => criarBotao("d" + lados, "leve", "Rolar d" + lados, async () => {
   const id = sala.id;
   await pedir(sb.rpc("rolar_dados", {
     p_sala: id, p_quantidade: $("qtd").valueAsNumber || 0, p_lados: lados,
-    p_bonus: $("bonus").value === "" ? 0 : $("bonus").valueAsNumber, p_secreta: !$("campo-secreta").hidden && $("secreta").checked
+    p_bonus: soma(), p_secreta: !$("campo-secreta").hidden && $("secreta").checked
   }));
   avisarSala();
   await buscarRolagens(id);
