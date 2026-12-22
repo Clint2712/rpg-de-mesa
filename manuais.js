@@ -19,7 +19,7 @@ function iniciarManuais() {
   // ---------- Lista ----------
   async function buscar(id) {
     if (!$("manuais").open || !sala || sala.id !== id) return;
-    const novos = await pedir(sb.from("manuais").select("id, nome, link, tamanho, com_busca").eq("sala_id", id).order("criado_em"));
+    const novos = await pedir(sb.from("manuais").select("id, nome, link, tamanho, com_busca, liberado").eq("sala_id", id).order("criado_em"));
     if (!sala || sala.id !== id) return;
     const souMestre = mestre(), chave = JSON.stringify([id, souMestre, novos]);
     if ($("lista-manuais").dataset.chave === chave) return; // não tira o foco de quem está usando
@@ -30,11 +30,21 @@ function iniciarManuais() {
       tipo.className = "suave";
       tipo.textContent = m.link ? "Link, abre em outra aba e não entra na busca" : m.com_busca ? "PDF" : "PDF escaneado, não entra na busca";
       nome.append(m.nome, document.createElement("br"), tipo);
+      if (souMestre) {
+        const quemVe = document.createElement("span");
+        quemVe.className = m.liberado ? "papel" : "suave";
+        quemVe.textContent = m.liberado ? "Liberado para os jogadores" : "Só você vê";
+        nome.append(document.createElement("br"), quemVe);
+      }
       acoes.className = "acoes";
       acoes.append(criarBotao("Abrir", "", `Abrir ${m.nome}`, async () => {
         if (m.link) window.open(m.link, "_blank", "noopener,noreferrer"); else await ler(m, 1);
       }));
-      if (souMestre) acoes.append(criarBotao("Apagar", "perigo", `Apagar ${m.nome}`, () => apagar(m)));
+      if (souMestre) acoes.append(criarBotao(m.liberado ? "Ocultar" : "Liberar", "leve", `${m.liberado ? "Ocultar" : "Liberar"} ${m.nome}`, async () => {
+        await pedir(sb.rpc("liberar_manual", { p_manual: m.id, p_liberado: !m.liberado }));
+        avisarSala();
+        await buscar(id);
+      }), criarBotao("Apagar", "perigo", `Apagar ${m.nome}`, () => apagar(m)));
       li.append(nome, acoes);
       return li;
     }));
@@ -142,7 +152,7 @@ function iniciarManuais() {
     p.append(...recortar(f.texto, pergunta));
     li.append(t, p, criarBotao("Abrir na página", "leve", `Abrir ${f.manual} na página ${f.pagina}`, async () => {
       const m = lista.find(x => x.id === f.manual_id);
-      if (!m) throw "Este manual foi apagado.";
+      if (!m) throw "Este manual não está mais disponível.";
       await ler(m, f.pagina);
     }));
     return li;
