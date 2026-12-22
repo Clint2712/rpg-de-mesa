@@ -231,31 +231,35 @@ function iniciarPersonagens() {
     if (arquivo) salvarFoto(() => reduzir(arquivo));
   };
   // Reduz no próprio aparelho para enviar e abrir rápido.
-  async function reduzir(arquivo) {
+  async function reduzir(arquivo, lado = 1000, limite = 700000) {
     let img;
     try { img = await createImageBitmap(arquivo); } catch { throw "Este arquivo não abriu como imagem. Tente uma foto JPG ou PNG."; }
-    const escala = Math.min(1, 1000 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    const escala = Math.min(1, lado / Math.max(img.width, img.height)), c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(img.width * escala)); c.height = Math.max(1, Math.round(img.height * escala));
     const x = c.getContext("2d");
     x.fillStyle = "#193029"; x.fillRect(0, 0, c.width, c.height);
     x.drawImage(img, 0, 0, c.width, c.height);
-    for (const q of [.82, .6, .4]) { const s = c.toDataURL("image/jpeg", q); if (s.length <= 700000) return s; }
+    for (const q of [.82, .6, .4]) { const s = c.toDataURL("image/jpeg", q); if (s.length <= limite) return s; }
     throw "Essa imagem ficou grande demais. Tente outra.";
   }
   $("form-link").addEventListener("submit", ev => {
     ev.preventDefault();
     const link = ev.target.elements.link.value.trim();
     salvarFoto(async () => {
-      if (!/^https:\/\/[^\s"<>]+$/.test(link) || link.length > 2000) throw "O link precisa começar com https:// e ser o endereço da própria imagem.";
-      await new Promise((ok, erro) => {
-        const i = new Image();
-        i.referrerPolicy = "no-referrer";
-        i.onload = ok; i.onerror = () => erro("Esse link não abriu como imagem. Use o endereço da própria imagem, não o da página.");
-        i.src = link;
-      });
+      await abrirLink(link);
       return link;
     });
   });
+  // Aceita link https ou imagem já reduzida.
+  async function abrirLink(link) {
+    if (!link.startsWith("data:image/jpeg") && (!/^https:\/\/[^\s"<>]+$/.test(link) || link.length > 2000)) throw "O link precisa começar com https:// e ser o endereço da própria imagem.";
+    return new Promise((ok, erro) => {
+      const i = new Image();
+      i.referrerPolicy = "no-referrer";
+      i.onload = () => ok(i); i.onerror = () => erro("Esse link não abriu como imagem. Use o endereço da própria imagem, não o da página.");
+      i.src = link;
+    });
+  }
 
   // ---------- Personagens do mestre ----------
   $("criar-npc").onclick = ev => executar(ev.currentTarget, async () => {
@@ -294,7 +298,8 @@ function iniciarPersonagens() {
   window.addEventListener("beforeunload", ev => { if (enviando || Object.keys(pendentes).length) { gravar(); ev.preventDefault(); } });
 
   return {
-    buscar, abrirDoJogador, mostrarImagem, desenhar,
+    buscar, abrir, abrirDoJogador, mostrarImagem, desenhar, porFoto, reduzir, abrirLink,
+    lista: () => lista,
     entrar(id) { idSala = id; },
     sair() {
       gravar();
