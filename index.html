@@ -158,8 +158,8 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
 #leitor[open] { display: flex; flex-direction: column; }
 #leitor .cabeca { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem .8rem; }
 #leitor-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#leitor-caixa { flex: 1; min-height: 0; overflow: auto; background: #06100d; }
-#leitor-folha { display: block; margin: 0 auto; }
+#leitor-caixa { position: relative; overflow-anchor: none; flex: 1; min-height: 0; overflow: auto; background: #06100d; }
+.folha { margin: 0 auto 8px; background: var(--painel); } .folha canvas { display: block; width: 100%; height: 100%; }
 #leitor-abrindo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #06100df2; border-radius: 6px; padding: .4rem .9rem; pointer-events: none; }
 #leitor-barra { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .5rem .8rem calc(.5rem + env(safe-area-inset-bottom)); }
 #leitor-barra input { width: 4.2rem; padding: .4rem; text-align: center; } #leitor-total { white-space: nowrap; }
@@ -420,7 +420,7 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
 <dialog id="leitor" aria-labelledby="leitor-nome">
   <div class="cabeca"><h2 id="leitor-nome"></h2><button class="leve" data-fechar>Fechar</button></div>
   <p class="erro aviso-janela" role="alert" hidden></p>
-  <div id="leitor-caixa" tabindex="0"><canvas id="leitor-folha" role="img"></canvas></div>
+  <div id="leitor-caixa" tabindex="0"></div>
   <p id="leitor-abrindo" role="status" hidden>Abrindo a página...</p>
   <div id="leitor-barra">
     <button class="leve quadrado" id="leitor-antes" aria-label="Página anterior">‹</button>
