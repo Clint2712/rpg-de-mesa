@@ -189,7 +189,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 #abrir-chat .novas { background: var(--na-acao); color: var(--acao); margin-left: .5rem; }
 #mapa-abrir-chat { position: relative; } #mapa-abrir-chat .novas { position: absolute; top: -4px; right: -8px; border: 1px solid #14110d; }
 </style>
-<link rel="stylesheet" href="visual.css?v=12">
+<link rel="stylesheet" href="visual.css?v=13">
 </head>
 <body>
 <header>
@@ -319,7 +319,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
     <span id="rodape-pm" class="barra pm" role="img"><i></i><span></span></span>
   </button>
   <button id="abrir-mochila">
-    <img id="rodape-mochila" src="visual/mochila.svg?v=12" alt="">
+    <img id="rodape-mochila" src="visual/mochila.svg?v=13" alt="">
     Mochila
   </button>
 </nav>
@@ -343,6 +343,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
       <button data-ferramenta="nevoa" data-mestre aria-label="Névoa" title="Névoa"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 32c8-13 17-19 28-19s20 6 28 19c-8 13-17 19-28 19S12 45 4 32z"/><circle cx="32" cy="32" r="8"/><path d="M10 56 54 8"/></svg></button>
       <button id="mapa-abrir-dados" aria-label="Dados" title="Dados"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M32 6 55 19v26L32 58 9 45V19z"/><path d="M32 6 18 40h28zM9 45l9-5M55 45l-9-5M18 40l14 18 14-18M9 19l9 21M55 19l-9 21"/></svg></button>
       <button id="mapa-abrir-chat" aria-label="Chat" title="Chat"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 10h48v34H30L18 56V44H8zM19 22h26M19 32h17"/></svg><span class="novas" hidden></span></button>
+      <button id="mapa-abrir-manuais" aria-label="Manuais" title="Manuais"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M32 16c-6-5-14-6-25-6v40c11 0 19 1 25 6 6-5 14-6 25-6V10c-11 0-19 1-25 6zM32 16v40"/></svg></button>
       <button id="mapa-abrir-anotacoes" data-so-mestre aria-label="Anotações" title="Anotações"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 8h36v48H14zM8 18h10M8 32h10M8 46h10M26 22h16M26 32h16M26 42h10"/></svg></button>
       <button data-fechar aria-label="Fechar mapa" title="Fechar mapa"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 14l36 36M50 14 14 50"/></svg></button>
     </div>
@@ -547,15 +548,15 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=12"></script>
-<script src="supabase.js?v=12"></script>
-<script src="dados.js?v=12"></script>
-<script src="voz.js?v=12"></script>
-<script src="personagens.js?v=12"></script>
-<script src="mapa.js?v=12"></script>
-<script src="manuais.js?v=12"></script>
-<script src="chat.js?v=12"></script>
-<script src="anotacoes.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="supabase.js?v=13"></script>
+<script src="dados.js?v=13"></script>
+<script src="voz.js?v=13"></script>
+<script src="personagens.js?v=13"></script>
+<script src="mapa.js?v=13"></script>
+<script src="manuais.js?v=13"></script>
+<script src="chat.js?v=13"></script>
+<script src="anotacoes.js?v=13"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
