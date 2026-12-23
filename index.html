@@ -173,8 +173,16 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
 #mensagens p { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.35; }
 #mensagens time { color: var(--suave); font-size: .85rem; margin-left: .5rem; }
 #sem-mensagens { padding: 1rem; }
-#form-chat { display: flex; align-items: end; gap: .6rem; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--linha); }
+#mensagens .tipo { color: var(--suave); font-size: .85rem; border: 1px solid #6b8a7e; border-radius: 1rem; padding: 0 .5rem; margin-left: .4rem; }
+#mensagens .acao p, #mapa-falas .acao { font-style: italic; }
+#form-chat { gap: .5rem; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--linha); }
+#form-chat .junto { align-items: end; }
 #form-chat textarea { flex: 1; min-width: 0; resize: none; max-height: 8rem; }
+.caixa { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: .3rem .9rem; border: 1px solid #6b8a7e; border-radius: 6px; font-weight: 700; }
+.caixa input { width: 1.2rem; height: 1.2rem; margin: 0; padding: 0; accent-color: var(--acao); } .caixa:has(:checked) { border-color: var(--acao); background: #f0b44222; }
+select { font: inherit; color: inherit; background: var(--mesa); border: 1px solid #6b8a7e; border-radius: 6px; min-height: 44px; padding: .3rem .6rem; width: 100%; }
+#mapa-falas { position: absolute; top: 6px; left: calc(56px + env(safe-area-inset-left)); right: 6px; display: grid; gap: 4px; justify-items: start; pointer-events: none; }
+#mapa-falas p { max-width: 100%; background: #06100de0; border-radius: 8px; padding: .3rem .7rem; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .novas { background: var(--acao); color: var(--na-acao); border-radius: 1rem; padding: 0 .5rem; font: 700 .9rem/1.4rem "Alegreya Sans", system-ui, sans-serif; }
 #abrir-chat .novas { background: var(--na-acao); color: var(--acao); margin-left: .5rem; }
 #mapa-abrir-chat { position: relative; } #mapa-abrir-chat .novas { position: absolute; top: -4px; right: -8px; border: 1px solid #14110d; }
@@ -326,6 +334,7 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
       <button data-fechar aria-label="Fechar mapa" title="Fechar mapa"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 14l36 36M50 14 14 50"/></svg></button>
     </div>
     <div id="mapa-tira" hidden><p id="mapa-dica" role="status"></p><div id="mapa-acoes" class="acoes"></div></div>
+    <div id="mapa-falas" role="log" aria-label="Últimas mensagens do chat"></div>
     <p id="mapa-aviso" class="erro aviso-janela" role="alert" hidden></p>
   </div>
   <div id="mapa-rodape"></div>
@@ -414,7 +423,12 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
   <p id="sem-mensagens" class="suave">Nenhuma mensagem ainda.</p>
   <ul id="mensagens" role="log" aria-label="Mensagens da sala" tabindex="0"></ul>
   <p class="erro aviso-janela" role="alert" hidden></p>
-  <form id="form-chat"><textarea name="texto" rows="1" maxlength="1000" aria-label="Mensagem para todos" placeholder="Mensagem para todos"></textarea><button>Enviar</button></form>
+  <form id="form-chat">
+    <div class="acoes"><label class="caixa"><input type="checkbox" name="fala"> Fala</label><label class="caixa"><input type="checkbox" name="acao"> Ação</label></div>
+    <div id="chat-quem" class="acoes" role="group" aria-label="Quem fala ou age" hidden><label class="caixa"><input type="radio" name="quem" value="mestre" checked> Mestre narrando</label><label class="caixa"><input type="radio" name="quem" value="npc"> NPC</label></div>
+    <select name="npc" aria-label="Escolha o NPC" hidden></select>
+    <div class="junto"><textarea name="texto" rows="1" maxlength="1000" aria-label="Mensagem para todos" placeholder="Mensagem para todos"></textarea><button>Enviar</button></div>
+  </form>
 </dialog>
 
 <dialog id="leitor" aria-labelledby="leitor-nome">
@@ -510,14 +524,14 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=8"></script>
-<script src="supabase.js?v=8"></script>
-<script src="dados.js?v=8"></script>
-<script src="voz.js?v=8"></script>
-<script src="personagens.js?v=8"></script>
-<script src="mapa.js?v=8"></script>
-<script src="manuais.js?v=8"></script>
-<script src="chat.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="supabase.js?v=9"></script>
+<script src="dados.js?v=9"></script>
+<script src="voz.js?v=9"></script>
+<script src="personagens.js?v=9"></script>
+<script src="mapa.js?v=9"></script>
+<script src="manuais.js?v=9"></script>
+<script src="chat.js?v=9"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -539,6 +553,7 @@ const ERROS = [
   ["RISCOS_DEMAIS", "Este mapa já tem 200 riscos. Apague alguns antes de riscar mais."],
   ["SILENCIADO", "O mestre silenciou você. Sua mensagem não foi enviada."],
   ["MENSAGEM_INVALIDA", "A mensagem precisa ter de 1 a 1000 letras."],
+  ["NPC_INVALIDO", "Escolha um NPC com nome. Se ele foi apagado, escolha outro."],
   ["SEM_FOTO", "Coloque uma foto nesse personagem antes de mostrar."],
   ["NotAllowedError", "O navegador bloqueou o microfone. Libere o acesso nas permissões do site e tente de novo."],
   ["NotFoundError", "Nenhum microfone encontrado neste aparelho."],
