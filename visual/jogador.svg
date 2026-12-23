@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs>
+<radialGradient id="f" cx=".5" cy=".35" r=".75"><stop stop-color="#3f8a80"/><stop offset=".55" stop-color="#154540"/><stop offset="1" stop-color="#061a1a"/></radialGradient>
+<linearGradient id="c" x2="1" y2=".6"><stop stop-color="#4f7fc4"/><stop offset=".45" stop-color="#23457f"/><stop offset="1" stop-color="#0c1c3c"/></linearGradient>
+<linearGradient id="r" x2="1" y2=".4"><stop stop-color="#e0aa80"/><stop offset=".55" stop-color="#a56a46"/><stop offset="1" stop-color="#4a2a1f"/></linearGradient>
+<linearGradient id="o" x2="1" y2="1"><stop stop-color="#ffe9a6"/><stop offset=".5" stop-color="#e3a63a"/><stop offset="1" stop-color="#85520f"/></linearGradient></defs>
+<path d="M0 0h128v128H0z" fill="url(#f)"/>
+<g stroke="#071022" stroke-width="2.500" stroke-linejoin="round">
+<path d="M6 128c2-26 16-36 34-41h48c18 5 32 15 34 41z" fill="url(#c)"/>
+<path d="M64 10C40 12 28 34 28 60c0 14 4 25 12 32 8 6 16 9 24 9s16-3 24-9c8-7 12-18 12-32 0-26-12-48-36-50z" fill="url(#c)"/>
+<path d="M64 27c-15 3-23 16-23 33 0 19 10 33 23 36 13-3 23-17 23-36 0-17-8-30-23-33z" fill="#091226"/>
+<path d="M64 38c-11 0-17 8-17 21 0 16 8 28 17 32 9-4 17-16 17-32 0-13-6-21-17-21z" fill="url(#r)" stroke="none"/></g>
+<path d="M44 60c0-20 8-28 20-28s20 8 20 28c-3-9-9-13-20-13s-17 4-20 13z" fill="#091226"/>
+<path d="M51 61q6-4 11 0M66 61q6-4 11 0" stroke="#2a1610" stroke-width="2.600" fill="none" stroke-linecap="round"/><ellipse cx="57" cy="65" rx="2.600" ry="2.200" fill="#180d0a"/><ellipse cx="71" cy="65" rx="2.600" ry="2.200" fill="#180d0a"/>
+<path d="M64 64l-3 10h5" fill="none" stroke="#6a3c28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M58 81q6 2.500 11 0" fill="none" stroke="#4a231a" stroke-width="2.300" stroke-linecap="round"/>
+<path d="M64 27c-15 3-23 16-23 33 0 19 10 33 23 36 13-3 23-17 23-36 0-17-8-30-23-33z" fill="none" stroke="url(#o)" stroke-width="3"/>
+<path d="M34 50c2-18 10-29 23-34" fill="none" stroke="#a9c8f2" stroke-width="2.200" stroke-linecap="round" opacity=".7"/><path d="M14 122c3-15 11-22 22-27M114 122c-3-15-11-22-22-27" fill="none" stroke="url(#o)" stroke-width="2.500" stroke-linecap="round"/>
+<path d="M64 95l10 9-10 12-10-12z" fill="url(#o)" stroke="#071022" stroke-width="2"/><path d="M64 100l5 4.500-5 6-5-6z" fill="#46b8f0"/><path d="M61 104l3-3 1 3z" fill="#e6fbff"/>
+</svg>

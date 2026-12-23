@@ -1,0 +1,120 @@
+/* Aparência do site: cada tela tem o seu personagem.
+   Lua: entrada, salas e mapa. Dragão: sala e dados. Mago: manuais e anotações. Duende: chat. Orc: fichas. Elfa: mochila, peças e atrás do mapa. */
+:root {
+  --mesa: #071a18; --painel: #0b2f27; --claro: #14463a; --linha: #2f6a55; --borda: #4fa583; --texto: #f7f2e2; --suave: #a9c7b6;
+  --acao: #efb84d; --na-acao: #241703; --jogador: #84c8f4; --perigo: #ffa08c;
+  --cena: url("visual/lua.webp"); --lugar: 42% 40% / cover; --moldura: url("visual/moldura-lua.svg"); --tom: none;
+}
+body:has(#tela-sala:not([hidden])), #dados-mapa {
+  --mesa: #180807; --painel: #350f0b; --claro: #571d14; --linha: #7c3526; --borda: #c2603a; --suave: #dcb5a2;
+  --cena: url("visual/dragao.webp"); --lugar: 8% 100% / auto 122%; --moldura: url("visual/moldura-dragao.svg"); --tom: sepia(1) hue-rotate(-35deg) saturate(2.6) brightness(.75);
+}
+#mapa {
+  --mesa: #071a18; --painel: #0b2f27; --claro: #14463a; --linha: #2f6a55; --borda: #4fa583; --suave: #a9c7b6; --cena: url("visual/lua.webp"); --lugar: 42% 40% / cover;
+}
+#manuais, #leitor, #anotacoes {
+  --mesa: #070f24; --painel: #0f2348; --claro: #1b3c72; --linha: #33558f; --borda: #5f9ad6; --suave: #aec3e2; --cena: url("visual/mago.webp"); --lugar: 50% 22% / cover;
+}
+#chat {
+  --mesa: #160d06; --painel: #38240f; --claro: #573a1c; --linha: #7d5930; --borda: #b98645; --suave: #d9c09b; --cena: url("visual/duende.webp"); --lugar: 50% 14% / cover;
+}
+#ficha, #foto {
+  --mesa: #14140b; --painel: #2b2a17; --claro: #434122; --linha: #6a6636; --borda: #aaa257; --suave: #cfcaa4; --cena: url("visual/orc.webp"); --lugar: 50% 20% / cover;
+}
+#mochila, #pecas, #mapas, #mapa-form {
+  --mesa: #0a1a0c; --painel: #193718; --claro: #2a5424; --linha: #4b7a3b; --borda: #8dc063; --suave: #bcd0a8; --cena: url("visual/elfa.webp"); --lugar: 50% 12% / cover;
+}
+
+/* Base */
+body { background: var(--mesa); }
+dialog { color: var(--texto); border-color: var(--acao); }
+h1 { text-shadow: 0 2px 8px #000, 0 0 2px #000; }
+button, .arquivo { background: linear-gradient(#f7c65f, #dc9a33); border-color: #ffdc8c; border-radius: 9px; font-family: Alegreya, Georgia, serif; font-size: 1.08rem; box-shadow: 0 2px 6px #0007; }
+button.leve { background: color-mix(in srgb, var(--mesa) 72%, transparent); color: var(--texto); border-color: var(--acao); }
+button.perigo { background: color-mix(in srgb, var(--mesa) 72%, transparent); }
+button.texto, #rodape button { background: none; box-shadow: none; }
+input, textarea, select { border-color: var(--borda); border-radius: 8px; box-shadow: 0 0 8px color-mix(in srgb, var(--borda) 25%, transparent); }
+.caixa, #previa, #mensagens .tipo { border-color: var(--borda); }
+.foto { background: var(--claro); }
+.barra { background: #000a; }
+.barra.pv i { background: linear-gradient(#e2574a, #a82c24); }
+.barra.pm i { background: linear-gradient(#4a90dc, #2560a8); }
+
+/* Topo e fundo da página */
+body::before { content: ""; position: fixed; inset: auto 0 0; height: 420px; z-index: -2; background: linear-gradient(var(--mesa), color-mix(in srgb, var(--mesa) 45%, transparent)), url("visual/vale.webp") 50% / cover; filter: var(--tom); }
+body::after { content: ""; position: absolute; inset: 50px 0 auto; height: 260px; z-index: -1; background: linear-gradient(transparent 40%, color-mix(in srgb, var(--mesa) 80%, transparent) 74%, var(--mesa)), var(--cena) var(--lugar) no-repeat; }
+@media (min-width: 761px) { body::after { width: min(56rem, 100%); background-size: auto, cover; background-position: 0 0, 50% 30%; margin: 0 auto; mask-image: linear-gradient(90deg, transparent, #000 25% 75%, transparent); } }
+header { position: relative; min-height: 60px; padding: .4rem .9rem; border: 0; background: var(--mesa); }
+header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -15px; height: 30px; background: url("visual/fio.svg") center / auto 30px no-repeat; pointer-events: none; }
+header strong { display: flex; align-items: center; gap: .5rem; flex: none; font-size: 1.15rem; }
+header strong svg { width: 34px; height: 34px; }
+header .leve { flex: none; min-height: 44px; padding: .3rem .8rem; }
+main { padding: 110px 14px 4rem; }
+section { gap: 14px; }
+.duas { gap: 14px; }
+.topo { align-content: end; gap: .1rem; }
+.topo #voltar { min-height: 32px; padding: 0 .6rem; margin: 0 0 .3rem; border-radius: 8px; background: color-mix(in srgb, var(--mesa) 78%, transparent); color: #ffd98c; }
+.topo p { text-shadow: 0 1px 4px #000; }
+
+/* Cartões com moldura */
+.duas > *, .painel, #lista-salas li, #form-entrar { position: relative; isolation: isolate; background: none; border: 0; padding: 1.1rem 1.15rem; }
+:is(.duas > *, .painel, #lista-salas li, #form-entrar)::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 32px solid transparent; border-image: var(--moldura) 32 fill / 32px stretch; pointer-events: none; }
+#lista-salas li { margin-bottom: 14px; }
+#lista-salas li > span:first-child { font-size: 1.15rem; }
+
+/* Sala: chat, anotações, mapa e manuais viram atalhos */
+#tela-sala { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#tela-sala > * { grid-column: 1 / -1; }
+#tela-sala > .atalho { grid-column: span 2; justify-items: center; align-content: center; gap: .1rem; padding: .8rem .3rem .7rem; text-align: center; }
+#tela-sala:has(#painel-anotacoes:not([hidden])) > .atalho { grid-column: span 3; }
+@media (min-width: 761px) { #tela-sala:has(#painel-anotacoes:not([hidden])) { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+.atalho > svg { width: 42px; height: 42px; color: var(--acao); }
+.atalho h2 { font-size: 1.2rem; }
+.atalho p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.atalho button { position: absolute; inset: 0; width: 100%; height: 100%; font-size: 0; background: none; border: 0; box-shadow: none; }
+#tela-sala .atalho .novas { position: absolute; top: .6rem; right: .7rem; margin: 0; background: var(--acao); color: var(--na-acao); }
+.atalho:has(> button[hidden]) > svg { opacity: .45; }
+.atalho:has(> button[hidden]) p { position: static; width: auto; height: auto; clip-path: none; font-size: .8rem; line-height: 1.15; }
+
+/* Dados com a forma de cada um */
+#botoes-dados { justify-content: center; gap: .3rem 0; }
+#botoes-dados button { width: 25%; min-width: 0; padding: 0; display: grid; justify-items: center; line-height: 1.1; background: none; border: 0; box-shadow: none; }
+#botoes-dados svg { width: 50px; height: 50px; filter: drop-shadow(0 3px 2px #0007); }
+#botoes-dados svg path { fill: none; stroke: #5d3a10; stroke-width: 1.8; stroke-linejoin: round; }
+#botoes-dados svg path:first-child { fill: var(--acao); stroke-width: 2.6; }
+#resultado { background: var(--mesa); border-color: var(--acao); }
+
+/* Rodapé */
+#rodape { background: linear-gradient(var(--painel), var(--mesa)); border-top-color: var(--acao); }
+#rodape-mochila { width: 68px; height: 68px; }
+#mapa-rodape #rodape-mochila { width: 50px; height: 50px; }
+
+/* Janelas: o personagem fica no topo */
+.cheia, #leitor { background: var(--mesa); }
+.cheia .cabeca, .cheia .bloco > .cabeca { align-items: flex-end; margin: -1.25rem -1.25rem 0; min-height: 190px; padding: .9rem 1.25rem .8rem; border-bottom: 1px solid var(--acao); background: linear-gradient(transparent 45%, color-mix(in srgb, var(--mesa) 88%, transparent) 88%), var(--cena) var(--lugar); }
+.cheia .cabeca [data-fechar] { align-self: flex-start; flex: none; }
+.cheia h1 { font-size: 2.1rem; }
+.cheia .bloco > h2 { padding-bottom: .3rem; border-bottom: 1px solid var(--linha); }
+#chat .cabeca { flex: none; margin: 0; min-height: 150px; padding: .7rem 1rem; border-bottom-color: var(--acao); }
+@media (max-height: 560px) { .cheia .cabeca, .cheia .bloco > .cabeca, #chat .cabeca { min-height: 0; } }
+#leitor .cabeca { border-bottom: 1px solid var(--acao); }
+#leitor-barra { border-top: 1px solid var(--acao); }
+#leitor-caixa { background: #03070f; }
+.caixa-resposta { background: var(--painel); }
+#mensagens li.minha { background: var(--claro); }
+#dados-mapa { background: var(--painel); }
+#dados-mapa #painel-dados { padding: 0; }
+#dados-mapa .cabeca { position: relative; z-index: 1; }
+#dados-mapa #painel-dados::before { content: none; }
+
+/* Mapa: barra da lua, com a elfa atrás da imagem */
+#mapa-area { background: linear-gradient(#0a1a0c73, #0a1a0c73), url("visual/elfa.webp") 60% 50% / cover; }
+#mapa-barra { padding-left: 6px; gap: 5px; }
+#mapa-barra button { background: linear-gradient(var(--claro), var(--mesa)); color: var(--acao); border: 1.5px solid var(--acao); border-radius: 10px; }
+#mapa-barra button[aria-pressed=true] { background: linear-gradient(#f7c65f, #dc9a33); color: var(--na-acao); }
+#mapa-barra svg { width: 27px; height: 27px; }
+#mapa-tira { background: color-mix(in srgb, var(--mesa) 93%, transparent); border-color: var(--acao); }
+#mapa-tira button.cor { background-image: none; border-color: var(--borda); }
+#mapa-tira button.cor[aria-pressed=true] { border-color: #fff; }
+#mapa-falas p, .peca span { background: color-mix(in srgb, var(--mesa) 90%, transparent); border: 1px solid var(--borda); }
+#mapa-vazio p { background: color-mix(in srgb, var(--mesa) 85%, transparent); border-radius: 8px; padding: .5rem .9rem; }
