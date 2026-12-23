@@ -61,7 +61,7 @@ function iniciarManuais() {
     avisarSala();
     await buscar(idSala);
   }
-  $("abrir-manuais").onclick = ev => executar(ev.currentTarget, async () => {
+  $("abrir-manuais").onclick = $("mapa-abrir-manuais").onclick = ev => executar(ev.currentTarget, async () => {
     $("manuais").showModal();
     await buscar(sala.id);
   });
