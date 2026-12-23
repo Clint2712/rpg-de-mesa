@@ -530,7 +530,7 @@ function iniciarMapa() {
   $("novo-mapa").onclick = ev => executar(ev.currentTarget, () => abrirForm(null));
 
   return {
-    buscar, desenharBotao,
+    buscar, desenharBotao, pecas: () => m ? m.pecas : [],
     entrar(id) { idSala = id; },
     sair() { if (aberto()) $("mapa").close(); idSala = escolhido = null; }
   };
