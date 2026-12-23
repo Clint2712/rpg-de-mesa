@@ -174,7 +174,7 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
 #mensagens time { color: var(--suave); font-size: .85rem; margin-left: .5rem; }
 #sem-mensagens { padding: 1rem; }
 #mensagens .tipo { color: var(--suave); font-size: .85rem; border: 1px solid #6b8a7e; border-radius: 1rem; padding: 0 .5rem; margin-left: .4rem; }
-#mensagens .off { border-style: dashed; } #mensagens .off p { color: var(--suave); }
+#mensagens .off { border-style: dashed; } #mensagens .off p, #mapa-falas .off { color: var(--suave); }
 #mensagens .acao p, #mapa-falas .acao { font-style: italic; }
 #form-chat { gap: .5rem; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--linha); }
 #form-chat .junto { align-items: end; }
@@ -525,14 +525,14 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=9"></script>
-<script src="supabase.js?v=9"></script>
-<script src="dados.js?v=9"></script>
-<script src="voz.js?v=9"></script>
-<script src="personagens.js?v=9"></script>
-<script src="mapa.js?v=9"></script>
-<script src="manuais.js?v=9"></script>
-<script src="chat.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="supabase.js?v=10"></script>
+<script src="dados.js?v=10"></script>
+<script src="voz.js?v=10"></script>
+<script src="personagens.js?v=10"></script>
+<script src="mapa.js?v=10"></script>
+<script src="manuais.js?v=10"></script>
+<script src="chat.js?v=10"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
