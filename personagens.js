@@ -7,6 +7,7 @@ function iniciarPersonagens() {
   const SEM_FOTO = "visual/jogador.svg?v=12";
   const mestre = () => sala.mestre_id === eu.id;
   const doJogador = id => lista.find(p => p.jogador_id === id);
+  const posso = p => mestre() || p.jogador_id === eu.id; // a ficha de NPC que o mestre liberou é só para ler
   const oAberto = () => lista.find(p => p.id === aberto);
   const campos = [...document.querySelectorAll("#ficha [name]")].filter(c => !c.closest("form"));
 
@@ -16,7 +17,7 @@ function iniciarPersonagens() {
     if (Object.keys(pendentes).length) gravar(); // tenta de novo o que não foi salvo
     await gravando;
     const antes = versao;
-    const novos = await pedir(sb.from("personagens").select("id, jogador_id, dados, fotos(id)").eq("sala_id", id).order("criado_em"));
+    const novos = await pedir(sb.from("personagens").select("id, jogador_id, liberado, dados, fotos(id)").eq("sala_id", id).order("criado_em"));
     if (idSala !== id || versao !== antes) return; // saiu da sala ou mexeu na ficha enquanto a busca vinha
     lista = novos.map(p => ({ ...p, foto: p.fotos ? p.fotos.id : null, dados: { ...p.dados, ...pendentes[p.id] } }));
     desenhar();
@@ -105,11 +106,13 @@ function iniciarPersonagens() {
     $("ficha-nome").textContent = nomeDe(p);
     $("ficha-resumo").textContent = [d.raca, d.kit].filter(Boolean).join("\n");
     $("trocar-foto").textContent = p.foto ? "Trocar foto" : "Colocar foto";
-    $("apagar-npc").hidden = !!p.jogador_id;
+    $("apagar-npc").hidden = $("liberar-ficha").hidden = !!p.jogador_id || !souMestre;
+    $("liberar-ficha").textContent = p.liberado ? "Esconder ficha dos jogadores" : "Mostrar ficha aos jogadores";
+    $("ficha").classList.toggle("so-ler", !posso(p));
     porFoto($("ficha-foto"), p.foto); porFoto($("foto-atual"), p.foto);
     porBarra($("ficha-pv"), d, "pv", "Vida"); porBarra($("ficha-pm"), d, "pm", "Mana");
     for (const b of document.querySelectorAll("[data-barra]")) b.disabled = d[b.dataset.barra + "_max"] == null;
-    for (const c of campos) { const v = String(d[c.name] ?? ""); if (c.value !== v) c.value = v; }
+    for (const c of campos) { c.readOnly = !posso(p); const v = String(d[c.name] ?? ""); if (c.value !== v) c.value = v; }
     trocarLista($("lista-equipamentos"), [p.id, d.equipamentos], () => (d.equipamentos || []).map((e, i) =>
       linha(e.nome, "", criarBotao("Tirar", "leve", `Tirar ${e.nome}`, async () => tirar(p, "equipamentos", i)))));
     $("sem-equipamentos").hidden = !!(d.equipamentos || []).length;
@@ -269,6 +272,12 @@ function iniciarPersonagens() {
     $("dados-pessoais").open = true;
     $("dados-pessoais").querySelector("[name=nome]").focus();
   });
+  $("liberar-ficha").onclick = ev => executar(ev.currentTarget, async () => {
+    const p = oAberto();
+    if (!p) return;
+    await pedir(sb.rpc("liberar_ficha", { p_personagem: p.id, p_liberado: !p.liberado }));
+    await atualizar();
+  });
   $("apagar-npc").onclick = async ev => {
     const p = oAberto(), botao = ev.currentTarget;
     if (!p || !await confirmar(`Apagar ${nomeDe(p)}?`, "A ficha, a mochila e a foto são apagadas para sempre.", "Apagar personagem")) return;
@@ -298,7 +307,7 @@ function iniciarPersonagens() {
   window.addEventListener("beforeunload", ev => { if (enviando || Object.keys(pendentes).length) { gravar(); ev.preventDefault(); } });
 
   return {
-    buscar, abrir, abrirDoJogador, mostrarImagem, desenhar, porFoto, reduzir, abrirLink,
+    buscar, abrir, abrirDoJogador, mostrarImagem, desenhar, porFoto, porBarra, reduzir, abrirLink,
     lista: () => lista,
     entrar(id) { idSala = id; },
     sair() {
