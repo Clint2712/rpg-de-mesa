@@ -24,7 +24,7 @@ function iniciarChat() {
   const quem = m => m.npc_nome || (m.do_mestre ? "Mestre" : m.autor_nome);
   function mostrarNoMapa(m) {
     const p = document.createElement("p"), nome = document.createElement("b");
-    p.className = m.tipo === "acao" ? "acao" : "";
+    p.className = m.tipo === "acao" || m.tipo === "off" ? m.tipo : "";
     nome.className = "papel" + (m.do_mestre ? " mestre" : "");
     nome.textContent = quem(m) + (TIPOS[m.tipo] ? `[${TIPOS[m.tipo]}]` : "") + ": ";
     p.append(nome, m.texto);
@@ -68,7 +68,7 @@ function iniciarChat() {
     lista.replaceChildren(...ordem.map(m => m.li));
     if (descer) irAoFim(); else lista.scrollTop = altura; // não puxa quem está lendo mensagens antigas
     $("sem-mensagens").hidden = true;
-    if (!primeira) ordem.filter(m => m.tipo !== "off" && chegaram.some(x => x.id === m.id)).slice(-NO_MAPA).forEach(mostrarNoMapa);
+    if (!primeira) ordem.filter(m => chegaram.some(x => x.id === m.id)).slice(-NO_MAPA).forEach(mostrarNoMapa);
     if (!primeira && !$("chat").open) contar(novas + chegaram.filter(m => m.autor_id !== eu.id).length);
   }
 
