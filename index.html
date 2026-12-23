@@ -163,6 +163,21 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
 #leitor-abrindo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #06100df2; border-radius: 6px; padding: .4rem .9rem; pointer-events: none; }
 #leitor-barra { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .5rem .8rem calc(.5rem + env(safe-area-inset-bottom)); }
 #leitor-barra input { width: 4.2rem; padding: .4rem; text-align: center; } #leitor-total { white-space: nowrap; }
+#chat { padding: 0; height: 100dvh; max-height: none; overflow: hidden; }
+#chat[open] { display: flex; flex-direction: column; }
+#chat .cabeca { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 1rem; border-bottom: 1px solid var(--linha); }
+#chat .aviso-janela { margin: .5rem 1rem 0; }
+#mensagens { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .8rem 1rem; }
+#mensagens li { display: block; min-height: 0; width: fit-content; max-width: 85%; margin: 0 0 .6rem; padding: .45rem .8rem .55rem; background: var(--painel); border: 1px solid var(--linha); border-radius: 10px; }
+#mensagens li.minha { margin-left: auto; background: #28453c; }
+#mensagens p { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.35; }
+#mensagens time { color: var(--suave); font-size: .85rem; margin-left: .5rem; }
+#sem-mensagens { padding: 1rem; }
+#form-chat { display: flex; align-items: end; gap: .6rem; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--linha); }
+#form-chat textarea { flex: 1; min-width: 0; resize: none; max-height: 8rem; }
+.novas { background: var(--acao); color: var(--na-acao); border-radius: 1rem; padding: 0 .5rem; font: 700 .9rem/1.4rem "Alegreya Sans", system-ui, sans-serif; }
+#abrir-chat .novas { background: var(--na-acao); color: var(--acao); margin-left: .5rem; }
+#mapa-abrir-chat { position: relative; } #mapa-abrir-chat .novas { position: absolute; top: -4px; right: -8px; border: 1px solid #14110d; }
 </style>
 </head>
 <body>
@@ -220,6 +235,11 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
       <h1 id="sala-nome"></h1>
       <p id="sala-papel" class="papel"></p>
       <p id="sala-encerrada" class="erro" hidden>Sala encerrada. Os jogadores não conseguem entrar até você reabrir.</p>
+    </div>
+    <div class="bloco painel">
+      <h2>Chat</h2>
+      <p class="suave">Todos na sala veem todas as mensagens.</p>
+      <button id="abrir-chat">Abrir chat<span class="novas" hidden></span></button>
     </div>
     <div class="bloco painel">
       <h2>Mapa</h2>
@@ -302,6 +322,7 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
       <button data-ferramenta="regua" aria-label="Régua" title="Régua"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 44 44 6l14 14-38 38zM16 34l6 6M24 26l8 8M32 18l6 6M40 10l8 8"/></svg></button>
       <button data-ferramenta="nevoa" data-mestre aria-label="Névoa" title="Névoa"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 32c8-13 17-19 28-19s20 6 28 19c-8 13-17 19-28 19S12 45 4 32z"/><circle cx="32" cy="32" r="8"/><path d="M10 56 54 8"/></svg></button>
       <button id="mapa-abrir-dados" aria-label="Dados" title="Dados"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M32 6 55 19v26L32 58 9 45V19z"/><path d="M32 6 18 40h28zM9 45l9-5M55 45l-9-5M18 40l14 18 14-18M9 19l9 21M55 19l-9 21"/></svg></button>
+      <button id="mapa-abrir-chat" aria-label="Chat" title="Chat"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 10h48v34H30L18 56V44H8zM19 22h26M19 32h17"/></svg><span class="novas" hidden></span></button>
       <button data-fechar aria-label="Fechar mapa" title="Fechar mapa"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 14l36 36M50 14 14 50"/></svg></button>
     </div>
     <div id="mapa-tira" hidden><p id="mapa-dica" role="status"></p><div id="mapa-acoes" class="acoes"></div></div>
@@ -386,6 +407,14 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
       <p id="enviando-manual" class="suave" role="status" hidden></p>
     </form>
   </div>
+</dialog>
+
+<dialog id="chat" class="cheia" aria-labelledby="chat-titulo">
+  <div class="cabeca"><h1 id="chat-titulo">Chat</h1><button class="leve" data-fechar>Fechar</button></div>
+  <p id="sem-mensagens" class="suave">Nenhuma mensagem ainda.</p>
+  <ul id="mensagens" role="log" aria-label="Mensagens da sala" tabindex="0"></ul>
+  <p class="erro aviso-janela" role="alert" hidden></p>
+  <form id="form-chat"><textarea name="texto" rows="1" maxlength="1000" aria-label="Mensagem para todos" placeholder="Mensagem para todos"></textarea><button>Enviar</button></form>
 </dialog>
 
 <dialog id="leitor" aria-labelledby="leitor-nome">
@@ -487,6 +516,7 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
 <script src="personagens.js"></script>
 <script src="mapa.js"></script>
 <script src="manuais.js"></script>
+<script src="chat.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -506,6 +536,8 @@ const ERROS = [
   ["FunctionsFetchError", "Sem conexão com o servidor. Verifique a internet e tente de novo."],
   ["FunctionsHttpError", "A resposta não veio desta vez. Tente de novo."],
   ["RISCOS_DEMAIS", "Este mapa já tem 200 riscos. Apague alguns antes de riscar mais."],
+  ["SILENCIADO", "O mestre silenciou você. Sua mensagem não foi enviada."],
+  ["MENSAGEM_INVALIDA", "A mensagem precisa ter de 1 a 1000 letras."],
   ["SEM_FOTO", "Coloque uma foto nesse personagem antes de mostrar."],
   ["NotAllowedError", "O navegador bloqueou o microfone. Libere o acesso nas permissões do site e tente de novo."],
   ["NotFoundError", "Nenhum microfone encontrado neste aparelho."],
@@ -688,7 +720,7 @@ function desenharMesa() {
       acoes.append(
         criarBotao("Ficha", "leve", `Abrir a ficha de ${j.perfis.nome}`, () => personagens.abrirDoJogador("ficha", j.jogador_id)),
         criarBotao("Mochila", "leve", `Abrir a mochila de ${j.perfis.nome}`, () => personagens.abrirDoJogador("mochila", j.jogador_id)),
-        criarBotao(j.silenciado ? "Liberar voz" : "Silenciar", "leve", `${j.silenciado ? "Liberar voz de" : "Silenciar"} ${j.perfis.nome}`, async () => {
+        criarBotao(j.silenciado ? "Liberar fala" : "Silenciar", "leve", `${j.silenciado ? "Liberar fala de" : "Silenciar"} ${j.perfis.nome}`, async () => {
           await pedir(sb.rpc("silenciar_jogador", { p_sala: sala.id, p_jogador: j.jogador_id, p_silenciado: !j.silenciado }));
           await telaSala(sala.id); avisarSala();
         }),
@@ -726,7 +758,7 @@ $("copiar").onclick = async ev => {
 $("voltar").onclick = () => { location.hash = ""; };
 
 // ---------- Ao vivo: canal da sala, dados e voz ----------
-const personagens = iniciarPersonagens(), mapa = iniciarMapa(), manuais = iniciarManuais();
+const personagens = iniciarPersonagens(), mapa = iniciarMapa(), manuais = iniciarManuais(), chat = iniciarChat();
 let canal = null, voz = null, ultimaRolagem = null, filaRolagens = Promise.resolve(), naFila = 0;
 
 // O aviso não leva dados: quem recebe busca no servidor só o que tem permissão de ver.
@@ -742,14 +774,14 @@ function abrirCanal(id) {
   canal.subscribe(estado => { if (estado === "SUBSCRIBED") atualizarSala(id); });
 }
 function fecharCanal() {
-  mapa.sair(); personagens.sair(); manuais.sair();
+  mapa.sair(); personagens.sair(); manuais.sair(); chat.sair();
   if (voz) voz.sair();
   if (canal) sb.removeChannel(canal);
   canal = voz = ultimaRolagem = sala = null;
   $("historico").replaceChildren();
   $("sem-rolagens").hidden = false;
 }
-const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), mapa.buscar(id), manuais.buscar(id)])), buscarRolagens(id)]).catch(() => {});
+const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), mapa.buscar(id), manuais.buscar(id)])), buscarRolagens(id), chat.buscar(id)]).catch(() => {});
 
 const formula = r => `${r.resultados.length}d${r.lados}${r.bonus ? (r.bonus > 0 ? " + " : " - ") + Math.abs(r.bonus) : ""}`;
 const total = r => r.resultados.reduce((a, b) => a + b, r.bonus);
