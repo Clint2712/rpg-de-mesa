@@ -4,7 +4,7 @@ function iniciarPersonagens() {
   let lista = [], idSala = null, aberto = null, versao = 0, relogio, gravando = Promise.resolve();
   let enviando = 0, pendentes = {}; // { id do personagem: { campo: valor } } ainda não salvos
   const imagens = new Map(); // id da foto: link ou imagem
-  const SEM_FOTO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#28453c" d="M0 0h64v64H0z"/><circle cx="32" cy="25" r="12" fill="#a9bdb1"/><path d="M8 64c0-15 11-23 24-23s24 8 24 23z" fill="#a9bdb1"/></svg>');
+  const SEM_FOTO = "visual/jogador.svg?v=12";
   const mestre = () => sala.mestre_id === eu.id;
   const doJogador = id => lista.find(p => p.jogador_id === id);
   const oAberto = () => lista.find(p => p.id === aberto);
