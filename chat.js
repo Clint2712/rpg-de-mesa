@@ -2,7 +2,7 @@
 // Usa sb, eu, canal, sala e as funções de apoio do index.html.
 function iniciarChat() {
   const GUARDADAS = 200, NO_MAPA = 3, TEMPO_NO_MAPA = 20000;
-  const TIPOS = { fala: "Falando", acao: "Ação", narracao: "Narrando" };
+  const TIPOS = { fala: "Falando", acao: "Ação", narracao: "Narrando", off: "Em off" };
   const form = $("form-chat"), campos = form.elements;
   let mensagens = new Map(), ultima = null, novas = 0; // ultima: null até a primeira busca
 
@@ -35,7 +35,7 @@ function iniciarChat() {
   function desenhar(m) {
     const li = document.createElement("li"), nome = document.createElement("span"), hora = document.createElement("time"), texto = document.createElement("p");
     const quando = new Date(m.criada_em), hoje = quando.toDateString() === new Date().toDateString();
-    li.className = (m.autor_id === eu.id ? "minha" : "") + (m.tipo === "acao" ? " acao" : "");
+    li.className = (m.autor_id === eu.id ? "minha" : "") + (m.tipo === "acao" || m.tipo === "off" ? " " + m.tipo : "");
     nome.className = "papel" + (m.do_mestre ? " mestre" : "");
     nome.textContent = quem(m);
     hora.dateTime = m.criada_em;
@@ -68,7 +68,7 @@ function iniciarChat() {
     lista.replaceChildren(...ordem.map(m => m.li));
     if (descer) irAoFim(); else lista.scrollTop = altura; // não puxa quem está lendo mensagens antigas
     $("sem-mensagens").hidden = true;
-    if (!primeira) ordem.filter(m => chegaram.some(x => x.id === m.id)).slice(-NO_MAPA).forEach(mostrarNoMapa);
+    if (!primeira) ordem.filter(m => m.tipo !== "off" && chegaram.some(x => x.id === m.id)).slice(-NO_MAPA).forEach(mostrarNoMapa);
     if (!primeira && !$("chat").open) contar(novas + chegaram.filter(m => m.autor_id !== eu.id).length);
   }
 
@@ -88,8 +88,8 @@ function iniciarChat() {
     campos.npc.hidden = $("chat-quem").hidden || campos.quem.value !== "npc";
   }
   form.addEventListener("change", ev => {
-    if (ev.target === campos.fala && campos.fala.checked) campos.acao.checked = false;
-    if (ev.target === campos.acao && campos.acao.checked) campos.fala.checked = false;
+    const caixas = [campos.fala, campos.acao, campos.off];
+    if (caixas.includes(ev.target) && ev.target.checked) for (const x of caixas) x.checked = x === ev.target; // só uma por vez
     mostrarOpcoes();
   });
 
@@ -109,7 +109,7 @@ function iniciarChat() {
     if (!texto) return c.texto.focus();
     const npc = campos.npc.hidden ? null : campos.npc.value;
     if (npc === "") throw "NPC_INVALIDO";
-    const tipo = c.acao.checked ? "acao" : !c.fala.checked ? "conversa" : mestre() && !npc ? "narracao" : "fala";
+    const tipo = c.off.checked ? "off" : c.acao.checked ? "acao" : !c.fala.checked ? "conversa" : mestre() && !npc ? "narracao" : "fala";
     await pedir(sb.rpc("enviar_mensagem", { p_sala: id, p_texto: texto, p_tipo: tipo, p_npc: npc }));
     if (c.texto.value.trim() === texto) c.texto.value = "";
     c.texto.focus();
