@@ -509,14 +509,15 @@ mark { background: #f0b44255; color: inherit; border-radius: 3px; padding: 0 2px
   </form>
 </dialog>
 
-<script src="config.js"></script>
-<script src="supabase.js"></script>
-<script src="dados.js"></script>
-<script src="voz.js"></script>
-<script src="personagens.js"></script>
-<script src="mapa.js"></script>
-<script src="manuais.js"></script>
-<script src="chat.js"></script>
+<!-- Ao publicar mudança em qualquer .js, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
+<script src="config.js?v=8"></script>
+<script src="supabase.js?v=8"></script>
+<script src="dados.js?v=8"></script>
+<script src="voz.js?v=8"></script>
+<script src="personagens.js?v=8"></script>
+<script src="mapa.js?v=8"></script>
+<script src="manuais.js?v=8"></script>
+<script src="chat.js?v=8"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
