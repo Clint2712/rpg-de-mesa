@@ -57,16 +57,18 @@
   const INCLINA = mult(giro([1, 0, 0], .2), giro([0, 1, 0], -.2)), LUZ = uni([-.4, .7, 1]);
 
   // d100 são dois dados de 10: dezena e unidade (00 e 0 valem 100).
-  function preparar(lados, resultados) {
+  // "base" é o d6 do combate: vem primeiro e em vermelho, porque é ele que decide o crítico.
+  function preparar(lados, resultados, base) {
     const um = (l, valor, textos) => {
       const f = solido(l)[valor];
       return { faces: solido(l), textos, alvo: valor, fim: mult(INCLINA, [f.dir, f.cima, f.n]),
         eixo: uni([Math.random() - .5, Math.random() - .5, Math.random() * .4 + .1]), voltas: 11 + Math.random() * 5, atraso: Math.random() * .12 };
     };
     const dez = Array.from({ length: 10 }, (_, i) => i);
-    return resultados.flatMap(r => lados === 100
+    const comum = l => Array.from({ length: l }, (_, i) => i + 1 + (l > 8 && (i === 5 || i === 8) ? "." : ""));
+    return [...(base ? [{ ...um(6, base - 1, comum(6)), base }] : []), ...resultados.flatMap(r => lados === 100
       ? [um(10, Math.floor(r / 10) % 10, dez.map(i => i + "0")), um(10, r % 10, dez.map(String))]
-      : [um(lados, r - 1, Array.from({ length: lados }, (_, i) => i + 1 + (lados > 8 && (i === 5 || i === 8) ? "." : "")))]);
+      : [um(lados, r - 1, comum(lados))])];
   }
 
   function desenhar(ctx, d, x, y, r, t, cores) {
@@ -97,16 +99,16 @@
   }
 
   // Rola e resolve quando todos os dados pararem.
-  window.animarDados = (canvas, { lados, resultados, doMestre }) => new Promise(pronto => {
-    const dados = preparar(lados, resultados), dpr = Math.min(devicePixelRatio || 1, 2);
+  window.animarDados = (canvas, { lados, resultados, doMestre, base }) => new Promise(pronto => {
+    const dados = preparar(lados, resultados, base), dpr = Math.min(devicePixelRatio || 1, 2);
     const largura = canvas.parentElement.clientWidth;
-    const porLinha = Math.min(dados.length, Math.max(2, Math.floor(largura / 105)), 5);
+    const porLinha = Math.min(dados.length, dados.length > 12 ? 5 : Math.max(2, Math.floor(largura / 105)), 5);
     const linhas = Math.ceil(dados.length / porLinha);
     const passo = Math.min(largura / porLinha, dados.length === 1 ? 210 : 140), r = passo * .44, altura = linhas * passo + 40;
     canvas.width = largura * dpr; canvas.height = altura * dpr;
     canvas.style.height = altura + "px";
     const ctx = canvas.getContext("2d");
-    const cores = doMestre ? { h: 41, s: 85, l: 66 } : { h: 199, s: 62, l: 76 };
+    const cores = doMestre ? { h: 41, s: 85, l: 66 } : { h: 199, s: 62, l: 76 }, BASE = { h: 356, s: 78, l: 62 };
     const DURACAO = 1700;
     const quadro = ms => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -119,7 +121,7 @@
         const y = 34 + lin * passo + r;
         ctx.fillStyle = `rgba(0,0,0,${.35 - pulo / 400})`;
         ctx.beginPath(); ctx.ellipse(x, y + r * .95, r * .75, r * .13, 0, 0, 7); ctx.fill();
-        desenhar(ctx, d, x, y - pulo, r, t, cores);
+        desenhar(ctx, d, x, y - pulo, r, t, d.base ? BASE : cores);
       });
     };
     const FIM = DURACAO * 1.13;

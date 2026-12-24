@@ -7,6 +7,7 @@ function iniciarCombate() {
   let vista = null;               // "atacar" ou o número do ataque que está na tela
   let mostrarDepois = null;       // o ataque que acabei de fazer, para voltar à tela quando o dado parar
   const vistos = new Set();       // o que já foi mostrado, por ataque e estado
+  const armas = new Map();        // o que cada personagem usou por último no ataque e na defesa, para não digitar de novo
   let atacante = null, alvo = null, modo = "for";
   const mestre = () => !!sala && sala.mestre_id === eu.id;
   const ficha = id => personagens.lista().find(p => p.id === id);
@@ -59,6 +60,12 @@ function iniciarCombate() {
     atacar.elements.somar.value = atributos(ficha(atacante), modo === "for" ? ["for", "For"] : ["pdf", "PdF"], ["hab", "Hab"]);
     textoMana(atacar, ficha(atacante));
   }
+  const ARMA = ["qtd", "lados", "fixo"], chaveArma = f => `${f.id} ${f === atacar ? atacante : (ataques.find(a => a.id === vista) || {}).alvo_id}`;
+  function guardarArma(f) { armas.set(chaveArma(f), ARMA.map(c => f.elements[c].value)); }
+  function preencherArma(f) {
+    const v = armas.get(chaveArma(f)) || [0, 6, 0];
+    ARMA.forEach((c, i) => { f.elements[c].value = v[i]; });
+  }
   function textoMana(f, p) { f.querySelector(".gastar").textContent = `Gastar Mana (tem ${p && p.dados.pm != null ? p.dados.pm : 0})`; }
   function preencher() {
     avisar(null);
@@ -67,7 +74,7 @@ function iniciarCombate() {
       if (!eus.some(x => x.id === atacante)) atacante = eus.length === 1 ? eus[0].id : null;
       if (!alvos().some(p => p.id === alvo)) alvo = null;
       atacar.elements.pm.value = 0;
-      preencherSoma();
+      preencherSoma(); preencherArma(atacar);
       return;
     }
     const a = ataques.find(x => x.id === vista);
@@ -75,9 +82,9 @@ function iniciarCombate() {
     const p = ficha(a.alvo_id);
     defender.reset();
     defender.elements.somar.value = atributos(p, ["arm", "Arm"], ["hab", "Hab"]);
-    textoMana(defender, p);
+    textoMana(defender, p); preencherArma(defender);
   }
-  const valores = f => ({ p_quantidade: f.qtd.valueAsNumber || 0, p_lados: +f.lados.value, p_bonus: somar(f.somar.value), p_texto: f.somar.value, p_pm: f.pm.valueAsNumber || 0 });
+  const valores = f => ({ p_somar: somar(f.somar.value), p_texto: f.somar.value, p_quantidade: f.qtd.valueAsNumber || 0, p_lados: +f.lados.value, p_fixo: f.fixo.valueAsNumber || 0, p_pm: f.pm.valueAsNumber || 0 });
 
   // O mestre ataca com os NPCs que estão no mapa; o jogador, com o próprio personagem.
   function atacantes() {
@@ -113,7 +120,7 @@ function iniciarCombate() {
     $("combate-atacantes").replaceChildren(...quem.length ? quem.map(x => escolha(x, x.id === atacante, () => {
       atacante = x.id;
       if (!alvos().some(p => p.id === alvo)) alvo = null;
-      preencherSoma(); desenharAtacar();
+      preencherSoma(); preencherArma(atacar); desenharAtacar();
     })) : ["Coloque um NPC no mapa para atacar com ele."]);
     $("combate-alvos").replaceChildren(...lista.length ? lista.map(p => escolha({ nome: p.nome, foto: p.foto, inimigo: !p.jogador }, p.id === alvo, () => { alvo = p.id; avisar(null); desenharAtacar(); }))
       : ["Ninguém à vista no mapa."]);
@@ -132,7 +139,7 @@ function iniciarCombate() {
   function desenharDefesa(a) {
     $("combate-titulo").textContent = `Defesa de ${a.alvo}`;
     personagens.porFoto(defender.querySelector("img"), a.atacante_foto);
-    defender.querySelector(".agressor p").textContent = `${a.atacante} atacou${a.fa_conta ? "\n" + a.fa_conta : ""}`;
+    defender.querySelector(".agressor p").textContent = `${a.atacante} atacou${a.fa_critico ? ". Acerto crítico!" : ""}${a.fa_conta ? "\n" + a.fa_conta : ""}`;
     defender.querySelector(".fa b").textContent = a.fa;
     $("combate-esquiva").textContent = a.precisa
       ? `Esquiva se tirar ${a.precisa === 1 ? "1" : a.precisa === 2 ? "1 ou 2" : `de 1 a ${a.precisa}`} no d6. Se falhar, perde ${Math.max(0, a.fa)} de Vida.`
@@ -146,13 +153,14 @@ function iniciarCombate() {
     return d;
   }
   function desenharResultado(a) {
-    const [conta, dano, nota, vida, desfazer] = $("combate-resultado").children, contra = document.createElement("span");
+    const [critico, conta, dano, nota, vida, desfazer] = $("combate-resultado").children, contra = document.createElement("span");
     const esperando = a.estado === "esperando", esquiva = a.forma === "esquiva", p = ficha(a.alvo_id);
     $("combate-titulo").textContent = esperando ? "Ataque feito" : a.estado === "desfeito" ? "Ataque desfeito" : "Resultado";
     contra.className = "suave"; contra.textContent = "contra";
     conta.replaceChildren(lado(`FA de ${a.atacante}`, a.fa, a.fa_conta),
       ...(a.fd == null ? [] : [contra, esquiva ? lado(`Esquiva de ${a.alvo}`, a.fd, `precisava tirar ${a.precisa === 1 ? "1" : `de 1 a ${a.precisa}`}`) : lado(`FD de ${a.alvo}`, a.fd, a.fd_conta)]));
     conta.style.gridTemplateColumns = a.fd == null ? "1fr" : "";
+    critico.textContent = [a.fa_critico && `Acerto crítico de ${a.atacante}!`, a.fd_critico && `Defesa crítica de ${a.alvo}!`].filter(Boolean).join("\n");
     const perde = `${a.alvo} perde ${a.dano} de Vida`;
     dano.className = "dano" + (a.estado === "resolvido" && a.dano ? " perdeu" : "");
     dano.textContent = a.estado === "desfeito" ? "O mestre desfez este ataque." : esperando ? `Esperando ${a.alvo} se defender.`
@@ -188,11 +196,13 @@ function iniciarCombate() {
   aoEnviar("form-atacar", async c => {
     if (!atacante) throw "SEM_ATACANTE";
     if (!alvo) throw "ALVO_INVALIDO";
+    guardarArma(atacar);
     await depois(await pedir(sb.rpc("atacar", { p_atacante: atacante, p_peca_alvo: alvo, ...valores(c) })));
   });
   defender.addEventListener("submit", ev => {
     ev.preventDefault();
     const forma = ev.submitter ? ev.submitter.value : "fd", numero = vista;
+    guardarArma(defender);
     executar(ev.submitter || defender.querySelector("[value=fd]"), async () => {
       await pedir(sb.rpc("defender", { p_ataque: numero, p_forma: forma, ...valores(defender.elements) }));
       await depois(numero);
