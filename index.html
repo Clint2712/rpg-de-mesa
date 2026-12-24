@@ -197,6 +197,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 .alvos button { display: grid; justify-items: center; align-content: start; gap: .2rem; flex: none; width: 5.2rem; padding: 0; background: none; border: 0; box-shadow: none; color: var(--texto); font-size: .95rem; line-height: 1.15; overflow-wrap: anywhere; }
 .alvos .foto { width: 58px; height: 58px; border-color: var(--jogador); } .alvos .inimigo .foto, .agressor .foto { border-color: #ff6f55; }
 .alvos [aria-pressed=true] { color: var(--acao); } .alvos [aria-pressed=true] .foto { outline: 3px solid var(--acao); outline-offset: 1px; }
+#combate .arma { gap: .3rem; } .critico { text-align: center; white-space: pre-line; color: var(--acao); font: 700 1.6rem/1.2 Alegreya, Georgia, serif; } .critico:empty { display: none; }
 .rolagem { display: grid; grid-template-columns: 4rem 5.2rem minmax(0, 1fr); gap: .6rem; align-items: end; } .rolagem input, .rolagem select { min-height: 48px; padding: .4rem .6rem; }
 .agressor { display: flex; align-items: center; gap: .8rem; line-height: 1.25; } .agressor .foto { width: 58px; height: 58px; } .agressor p { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .agressor .fa { text-align: center; } .agressor .fa b, .conta b { display: block; font: 700 2.7rem/1 Alegreya, Georgia, serif; font-variant-numeric: lining-nums; } .agressor .fa b { color: var(--acao); }
@@ -206,7 +207,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 .dano { text-align: center; font: 700 1.45rem/1.2 Alegreya, Georgia, serif; font-variant-numeric: lining-nums; } .dano.perdeu { color: var(--perigo); } .dano + p { text-align: center; } .dano + p:empty { display: none; }
 #ficha.so-ler :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=15">
+<link rel="stylesheet" href="visual.css?v=16">
 </head>
 <body>
 <header>
@@ -336,7 +337,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
     <span id="rodape-pm" class="barra pm" role="img"><i></i><span></span></span>
   </button>
   <button id="abrir-mochila">
-    <img id="rodape-mochila" src="visual/mochila.svg?v=15" alt="">
+    <img id="rodape-mochila" src="visual/mochila.svg?v=16" alt="">
     Mochila
   </button>
 </nav>
@@ -388,7 +389,8 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
       <div><p class="suave">Quem recebe o ataque?</p><div id="combate-alvos" class="alvos"></div></div>
       <div id="combate-npc" class="bloco" hidden><span class="barra pv grande" role="img"><i></i><span></span></span><span class="barra pm grande" role="img"><i></i><span></span></span><button type="button" class="leve">Ver ficha</button></div>
       <div class="dois"><button type="button" data-modo="for">Força</button><button type="button" data-modo="pdf">PdF</button></div>
-      <div class="rolagem"><label>Quant.<input name="qtd" type="number" inputmode="numeric" min="1" max="10" value="1" required></label><label>Dado<select name="lados"></select></label><label>Somar<input name="somar" maxlength="120" autocomplete="off"></label></div>
+      <label>Dado base 1d6, somar<input name="somar" maxlength="120" autocomplete="off"></label>
+      <div class="bloco arma"><p class="suave">Arma ou magia. Deixe 0 se não tiver.</p><div class="rolagem"><label>Quant.<input name="qtd" type="number" inputmode="numeric" min="0" max="10" value="0" required></label><label>Dado<select name="lados"></select></label><label>Valor fixo<input name="fixo" type="number" inputmode="numeric" min="0" max="999" value="0" required></label></div></div>
       <label><span class="gastar"></span><input name="pm" type="number" inputmode="numeric" min="0" max="9999" value="0" required></label>
       <button class="largo">Rolar ataque</button>
     </form>
@@ -396,12 +398,14 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
       <div class="agressor"><img class="foto" alt=""><p></p><div class="fa"><small>FA</small><b></b></div></div>
       <label><span class="gastar"></span><input name="pm" type="number" inputmode="numeric" min="0" max="9999" value="0" required></label>
       <div class="opcao">
-        <div class="rolagem"><label>Quant.<input name="qtd" type="number" inputmode="numeric" min="1" max="10" value="1" required></label><label>Dado<select name="lados"></select></label><label>Somar<input name="somar" maxlength="120" autocomplete="off"></label></div>
+        <label>Dado base 1d6, somar<input name="somar" maxlength="120" autocomplete="off"></label>
+        <div class="bloco arma"><p class="suave">Armadura, escudo ou magia. Deixe 0 se não tiver.</p><div class="rolagem"><label>Quant.<input name="qtd" type="number" inputmode="numeric" min="0" max="10" value="0" required></label><label>Dado<select name="lados"></select></label><label>Valor fixo<input name="fixo" type="number" inputmode="numeric" min="0" max="999" value="0" required></label></div></div>
         <button class="largo" value="fd">Rolar defesa</button>
       </div>
       <div class="opcao"><p id="combate-esquiva"></p><button class="leve largo" value="esquiva">Tentar esquivar</button></div>
     </form>
     <div id="combate-resultado" class="bloco">
+      <p class="critico"></p>
       <div class="conta"></div>
       <p class="dano" role="status"></p>
       <p class="suave"></p>
@@ -600,16 +604,16 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=15"></script>
-<script src="supabase.js?v=15"></script>
-<script src="dados.js?v=15"></script>
-<script src="voz.js?v=15"></script>
-<script src="personagens.js?v=15"></script>
-<script src="mapa.js?v=15"></script>
-<script src="manuais.js?v=15"></script>
-<script src="chat.js?v=15"></script>
-<script src="anotacoes.js?v=15"></script>
-<script src="combate.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script src="supabase.js?v=16"></script>
+<script src="dados.js?v=16"></script>
+<script src="voz.js?v=16"></script>
+<script src="personagens.js?v=16"></script>
+<script src="mapa.js?v=16"></script>
+<script src="manuais.js?v=16"></script>
+<script src="chat.js?v=16"></script>
+<script src="anotacoes.js?v=16"></script>
+<script src="combate.js?v=16"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -883,12 +887,14 @@ function fecharCanal() {
 }
 const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), mapa.buscar(id), manuais.buscar(id), anotacoes.buscar(id)])), buscarRolagens(id).then(() => combate.buscar(id)), chat.buscar(id)]).catch(() => {});
 
-const formula = r => `${r.resultados.length}d${r.lados}${r.bonus ? (r.bonus > 0 ? " + " : " - ") + Math.abs(r.bonus) : ""}`;
-const total = r => r.resultados.reduce((a, b) => a + b, r.bonus);
+// "base" é o d6 do combate, que decide o crítico.
+const dadosDe = r => [r.base && "1d6", r.resultados.length && `${r.resultados.length}d${r.lados}`].filter(Boolean).join(" + ");
+const formula = r => `${dadosDe(r)}${r.bonus ? (r.bonus > 0 ? " + " : " - ") + Math.abs(r.bonus) : ""}`;
+const total = r => r.resultados.reduce((a, b) => a + b, r.bonus + (r.base || 0));
 function anotar(r) {
   const li = document.createElement("li"), s = document.createElement("span"), d = document.createElement("span"), t = document.createElement("b");
   s.textContent = `${r.autor_nome} rolou ${formula(r)}${r.secreta ? " em segredo" : ""} `;
-  d.className = "suave"; d.textContent = `[${r.resultados.join(", ")}]`;
+  d.className = "suave"; d.textContent = `[${[r.base, ...r.resultados].filter(Boolean).join(", ")}]${r.base === 6 ? " crítico" : ""}`;
   t.textContent = total(r); t.className = r.do_mestre ? "mestre" : "";
   s.append(d); li.append(s, t);
   $("historico").prepend(li);
@@ -897,7 +903,7 @@ function anotar(r) {
 }
 async function buscarRolagens(id) {
   const primeira = ultimaRolagem === null, meuCanal = canal;
-  let q = sb.from("rolagens").select("id, autor_nome, do_mestre, lados, bonus, resultados, secreta").eq("sala_id", id).order("id", { ascending: false }).limit(50);
+  let q = sb.from("rolagens").select("id, autor_nome, do_mestre, lados, bonus, resultados, secreta, base").eq("sala_id", id).order("id", { ascending: false }).limit(50);
   if (!primeira) q = q.gt("id", ultimaRolagem);
   const novas = (await pedir(q)).reverse();
   if (canal !== meuCanal) return;
@@ -914,11 +920,11 @@ async function mostrarRolagem(r, meuCanal) {
     $("resultado").textContent = "";
     $("rolando").hidden = false;
     if ($("rolando").showPopover) { if ($("rolando").matches(":popover-open")) $("rolando").hidePopover(); $("rolando").showPopover(); } // por cima da ficha aberta
-    await animarDados($("palco"), { lados: r.lados, resultados: r.resultados, doMestre: r.do_mestre });
+    await animarDados($("palco"), { lados: r.lados, resultados: r.resultados, doMestre: r.do_mestre, base: r.base });
     if (canal === meuCanal) {
       const forte = document.createElement("strong");
       forte.textContent = total(r);
-      $("resultado").append(`${r.autor_nome} rolou ${formula(r)}`, forte);
+      $("resultado").append(`${r.base === 6 ? "Crítico! " : ""}${r.autor_nome} rolou ${formula(r)}`, forte);
       anotar(r);
       for (let i = 0; i < 30 && !(naFila > 1 && i > 7); i++) await esperar(100); // com fila, passa mais rápido
     }
