@@ -5,9 +5,9 @@ function iniciarPersonagens() {
   let enviando = 0, pendentes = {}; // { id do personagem: { campo: valor } } ainda não salvos
   const imagens = new Map(); // id da foto: link ou imagem
   const SEM_FOTO = "visual/jogador.svg?v=12";
-  const mestre = () => sala.mestre_id === eu.id;
+  const mestre = comoMestre; // quem supervisiona vê o mesmo, sem os botões que mudam algo
   const doJogador = id => lista.find(p => p.jogador_id === id);
-  const posso = p => mestre() || p.jogador_id === eu.id; // a ficha de NPC que o mestre liberou é só para ler
+  const posso = p => !supervisando && (mestre() || p.jogador_id === eu.id); // a ficha de NPC que o mestre liberou é só para ler
   const oAberto = () => lista.find(p => p.id === aberto);
   const campos = [...document.querySelectorAll("#ficha [name]")].filter(c => !c.closest("form"));
 
@@ -131,7 +131,7 @@ function iniciarPersonagens() {
     acoes.className = "acoes";
     acoes.append(criarBotao("Ficha", "leve", `Abrir a ficha de ${nomeDe(p)}`, () => abrir("ficha", p.id)),
       criarBotao("Mochila", "leve", `Abrir a mochila de ${nomeDe(p)}`, () => abrir("mochila", p.id)));
-    if (p.foto) {
+    if (p.foto && !supervisando) {
       const mostrando = sala.foto_mostrada === p.foto;
       acoes.append(criarBotao(mostrando ? "Parar de mostrar" : "Mostrar aos jogadores", mostrando ? "" : "leve",
         `${mostrando ? "Parar de mostrar" : "Mostrar aos jogadores"} ${nomeDe(p)}`, async () => {
@@ -147,6 +147,7 @@ function iniciarPersonagens() {
     const por = qtd => mudar(p, { itens: p.dados.itens.map((x, k) => k === i ? { ...x, qtd } : x) });
     n.textContent = e.qtd;
     caixa.className = "contador";
+    if (supervisando) { caixa.append(n); return linhaCom(e, caixa); }
     caixa.append(criarBotao("−", "leve quadrado", `Menos ${e.nome}`, async () => {
       if (e.qtd > 1) return por(e.qtd - 1);
       if (await confirmar(`Tirar ${e.nome} da mochila?`, "É a última unidade.", "Tirar")) tirar(p, "itens", i);
@@ -156,11 +157,14 @@ function iniciarPersonagens() {
     return li;
   }
   function linhaCom(e, botao) {
-    const li = linha(e.nome, "", botao), texto = resumo(e);
+    const li = linha(e.nome, "", botao), texto = supervisando ? tudo(e) : resumo(e);
     li.firstChild.className = "item-nome";
     if (texto) { const s = document.createElement("small"); s.textContent = texto; li.firstChild.append(s); }
     return li;
   }
+
+  // Quem supervisiona não abre a tela de editar, então a descrição e as habilidades já aparecem na lista.
+  const tudo = e => [resumo(e), e.descricao, ...(e.habilidades || []).map(h => `${h.nome}: ${efeito(h)}`)].filter(Boolean).join(". ");
 
   // ---------- Itens com números e magias ----------
   const TIPOS = { itens: [["item", "Item comum"], ["arma", "Arma"], ["escudo", "Escudo"], ["armadura", "Armadura"]], magias: [["ataque", "Magia de ataque"], ["suporte", "Magia de suporte"]] };
@@ -324,6 +328,7 @@ function iniciarPersonagens() {
   }
   async function abrirDoJogador(janela, jogador) {
     if (!doJogador(jogador)) {
+      if (supervisando) throw "SEM_FICHA";
       await pedir(sb.rpc("criar_personagem", { p_sala: sala.id, p_jogador: jogador }));
       await atualizar();
     }

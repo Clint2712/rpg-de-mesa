@@ -30,10 +30,10 @@ function iniciarManuais() {
       tipo.className = "suave";
       tipo.textContent = m.link ? "Link, abre em outra aba e não entra na busca" : m.com_busca ? "PDF" : "PDF escaneado, não entra na busca";
       nome.append(m.nome, document.createElement("br"), tipo);
-      if (souMestre) {
+      if (souMestre || supervisando) {
         const quemVe = document.createElement("span");
         quemVe.className = m.liberado ? "papel" : "suave";
-        quemVe.textContent = m.liberado ? "Liberado para os jogadores" : "Só você vê";
+        quemVe.textContent = m.liberado ? "Liberado para os jogadores" : supervisando ? "Só o mestre vê" : "Só você vê";
         nome.append(document.createElement("br"), quemVe);
       }
       acoes.className = "acoes";

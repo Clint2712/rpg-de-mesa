@@ -213,6 +213,8 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 .ordem .foto { width: 52px; height: 52px; border-color: var(--jogador); } .ordem .inimigo .foto { border-color: #ff6f55; } .ordem .caido { opacity: .45; } .ordem .vez { color: var(--acao); font-weight: 700; } .ordem .vez .foto { outline: 3px solid var(--acao); outline-offset: 1px; }
 #turnos-lista li { justify-content: flex-start; gap: .7rem; } #turnos-lista .foto { width: 48px; height: 48px; } #turnos-lista .cresce { flex: 1; min-width: 0; overflow-wrap: anywhere; } #turnos-lista b { font: 700 1.7rem/1 Alegreya, Georgia, serif; font-variant-numeric: lining-nums; }
 .item-nome { min-width: 0; } .item-nome small { display: block; white-space: pre-line; color: var(--suave); line-height: 1.25; } .item-nome button { display: block; min-height: 32px; } #editor .dois button { width: 100%; }
+body.supervisao :is(.sem-supervisao, #voz, #mudo, #painel-dados .opcoes, #soma, #campo-secreta, #botoes-dados, #acao-sala, #criar-npc, #form-chat, #form-pergunta, #form-item, #mochila .estado, #novo-mapa, #mapa-abrir-dados, #liberar-ficha, #apagar-npc),
+body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
 <link rel="stylesheet" href="visual.css?v=18">
@@ -259,6 +261,12 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
       <ul id="lista-salas"></ul>
       <p id="sem-salas" class="suave" hidden>Você ainda não está em nenhuma sala.</p>
     </div>
+    <div class="bloco painel" id="painel-mesas" hidden>
+      <h2>Mesas dos outros mestres</h2>
+      <p class="suave">Só você, como administrador, vê esta lista. Supervisionar é só para ver: nada muda na mesa e ninguém é avisado.</p>
+      <p id="sem-mesas" class="suave">Nenhuma mesa de outro mestre ainda.</p>
+      <ul id="lista-mesas"></ul>
+    </div>
     <div class="bloco" id="painel-mestres" hidden>
       <h2>Quem pode ser mestre</h2>
       <p class="suave">Só você vê esta lista. Quem perde a autorização não cria salas novas, mas continua mestre das que já criou.</p>
@@ -271,7 +279,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
       <button class="texto" id="voltar">Voltar para minhas salas</button>
       <h1 id="sala-nome"></h1>
       <p id="sala-papel" class="papel"></p>
-      <p id="sala-encerrada" class="erro" hidden>Sala encerrada. Os jogadores não conseguem entrar até você reabrir.</p>
+      <p id="sala-encerrada" class="erro" hidden>Sala encerrada. Os jogadores não conseguem entrar até <span class="sem-supervisao">você</span><span class="com-supervisao">o mestre</span> reabrir.</p>
     </div>
     <div class="bloco painel atalho">
       <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 10h48v34H30L18 56V44H8zM19 22h26M19 32h17"/></svg>
@@ -282,7 +290,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
     <div class="bloco painel atalho" id="painel-anotacoes" hidden>
       <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 8h36v48H14zM8 18h10M8 32h10M8 46h10M26 22h16M26 32h16M26 42h10"/></svg>
       <h2>Anotações do mestre</h2>
-      <p class="suave">Só você vê. Os jogadores não veem nem o que está escrito sobre eles.</p>
+      <p class="suave"><span class="sem-supervisao">Só você vê. </span>Os jogadores não veem nem o que está escrito sobre eles.</p>
       <button id="abrir-anotacoes">Abrir anotações</button>
     </div>
     <div class="bloco painel atalho">
@@ -329,8 +337,8 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
       </div>
     </div>
     <div class="bloco painel" id="painel-npcs" hidden>
-      <h2>Meus personagens</h2>
-      <p class="suave">Só você vê esta lista. "Mostrar aos jogadores" abre só a imagem na tela deles.</p>
+      <h2><span class="sem-supervisao">Meus personagens</span><span class="com-supervisao">Personagens do mestre</span></h2>
+      <p class="suave sem-supervisao">Só você vê esta lista. "Mostrar aos jogadores" abre só a imagem na tela deles.</p>
       <ul id="lista-npcs"></ul>
       <button id="criar-npc">Criar personagem</button>
     </div>
@@ -550,7 +558,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 <dialog id="anotacoes" class="cheia" aria-labelledby="anotacoes-titulo">
   <div class="bloco">
     <div class="cabeca"><h1 id="anotacoes-titulo">Anotações</h1><button class="leve" data-fechar>Fechar</button></div>
-    <p class="suave">Só você vê. Salva sozinho enquanto você escreve.</p>
+    <p class="suave sem-supervisao">Só você vê. Salva sozinho enquanto você escreve.</p>
     <p class="erro aviso-janela" role="alert" hidden></p>
     <p id="abrindo-anotacoes" class="suave" role="status">Abrindo as anotações...</p>
     <ul id="lista-anotacoes"></ul>
@@ -710,21 +718,25 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=18"></script>
-<script src="supabase.js?v=18"></script>
-<script src="dados.js?v=18"></script>
-<script src="voz.js?v=18"></script>
-<script src="personagens.js?v=18"></script>
-<script src="mapa.js?v=18"></script>
-<script src="manuais.js?v=18"></script>
-<script src="chat.js?v=18"></script>
-<script src="anotacoes.js?v=18"></script>
-<script src="combate.js?v=18"></script>
-<script src="acoes.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="supabase.js?v=19"></script>
+<script src="dados.js?v=19"></script>
+<script src="voz.js?v=19"></script>
+<script src="personagens.js?v=19"></script>
+<script src="mapa.js?v=19"></script>
+<script src="manuais.js?v=19"></script>
+<script src="chat.js?v=19"></script>
+<script src="anotacoes.js?v=19"></script>
+<script src="combate.js?v=19"></script>
+<script src="acoes.js?v=19"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
 let sb, eu = null, criandoConta = false, sala = null, relogio;
+// Supervisão: o administrador vê a sala como o mestre, sem mudar nada e sem ninguém saber. Quem garante isso é o servidor.
+let supervisando = false;
+const comoMestre = () => !!sala && (supervisando || sala.mestre_id === eu.id);
+const rota = id => (supervisando ? "#supervisionar=" : "#sala=") + id;
 
 const ERROS = [
   ["CODIGO_INVALIDO", "Nenhuma sala aberta com esse código. Confira com o mestre."],
@@ -765,6 +777,8 @@ const ERROS = [
   ["FORA_DE_COMBATE", "O combate já terminou."],
   ["JA_ROLOU", "Esse dado já foi rolado."],
   ["ALVO_MORTO", "Esse personagem morreu. A cura não funciona mais."],
+  ["SEM_FICHA", "Este jogador ainda não abriu a ficha dele."],
+  ["SEM_COMBATE", "Nenhum combate em andamento agora."],
   ["JA_DEFENDIDO", "Esse ataque já foi resolvido."],
   ["SEM_HABILIDADE", "Para esquivar, as duas fichas precisam ter um número em Hab."],
   ["SEM_FOTO", "Coloque uma foto nesse personagem antes de mostrar."],
@@ -871,7 +885,9 @@ async function telaSalas() {
     pedir(sb.from("salas").select("id, nome, mestre_id, encerrada_em").order("criada_em", { ascending: false })),
     pedir(sb.from("perfis").select("admin, mestre").eq("id", eu.id).single())]);
   const pessoas = perfil.admin ? await pedir(sb.rpc("listar_pessoas")) : [];
-  if (location.hash.startsWith("#sala=")) return;
+  const mesas = perfil.admin ? await pedir(sb.from("salas").select("id, nome, mestre_id, encerrada_em, mestre:perfis!mestre_id(nome)")
+    .neq("mestre_id", eu.id).order("criada_em", { ascending: false }).setHeader("x-supervisao", "1")) : [];
+  if (/^#(sala|supervisionar)=/.test(location.hash)) return;
   $("lista-salas").replaceChildren(...salas.map(s => {
     const papel = (s.mestre_id === eu.id ? "Mestre" : "Jogador") + (s.encerrada_em ? ", encerrada" : "");
     return linha(s.nome, papel, criarBotao("Abrir", "leve", `Abrir ${s.nome}`, async () => { location.hash = "sala=" + s.id; }));
@@ -879,6 +895,10 @@ async function telaSalas() {
   $("sem-salas").hidden = salas.length > 0;
   $("form-criar").hidden = !perfil.admin && !perfil.mestre;
   $("painel-mestres").hidden = !perfil.admin;
+  $("painel-mesas").hidden = !perfil.admin;
+  $("sem-mesas").hidden = mesas.length > 0;
+  $("lista-mesas").replaceChildren(...mesas.map(s => linha(s.nome, `${s.mestre.nome}, ${s.encerrada_em ? "encerrada" : "aberta"}`,
+    criarBotao("Supervisionar", "leve", `Supervisionar ${s.nome}`, async () => { location.hash = "supervisionar=" + s.id; }))));
   $("lista-pessoas").replaceChildren(...pessoas.map(p =>
     linha(`${p.nome} (${p.email})`, p.admin ? "Mestre, administrador" : p.mestre ? "Mestre autorizado" : "Jogador",
       !p.admin && criarBotao(p.mestre ? "Retirar autorização" : "Autorizar como mestre", p.mestre ? "perigo" : "leve",
@@ -905,7 +925,7 @@ async function telaSala(id) {
   const s = await pedir(sb.from("salas")
     .select("id, nome, mestre_id, encerrada_em, foto_mostrada, mapa_mostrado, mestre:perfis!mestre_id(nome), sala_codigos(codigo), sala_jogadores(jogador_id, entrou_em, silenciado, perfis(nome))")
     .eq("id", id).order("entrou_em", { referencedTable: "sala_jogadores" }).maybeSingle());
-  if (location.hash !== "#sala=" + id) return;
+  if (location.hash !== rota(id)) return;
   if (!s) {
     location.hash = "";
     await telaSalas();
@@ -919,12 +939,12 @@ async function telaSala(id) {
   sala = s;
   const mestre = s.mestre_id === eu.id;
   $("sala-nome").textContent = s.nome;
-  $("sala-papel").textContent = mestre ? "Você é o mestre" : "Você é jogador";
+  $("sala-papel").textContent = supervisando ? "Supervisionando: você só vê, e ninguém da mesa sabe" : mestre ? "Você é o mestre" : "Você é jogador";
   $("sala-papel").classList.toggle("mestre", mestre);
   $("sala-encerrada").hidden = !s.encerrada_em;
   $("painel-convite").hidden = !mestre || !!s.encerrada_em;
   $("codigo").textContent = s.sala_codigos ? s.sala_codigos.codigo : "";
-  $("campo-secreta").hidden = $("painel-anotacoes").hidden = !mestre;
+  $("campo-secreta").hidden = !mestre; $("painel-anotacoes").hidden = !comoMestre();
   $("sem-jogadores").hidden = s.sala_jogadores.length > 0;
   if (voz) voz.definirSilenciados(s.sala_jogadores.filter(j => j.silenciado).map(j => j.jogador_id));
   desenharMesa();
@@ -943,12 +963,13 @@ function desenharMesa() {
   $("lista-mesa").replaceChildren(
     linha(sala.mestre.nome, papel("Mestre", sala.mestre_id)),
     ...sala.sala_jogadores.map(j => {
-      if (!mestre) return linha(j.perfis.nome, papel("Jogador", j.jogador_id));
+      if (!comoMestre()) return linha(j.perfis.nome, papel("Jogador", j.jogador_id));
       const acoes = document.createElement("span");
       acoes.className = "acoes";
       acoes.append(
         criarBotao("Ficha", "leve", `Abrir a ficha de ${j.perfis.nome}`, () => personagens.abrirDoJogador("ficha", j.jogador_id)),
-        criarBotao("Mochila", "leve", `Abrir a mochila de ${j.perfis.nome}`, () => personagens.abrirDoJogador("mochila", j.jogador_id)),
+        criarBotao("Mochila", "leve", `Abrir a mochila de ${j.perfis.nome}`, () => personagens.abrirDoJogador("mochila", j.jogador_id)));
+      if (mestre) acoes.append(
         criarBotao(j.silenciado ? "Liberar fala" : "Silenciar", "leve", `${j.silenciado ? "Liberar fala de" : "Silenciar"} ${j.perfis.nome}`, async () => {
           await pedir(sb.rpc("silenciar_jogador", { p_sala: sala.id, p_jogador: j.jogador_id, p_silenciado: !j.silenciado }));
           await telaSala(sala.id); avisarSala();
@@ -996,6 +1017,8 @@ function avisarSala() { if (canal) canal.send({ type: "broadcast", event: "mudou
 function abrirCanal(id) {
   fecharCanal();
   personagens.entrar(id); mapa.entrar(id); combate.entrar(id); acoes.entrar(id);
+  // Quem supervisiona não entra no canal ao vivo: não aparece para ninguém e se atualiza sozinho pelo relógio.
+  if (supervisando) { canal = { send() {} }; return; }
   const chave = crypto.randomUUID();
   canal = sb.channel("sala:" + id, { config: { private: true, presence: { key: chave } } });
   voz = criarVoz({ canal, meuId: eu.id, chave, aoMudar: desenharMesa });
@@ -1005,7 +1028,7 @@ function abrirCanal(id) {
 function fecharCanal() {
   acoes.sair(); mapa.sair(); personagens.sair(); manuais.sair(); chat.sair(); anotacoes.sair(); combate.sair();
   if (voz) voz.sair();
-  if (canal) sb.removeChannel(canal);
+  if (canal && voz) sb.removeChannel(canal);
   canal = voz = ultimaRolagem = sala = null;
   $("historico").replaceChildren();
   $("sem-rolagens").hidden = false;
@@ -1099,7 +1122,9 @@ async function navegar() {
   $("conta").hidden = !eu;
   if (!eu) return telaEntrar();
   $("quem").textContent = eu.user_metadata.nome || eu.email;
-  const id = (location.hash.match(/^#sala=([0-9a-f-]{36})$/) || [])[1];
+  const [, modo, id] = location.hash.match(/^#(sala|supervisionar)=([0-9a-f-]{36})$/) || [];
+  supervisando = modo === "supervisionar";
+  document.body.classList.toggle("supervisao", supervisando);
   try {
     if (!id) return await telaSalas();
     ultimaSala = "";
@@ -1107,13 +1132,19 @@ async function navegar() {
     abrirCanal(id);
     await telaSala(id);
     await personagens.buscar(id);
+    if (supervisando) await atualizarSala(id); // sem o canal, ninguém avisa que já pode buscar o resto
   } catch (e) { avisar(e); }
 }
 window.addEventListener("hashchange", () => { avisar(null); navegar(); });
 
 if (!CONFIG.url || !CONFIG.chave) mostrar("config");
 else {
-  sb = supabase.createClient(CONFIG.url, CONFIG.chave);
+  sb = supabase.createClient(CONFIG.url, CONFIG.chave, { global: { fetch(url, o) {
+    if (!supervisando || !String(url).startsWith(CONFIG.url + "/rest/")) return fetch(url, o);
+    const headers = new Headers(o.headers);
+    headers.set("x-supervisao", "1");
+    return fetch(url, { ...o, headers });
+  } } });
   sb.auth.onAuthStateChange((evento, sessao) => {
     const novo = sessao ? sessao.user : null;
     if (evento !== "INITIAL_SESSION" && (novo && novo.id) === (eu && eu.id)) return;
