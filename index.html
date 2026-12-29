@@ -189,10 +189,11 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 .novas { background: var(--acao); color: var(--na-acao); border-radius: 1rem; padding: 0 .5rem; font: 700 .9rem/1.4rem "Alegreya Sans", system-ui, sans-serif; }
 #abrir-chat .novas { background: var(--na-acao); color: var(--acao); margin-left: .5rem; }
 #mapa-barra button { position: relative; } #mapa-barra .novas { position: absolute; top: -4px; right: -8px; border: 1px solid #14110d; }
-#combate { width: min(34rem, 100vw); max-width: none; max-height: 92dvh; margin: auto auto 0; padding: 1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); border-width: 2px 0 0; border-radius: 16px 16px 0 0; }
-#combate::backdrop { background: #0006; }
-#combate .cabeca { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+#acoes, #combate { width: min(34rem, 100vw); max-width: none; max-height: 92dvh; margin: auto auto 0; padding: 1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); border-width: 2px 0 0; border-radius: 16px 16px 0 0; }
+#acoes::backdrop, #combate::backdrop { background: #0006; }
+#acoes .cabeca, #combate .cabeca { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 #combate .largo, #combate .dois button, #combate-npc button { width: 100%; }
+#acoes-botoes button { width: 100%; } #acoes p:empty, .ofertas:empty { display: none; } .ofertas li { flex-wrap: wrap; } .ofertas small { display: block; color: var(--suave); } .ofertas .cresce { flex: 1 1 100%; }
 #combate-pendentes:empty { display: none; }
 .alvos { display: flex; gap: .4rem; overflow-x: auto; padding: 6px 4px; }
 .alvos button { display: grid; justify-items: center; align-content: start; gap: .2rem; flex: none; width: 5.2rem; padding: 0; background: none; border: 0; box-shadow: none; color: var(--texto); font-size: .95rem; line-height: 1.15; overflow-wrap: anywhere; }
@@ -406,7 +407,9 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
     <form id="form-suporte">
       <label><span id="suporte-nome"></span><select name="ref"></select></label>
       <p id="suporte-descricao" class="suave linhas"></p>
-      <div><p class="suave">Em quem?</p><div id="suporte-alvos" class="alvos"></div></div>
+      <label><span id="suporte-tem"></span><input name="quantos" type="number" inputmode="numeric" min="1" value="1" required></label>
+      <div><p id="suporte-quem" class="suave"></p><div id="suporte-alvos" class="alvos"></div></div>
+      <p id="suporte-aviso" class="suave"></p>
       <button class="largo"></button>
     </form>
     <form id="form-trocar">
@@ -454,11 +457,29 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
   </div>
 </dialog>
 
+<dialog id="acoes" aria-labelledby="acoes-nome">
+  <div class="bloco">
+    <div class="cabeca"><img id="acoes-foto" class="foto" alt=""><h2 id="acoes-nome" class="cresce"></h2><button class="leve" data-fechar>Fechar</button></div>
+    <p class="erro aviso-janela" role="alert" hidden></p>
+    <p id="acoes-texto" class="suave"></p>
+    <div id="acoes-botoes" class="dois"></div>
+  </div>
+</dialog>
+
+<dialog id="oferta" aria-labelledby="oferta-titulo">
+  <div class="bloco">
+    <h2 id="oferta-titulo">Item oferecido</h2>
+    <p class="erro aviso-janela" role="alert" hidden></p>
+    <ul id="oferta-lista" class="ofertas"></ul>
+    <button class="leve" data-fechar>Decidir depois</button>
+  </div>
+</dialog>
+
 <dialog id="pecas" class="cheia" aria-labelledby="pecas-titulo">
   <div class="bloco">
     <div class="cabeca"><h1 id="pecas-titulo">Peças</h1><button class="leve" data-fechar>Fechar</button></div>
     <h2>NPCs do mestre</h2>
-    <p class="suave">Entram escondidos. Toque na peça para mostrar aos jogadores.</p>
+    <p class="suave">Entram escondidos. Toque na peça e em Mostrar para os jogadores verem.</p>
     <form id="form-npc"><div class="junto"><input name="nome" maxlength="60" autocomplete="off" aria-label="Nome do novo NPC" placeholder="Nome do novo NPC"><button>Criar</button></div></form>
     <ul id="pecas-npcs" class="lista-pecas"></ul>
     <h2>Jogadores</h2>
@@ -612,6 +633,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
   <div class="bloco">
     <div class="cabeca"><h1 id="mochila-titulo">Mochila</h1><button class="leve" data-fechar>Fechar</button></div>
     <p id="mochila-dono" class="papel"></p>
+    <ul id="mochila-ofertas" class="ofertas"></ul>
     <p id="sem-itens" class="suave">A mochila está vazia.</p>
     <ul id="lista-itens"></ul>
     <form id="form-item"><div class="junto"><input name="nome" maxlength="80" autocomplete="off" aria-label="Novo item" placeholder="Novo item"><button>Adicionar</button></div></form>
@@ -637,6 +659,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
         <label id="campo-turnos">Por quantas rodadas?<input name="turnos" type="number" inputmode="numeric" min="1" max="99"></label></div>
       <label>Nome<input name="nome" maxlength="80" required autocomplete="off"></label>
       <label>Tipo<select name="tipo"></select></label>
+      <div id="editor-qtd"><label for="editor-quantos">Quantidade</label><div class="junto"><button type="button" class="leve quadrado" data-passo="-1" aria-label="Diminuir a quantidade">−</button><input id="editor-quantos" name="quantos" type="number" inputmode="numeric" min="1" max="9999" value="1" required><button type="button" class="leve quadrado" data-passo="1" aria-label="Aumentar a quantidade">+</button></div></div>
       <label data-para="ataque">Soma com<select name="soma"><option value="pdf">PdF + Hab</option><option value="for">Força + Hab</option><option value="escolher">Força ou PdF, escolher na hora</option><option value="hab">Só Hab</option></select></label>
       <label data-para="item suporte">Efeito em quem recebe<select name="aumenta"></select></label>
       <div class="bloco" data-para="arma escudo armadura ataque item suporte"><p id="editor-numeros" class="suave"></p><div class="rolagem"><label>Quant.<input name="nd" type="number" inputmode="numeric" min="0" max="10" value="0" required></label><label>Dado<select name="lados"></select></label><label>Valor fixo<input name="fixo" type="number" inputmode="numeric" min="0" max="999" value="0" required></label></div></div>
@@ -697,6 +720,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 <script src="chat.js?v=18"></script>
 <script src="anotacoes.js?v=18"></script>
 <script src="combate.js?v=18"></script>
+<script src="acoes.js?v=18"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -731,6 +755,13 @@ const ERROS = [
   ["ITEM_INVALIDO", "Esse item ou essa magia não está mais na ficha. Escolha outro."],
   ["POUCOS_COMBATENTES", "Escolha pelo menos dois participantes."],
   ["COMBATE_JA_ABERTO", "Já existe um combate em andamento nesta sala."],
+  ["NAO_PARTICIPA", "Esse personagem não participa deste combate."],
+  ["SO_NO_COMBATE", "Esse efeito dura rodadas, então só funciona durante o combate. Nada foi gasto."],
+  ["SEM_DESTINO", "Escolha para quem vai o item."],
+  ["QUANTIDADE_INVALIDA", "A mochila não tem essa quantidade."],
+  ["ITEM_ACABOU", "Quem ofereceu não tem mais essa quantidade. Recuse a oferta."],
+  ["MOCHILA_CHEIA", "A mochila de quem recebe não tem mais espaço."],
+  ["OFERTA_ENCERRADA", "Essa oferta já foi respondida."],
   ["FORA_DE_COMBATE", "O combate já terminou."],
   ["JA_ROLOU", "Esse dado já foi rolado."],
   ["ALVO_MORTO", "Esse personagem morreu. A cura não funciona mais."],
@@ -956,7 +987,7 @@ $("copiar").onclick = async ev => {
 $("voltar").onclick = () => { location.hash = ""; };
 
 // ---------- Ao vivo: canal da sala, dados e voz ----------
-const personagens = iniciarPersonagens(), mapa = iniciarMapa(), manuais = iniciarManuais(), chat = iniciarChat(), anotacoes = iniciarAnotacoes(), combate = iniciarCombate();
+const personagens = iniciarPersonagens(), mapa = iniciarMapa(), manuais = iniciarManuais(), chat = iniciarChat(), anotacoes = iniciarAnotacoes(), combate = iniciarCombate(), acoes = iniciarAcoes();
 let canal = null, voz = null, ultimaRolagem = null, filaRolagens = Promise.resolve(), naFila = 0;
 
 // O aviso não leva dados: quem recebe busca no servidor só o que tem permissão de ver.
@@ -964,7 +995,7 @@ function avisarSala() { if (canal) canal.send({ type: "broadcast", event: "mudou
 
 function abrirCanal(id) {
   fecharCanal();
-  personagens.entrar(id); mapa.entrar(id); combate.entrar(id);
+  personagens.entrar(id); mapa.entrar(id); combate.entrar(id); acoes.entrar(id);
   const chave = crypto.randomUUID();
   canal = sb.channel("sala:" + id, { config: { private: true, presence: { key: chave } } });
   voz = criarVoz({ canal, meuId: eu.id, chave, aoMudar: desenharMesa });
@@ -972,14 +1003,14 @@ function abrirCanal(id) {
   canal.subscribe(estado => { if (estado === "SUBSCRIBED") atualizarSala(id); });
 }
 function fecharCanal() {
-  mapa.sair(); personagens.sair(); manuais.sair(); chat.sair(); anotacoes.sair(); combate.sair();
+  acoes.sair(); mapa.sair(); personagens.sair(); manuais.sair(); chat.sair(); anotacoes.sair(); combate.sair();
   if (voz) voz.sair();
   if (canal) sb.removeChannel(canal);
   canal = voz = ultimaRolagem = sala = null;
   $("historico").replaceChildren();
   $("sem-rolagens").hidden = false;
 }
-const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), mapa.buscar(id), manuais.buscar(id), anotacoes.buscar(id)])), buscarRolagens(id).then(() => combate.buscar(id)), chat.buscar(id)]).catch(() => {});
+const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), mapa.buscar(id), manuais.buscar(id), anotacoes.buscar(id), acoes.buscar(id)])), buscarRolagens(id).then(() => combate.buscar(id)), chat.buscar(id)]).catch(() => {});
 
 // "base" é o d6 do combate, que decide o crítico.
 // "extras" são dados de outro tipo na mesma rolagem.

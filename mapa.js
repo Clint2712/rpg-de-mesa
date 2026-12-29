@@ -192,11 +192,7 @@ function iniciarMapa() {
       }));
     } else if (p) {
       texto = `Toque para onde ${p.nome} vai.${p.oculta ? " Os jogadores não veem esta peça." : ""}`;
-      if (souMestre) {
-        botoes.push(botaoTira(p.oculta ? "Mostrar" : "Esconder", p.oculta ? "" : "leve", () => mudar("esconder_peca", { p_peca: p.id, p_oculta: !p.oculta }, () => { p.oculta = !p.oculta; })));
-        if (p.personagem) botoes.push(botaoTira("Ficha", "leve", () => personagens.abrir("ficha", p.personagem)));
-        botoes.push(botaoTira("Tirar", "perigo", () => mudar("tirar_peca", { p_peca: p.id })));
-      }
+      botoes.push(botaoTira("Cancelar", "leve", async () => { selecionada = null; desenhar(); }));
     } else if (souMestre && !m.mostrado) {
       texto = `Só você vê "${m.nome}".`;
       botoes.push(botaoTira("Mostrar aos jogadores", "", () => mostrar(m.id)));
@@ -313,10 +309,10 @@ function iniciarMapa() {
     const c = noMapa(p), lado = casa();
     const distancia = x => Math.hypot(x.x + .5 - c.x, x.y + .5 - c.y) * lado;
     // Com uma peça escolhida o toque é exato; sem nenhuma, vale perto, para o dedo acertar.
-    const perto = m.pecas.filter(x => x.minha && distancia(x) <= (selecionada ? lado / 2 : Math.max(lado / 2, 24)))
+    const perto = m.pecas.filter(x => (x.minha || !selecionada) && distancia(x) <= (selecionada ? lado / 2 : Math.max(lado / 2, 24)))
       .sort((a, b) => distancia(a) - distancia(b))[0];
     const atual = m.pecas.find(x => x.id === selecionada);
-    if (perto) selecionada = perto.id === selecionada ? null : perto.id;
+    if (perto) { const mesma = perto.id === selecionada; selecionada = null; if (!mesma) acoes.abrir(perto.id); }
     else if (atual && dentro(c)) {
       const livre = m.tipo === "mundo", max = (v, n) => Math.max(0, Math.min(n - 1, v));
       const x = max(livre ? c.x - .5 : Math.floor(c.x), m.cols), y = max(livre ? c.y - .5 : Math.floor(c.y), m.linhas);
@@ -343,7 +339,7 @@ function iniciarMapa() {
     await buscar(idSala);
   }
   $("mapa").addEventListener("close", () => {
-    for (const j of ["dados-mapa", "mapas", "pecas", "mapa-form"]) if ($(j).open) $(j).close();
+    for (const j of ["dados-mapa", "mapas", "pecas", "mapa-form", "acoes"]) if ($(j).open) $(j).close();
     for (const [marca, e] of lugares.splice(0)) marca.replaceWith(e);
     m = selecionada = medida = null; largar(); dedos.clear();
     $("mapa-imagem").removeAttribute("src");
@@ -530,7 +526,10 @@ function iniciarMapa() {
   $("novo-mapa").onclick = ev => executar(ev.currentTarget, () => abrirForm(null));
 
   return {
-    buscar, desenharBotao, pecas: () => m ? m.pecas : [],
+    buscar, desenharBotao, pecas: () => m ? m.pecas : [], batalha: () => !!m && m.tipo === "batalha",
+    andar(id) { ferramenta = "mover"; medida = null; selecionada = id; desenhar(); },
+    esconder: p => mudar("esconder_peca", { p_peca: p.id, p_oculta: !p.oculta }),
+    tirar: p => mudar("tirar_peca", { p_peca: p.id }),
     entrar(id) { idSala = id; },
     sair() { if (aberto()) $("mapa").close(); idSala = escolhido = null; }
   };

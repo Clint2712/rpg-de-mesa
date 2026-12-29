@@ -122,6 +122,7 @@ function iniciarPersonagens() {
       linhaCom(e, criarBotao("Editar", "leve", `Editar ${e.nome}`, async () => editar("magias", i)))));
     $("sem-magias").hidden = !!(d.magias || []).length;
     $("mochila-dono").textContent = p.jogador_id === eu.id ? "" : nomeDe(p);
+    acoes.naMochila(p.id);
   }
   function linhaNpc(p) {
     const li = document.createElement("li"), img = document.createElement("img"), nome = document.createElement("span"), acoes = document.createElement("span");
@@ -199,15 +200,18 @@ function iniciarPersonagens() {
     $("editor-habilidades").append(d);
     return d;
   }
-  function editar(campo, i) {
+  function editar(campo, i, nome) {
     const p = oAberto(), e = (p.dados[campo] || [])[i], c = editor.elements;
     editando = { p: p.id, campo, original: e };
     editor.reset();
     $("editor-manual").hidden = true;
-    $("editor-titulo").textContent = campo === "itens" ? "Item" : e ? "Magia" : "Nova magia";
+    $("editor-titulo").textContent = campo === "itens" ? e ? "Item" : "Novo item" : e ? "Magia" : "Nova magia";
+    $("editor-qtd").hidden = campo !== "itens";
     opcoes(c.tipo, TIPOS[campo]);
     c.lados.value = 6;
+    c.nome.value = nome || ""; c.quantos.value = editando.qtd = e ? e.qtd : 1;
     for (const n of ["nome", "tipo", "soma", "aumenta", "nd", "lados", "fixo", "rodadas", "pm", "descricao"]) if (e && e[n] != null) c[n].value = e[n];
+    if (c.rodadas.value < 1) c.rodadas.value = 1; // item sem duração guarda 0, que o campo escondido não aceitava e travava o Salvar
     $("editor-habilidades").replaceChildren();
     for (const h of e && e.habilidades || []) porHabilidade(h);
     $("editor-apagar").hidden = !e;
@@ -284,7 +288,7 @@ function iniciarPersonagens() {
     if (!p || !nome) return;
     const n = campo => campo.closest("[hidden]") ? 0 : campo.valueAsNumber || 0, tipo = c.tipo.value, livre = tipo === "item" || tipo === "suporte";
     const k = achar(p), atual = p.dados[editando.campo] || [], antes = atual[k];
-    const novo = { ...(editando.campo === "itens" ? { qtd: antes ? antes.qtd : 1 } : {}), id: antes && antes.id || crypto.randomUUID().slice(0, 13), nome, tipo,
+    const novo = { ...(editando.campo === "itens" ? { qtd: antes && c.quantos.valueAsNumber === editando.qtd ? antes.qtd : c.quantos.valueAsNumber } : {}), id: antes && antes.id || crypto.randomUUID().slice(0, 13), nome, tipo,
       nd: n(c.nd), lados: +c.lados.value, fixo: n(c.fixo), descricao: c.descricao.value.trim() };
     if (tipo === "ataque") novo.soma = c.soma.value;
     if (editando.campo === "magias") novo.pm = n(c.pm);
@@ -352,16 +356,25 @@ function iniciarPersonagens() {
     const novo = Math.max(0, Math.min(p.dados[campo + "_max"], (p.dados[campo] ?? 0) + Number(b.dataset.passo)));
     if (novo !== p.dados[campo]) mudar(p, { [campo]: novo });
   };
-  for (const [form, campo] of [["form-item", "itens"], ["form-equipamento", "equipamentos"]]) {
-    $(form).addEventListener("submit", ev => {
-      ev.preventDefault();
-      const c = ev.target.elements.nome, nome = c.value.trim(), p = oAberto();
-      if (!nome || !p) return;
-      mudar(p, { [campo]: [...(p.dados[campo] || []), { nome, qtd: 1 }] });
-      c.value = "";
-      c.focus();
-    });
-  }
+  $("form-equipamento").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const c = ev.target.elements.nome, nome = c.value.trim(), p = oAberto();
+    if (!nome || !p) return;
+    mudar(p, { equipamentos: [...(p.dados.equipamentos || []), { nome, qtd: 1 }] });
+    c.value = "";
+    c.focus();
+  });
+  // Adicionar já abre a tela do item. Ele só entra na mochila ao salvar.
+  $("form-item").addEventListener("submit", ev => {
+    ev.preventDefault();
+    if (!oAberto()) return;
+    editar("itens", -1, ev.target.elements.nome.value.trim());
+    ev.target.reset();
+  });
+  for (const b of $("editor-qtd").querySelectorAll("button")) b.onclick = () => {
+    const c = editor.elements.quantos;
+    c.value = Math.max(1, Math.min(9999, (c.valueAsNumber || 0) + +b.dataset.passo));
+  };
 
   // ---------- Foto ----------
   function erroFoto(texto) { $("erro-foto").textContent = texto; $("erro-foto").hidden = !texto; }

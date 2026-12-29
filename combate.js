@@ -10,6 +10,7 @@ function iniciarCombate() {
   const vistos = new Set();       // o que já foi mostrado, por ataque e estado
   const armas = new Map();        // o que cada personagem usou por último no ataque e na defesa, para não digitar de novo
   let atacante = null, alvo = null, modo = "for", tipo = "normal", maior = true, participantes = null, ajudado = null;
+  let agente = null;              // quem age, quando a janela abriu pelo toque em uma peça
   let extras = [];                // dados de outro tipo que entram na próxima rolagem
   const mestre = () => !!sala && sala.mestre_id === eu.id;
   const ficha = id => personagens.lista().find(p => p.id === id);
@@ -18,6 +19,16 @@ function iniciarCombate() {
   // ---------- Turnos ----------
   const naVez = () => turno && turno.estado === "andamento" && turno.lista.find(x => x.vez);
   const minhaVez = () => { const x = naVez(); return x && x.meu && !turno.pendente ? x : null; };
+  // Quem está agindo na janela: o personagem tocado no mapa ou quem está na vez.
+  const agindo = () => agente || (minhaVez() || {}).personagem;
+  // Por que este personagem não pode agir agora. Vazio quando pode.
+  function bloqueio(personagem) {
+    if (!turno) return "";
+    if (turno.estado === "iniciativa") return "O combate ainda está na iniciativa.";
+    if (turno.pendente) return `Esperando ${turno.esperando} se defender.`;
+    const vez = naVez();
+    return vez && vez.personagem === personagem ? "" : `Agora é a vez de ${vez ? vez.nome : "outro"}.`;
+  }
   const combatente = personagem => turno && turno.estado === "andamento" && turno.lista.find(x => x.personagem === personagem) || null;
   const faltaRolar = () => turno && turno.estado === "iniciativa" ? turno.lista.filter(x => x.falta && x.meu) : [];
   const faltaMorte = () => turno ? turno.lista.filter(x => x.rolar_morte && x.meu) : [];
@@ -39,11 +50,11 @@ function iniciarCombate() {
     const defesa = ataques.find(x => !vistos.has(chave(x)) && esperaDefesa(x));
     if (typeof vista === "number") desenhar();
     else if (vista && vista !== "atacar" && defesa) abrir(defesa.id);
-    else if (vista && vista !== "turnos" && turno && !minhaVez()) abrir("turnos"); // a vez passou enquanto a pessoa escolhia
+    else if (vista && vista !== "turnos" && turno && (!agindo() || bloqueio(agindo()))) abrir("turnos"); // a vez passou enquanto a pessoa escolhia
     else if (vista === "turnos" && !turno && !mestre()) janela.close();
     else if (vista === "atacar") desenharPendentes();
     else if (vista === "turnos") desenhar();
-    else if (vista) { if (!turno) janela.close(); }
+    else if (vista) { if (!turno && (vista === "trocar" || !agente)) janela.close(); }
     else if (ataques.some(a => a.id === mostrarDepois)) abrir(mostrarDepois);
     else proximo();
     mostrarDepois = null;
@@ -66,7 +77,7 @@ function iniciarCombate() {
     const a = ataques.find(x => x.id === vista);
     if (a) vistos.add(chave(a));
     if (vista === "turnos" && chaveTurno()) vistos.add(chaveTurno());
-    vista = participantes = null;
+    vista = participantes = agente = null;
     avisar(null);
     if (idSala) proximo();
   });
@@ -184,9 +195,9 @@ function iniciarCombate() {
   function textoMana(f, p) { f.querySelector(".gastar").textContent = `Gastar Mana (tem ${p && p.dados.pm != null ? p.dados.pm : 0})`; }
   function preencher() {
     avisar(null);
-    if (vista === "magia" || vista === "item") { prepararSuporte(); return; }
+    if (SUPORTE[vista]) { prepararSuporte(); return; }
     if (vista === "trocar") {
-      const p = ficha(minhaVez().personagem);
+      const p = ficha(agindo());
       for (const [t, vazio] of [["arma", "Sem arma"], ["escudo", "Sem escudo"], ["armadura", "Sem armadura"]]) listar(trocar.elements[t], p, t, vazio, true);
       return;
     }
@@ -210,6 +221,8 @@ function iniciarCombate() {
 
   // O mestre ataca com os NPCs que estão no mapa; o jogador, com o próprio personagem.
   function atacantes() {
+    const f = agente && ficha(agente);
+    if (f) return [{ id: f.id }];
     const vez = minhaVez();
     if (vez) return [{ id: vez.personagem, nome: vez.nome, foto: vez.foto, inimigo: vez.npc }];
     if (!mestre()) return personagens.lista().filter(p => p.jogador_id === eu.id).map(p => ({ id: p.id }));
@@ -240,7 +253,7 @@ function iniciarCombate() {
     $("combate-titulo").textContent = "Atacar";
     desenharPendentes();
     const quem = atacantes(), lista = alvos();
-    $("combate-quem").hidden = !mestre() || !!minhaVez();
+    $("combate-quem").hidden = !mestre() || !!agindo();
     for (const b of atacar.querySelectorAll("[data-tipo]")) {
       b.className = b.dataset.tipo === tipo ? "" : "leve";
       b.setAttribute("aria-pressed", String(b.dataset.tipo === tipo));
@@ -312,6 +325,7 @@ function iniciarCombate() {
       for (const x of turno.lista) if (x.meu && x.efeitos) for (const e of x.efeitos) textos.push(`${mestre() ? x.nome + ": " : ""}${e.nome}, ${personagens.efeito({ ...e, rodadas: 0 })}, ${e.restam > 1 ? `mais ${e.restam} turnos` : "último turno"}.`);
       if (eu) {
         acoes.push(larga("Atacar", "", async () => abrir("atacar")), larga("Magia de suporte", "leve", async () => abrir("magia")), larga("Usar item da mochila", "leve", async () => abrir("item")),
+          larga("Transferir item", "leve", async () => abrir("transferir")),
           larga("Trocar arma, escudo ou armadura", "leve", async () => abrir("trocar")), larga("Passar a vez", "leve", () => agir("passar_vez", { p_sala: sala.id })));
         textos.push("Cada ação gasta o turno. Andar não gasta: feche esta janela, ande no mapa e volte pela espada.");
       } else if (mestre() && !turno.pendente) acoes.push(larga(`Passar a vez de ${vez.nome}`, "leve", () => agir("passar_vez", { p_sala: sala.id })));
@@ -338,20 +352,37 @@ function iniciarCombate() {
       b.className = sim ? "" : "leve"; b.setAttribute("aria-pressed", String(sim));
     }
   }
-  // Magia de suporte e item da mochila usam a mesma tela.
-  function opcoesSuporte() { const p = ficha(minhaVez().personagem); return vista === "magia" ? magias(p, "suporte") : itens(p, "item"); }
+  // Magia de suporte, item da mochila e transferência usam a mesma tela.
+  const SUPORTE = {
+    magia: { titulo: "Magia de suporte", nome: "Magia", botao: "Usar magia", vazio: "Nenhuma magia de suporte na ficha.", lista: p => magias(p, "suporte") },
+    item: { titulo: "Usar item", nome: "Item", botao: "Usar item", vazio: "Nenhum item comum na mochila.", lista: p => itens(p, "item") },
+    transferir: { titulo: "Transferir item", nome: "Item", botao: "Oferecer", vazio: "A mochila está vazia.", lista: p => p && p.dados.itens || [] }
+  };
+  const escolhidoSuporte = () => SUPORTE[vista].lista(ficha(agindo())).find(x => ref(x) === suporte.elements.ref.value);
+  const minhaPeca = p => mestre() ? p.personagem === agindo() : p.minha;
+  // Quem está à vista no mapa. Quem age vem primeiro e pode usar em si mesmo até sem peça no mapa.
+  function ajudaveis() {
+    const pecas = mapa.pecas().filter(p => mestre() ? p.personagem : p.jogador || p.nome !== "Grupo"), eu = pecas.filter(minhaPeca).slice(0, 1), outros = pecas.filter(p => !minhaPeca(p));
+    if (vista === "transferir") return outros;
+    const f = ficha(agindo());
+    return [...eu.length ? eu : f ? [{ id: null, nome: f.dados.nome || "Eu", foto: f.foto, jogador: !!f.jogador_id }] : [], ...outros];
+  }
   function prepararSuporte() {
-    ajudado = minhaVez().id;
-    suporte.elements.ref.replaceChildren(...opcoesSuporte().map(e => new Option(e.nome + (e.qtd > 1 ? ` (${e.qtd})` : ""), ref(e))));
+    const lista = ajudaveis();
+    if (!lista.some(p => p.id === ajudado)) ajudado = vista === "transferir" ? null : lista.length ? lista[0].id : null;
+    suporte.elements.ref.replaceChildren(...SUPORTE[vista].lista(ficha(agindo())).map(e => new Option(e.nome + (e.qtd > 1 ? ` (${e.qtd})` : ""), ref(e))));
+    suporte.elements.quantos.value = 1;
   }
   function desenharSuporte() {
-    const magia = vista === "magia", e = opcoesSuporte().find(x => ref(x) === suporte.elements.ref.value), botao = suporte.querySelector("button.largo");
-    $("combate-titulo").textContent = magia ? "Magia de suporte" : "Usar item";
-    $("suporte-nome").textContent = magia ? "Magia" : "Item";
-    suporte.elements.ref.closest("label").hidden = !e; botao.disabled = !e;
-    botao.textContent = magia ? "Usar magia" : "Usar item";
-    $("suporte-descricao").textContent = e ? [personagens.resumo(e), e.descricao].filter(Boolean).join("\n") : magia ? "Nenhuma magia de suporte na ficha." : "Nenhum item comum na mochila.";
-    $("suporte-alvos").replaceChildren(...turno.lista.filter(x => x.vejo && !x.morto).map(x => escolha({ nome: x.nome, foto: x.foto, inimigo: x.npc }, x.id === ajudado, () => { ajudado = x.id; desenharSuporte(); })));
+    const s = SUPORTE[vista], e = escolhidoSuporte(), botao = suporte.querySelector("button.largo"), transferir = vista === "transferir", q = suporte.elements.quantos;
+    $("combate-titulo").textContent = s.titulo; $("suporte-nome").textContent = s.nome; $("suporte-quem").textContent = transferir ? "Para quem?" : "Em quem?";
+    suporte.elements.ref.closest("label").hidden = !e; botao.disabled = !e; botao.textContent = s.botao;
+    q.closest("label").hidden = !transferir || !e; q.disabled = !transferir || !e; if (e) q.max = e.qtd || 1;
+    $("suporte-tem").textContent = e ? `Quantidade (tem ${e.qtd})` : "";
+    $("suporte-descricao").textContent = e ? [personagens.resumo(e), e.descricao].filter(Boolean).join("\n") : s.vazio;
+    const lista = ajudaveis();
+    $("suporte-alvos").replaceChildren(...lista.length ? lista.map(p => escolha({ nome: p.nome, foto: p.foto, inimigo: !p.jogador }, p.id === ajudado, () => { ajudado = p.id; avisar(null); desenharSuporte(); })) : ["Ninguém à vista no mapa."]);
+    $("suporte-aviso").textContent = [transferir && "O item sai da mochila quando a outra pessoa aceitar.", turno && "Gasta o turno."].filter(Boolean).join(" ");
   }
 
   function desenharDefesa(a) {
@@ -396,7 +427,7 @@ function iniciarCombate() {
     const a = typeof vista === "number" && ataques.find(x => x.id === vista), defesa = !!a && esperaDefesa(a);
     if (typeof vista === "number" && !a) { janela.close(); return; } // a ficha foi apagada
     iniciar.hidden = $("combate-turnos").hidden = true;
-    suporte.hidden = vista !== "magia" && vista !== "item"; trocar.hidden = vista !== "trocar";
+    suporte.hidden = !SUPORTE[vista]; trocar.hidden = vista !== "trocar";
     atacar.hidden = vista !== "atacar"; defender.hidden = !defesa; $("combate-resultado").hidden = !a || defesa;
     if (vista === "turnos") desenharTurnos(); else if (!suporte.hidden) desenharSuporte(); else if (!trocar.hidden) $("combate-titulo").textContent = "Trocar"; else if (!a) desenharAtacar(); else if (defesa) desenharDefesa(a); else desenharResultado(a);
   }
@@ -410,7 +441,7 @@ function iniciarCombate() {
     if (janela.open) { const fechou = new Promise(r => janela.addEventListener("close", r, { once: true })); janela.close(); await fechou; }
     avisarSala();
     await buscarRolagens(id);
-    await Promise.all([personagens.buscar(id), mapa.buscar(id)]);
+    await Promise.all([personagens.buscar(id), mapa.buscar(id), acoes.buscar(id), chat.buscar(id)]);
     mostrarDepois = numero;
     vistos.delete(k);
     await buscar(id);
@@ -420,8 +451,12 @@ function iniciarCombate() {
   aoEnviar("form-iniciar", c => agir("comecar_combate", { p_sala: sala.id, p_personagens: [...participantes], p_lados: +c.lados.value, p_maior: maior }));
   $("atacar-avulso").onclick = () => abrir("atacar");
   suporte.elements.ref.onchange = desenharSuporte;
-  aoEnviar("form-suporte", c => agir("usar_suporte", { p_personagem: minhaVez().personagem, p_origem: vista, p_ref: c.ref.value, p_alvo: ajudado }));
-  aoEnviar("form-trocar", c => agir("trocar_equipamento", { p_personagem: minhaVez().personagem, p_equipar: { arma: c.arma.value, escudo: c.escudo.value, armadura: c.armadura.value } }));
+  aoEnviar("form-suporte", c => {
+    if (vista !== "transferir") return agir("usar_na_peca", { p_personagem: agindo(), p_origem: vista, p_ref: c.ref.value, p_peca: ajudado });
+    if (!ajudado) throw "SEM_DESTINO";
+    return agir("oferecer_item", { p_de: agindo(), p_ref: c.ref.value, p_qtd: c.quantos.valueAsNumber, p_peca: ajudado });
+  });
+  aoEnviar("form-trocar", c => agir("trocar_equipamento", { p_personagem: agindo(), p_equipar: { arma: c.arma.value, escudo: c.escudo.value, armadura: c.armadura.value } }));
   for (const b of atacar.querySelectorAll("[data-tipo]")) b.onclick = () => { tipo = b.dataset.tipo; $("atacar-habilidades").replaceChildren(); preencherAtaque(); desenharAtacar(); };
   for (const b of atacar.querySelectorAll("[data-modo]")) b.onclick = () => { modo = b.dataset.modo; preencherSoma(); desenharAtacar(); };
   aoEnviar("form-atacar", async c => {
@@ -450,21 +485,25 @@ function iniciarCombate() {
     await personagens.buscar(id);
     await buscar(id);
   });
+  async function garantirFicha() {
+    if (mestre() || personagens.lista().some(p => p.jogador_id === eu.id)) return;
+    await pedir(sb.rpc("criar_personagem", { p_sala: sala.id, p_jogador: eu.id }));
+    await personagens.buscar(sala.id);
+  }
   $("mapa-abrir-combate").onclick = ev => executar(ev.currentTarget, async () => {
-    if (!mestre() && !atacantes().length) {
-      await pedir(sb.rpc("criar_personagem", { p_sala: sala.id, p_jogador: eu.id }));
-      await personagens.buscar(sala.id);
-    }
+    await garantirFicha();
     abrir(turno || mestre() ? "turnos" : "atacar");
   });
 
   return {
-    buscar,
+    buscar, bloqueio, garantirFicha, participa: id => !!combatente(id),
+    // Aberto pelo toque em uma peça: já vem com quem age e, se houver, com quem recebe.
+    comecar(qual, personagem, peca) { agente = personagem; alvo = ajudado = peca; abrir(qual); },
     entrar(id) { idSala = id; primeira = true; },
     sair() {
       idSala = null;
       if (janela.open) janela.close();
-      ataques = []; fichas = {}; vistos.clear(); vista = turno = atacante = alvo = mostrarDepois = participantes = null;
+      ataques = []; fichas = {}; vistos.clear(); vista = turno = agente = atacante = alvo = mostrarDepois = participantes = null;
     }
   };
 }
