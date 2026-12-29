@@ -1,33 +1,49 @@
-// Combate: ataque com FA, defesa com FD ou esquiva, e desconto automático de Vida e Mana.
+// Combate: iniciativa, turnos e rodadas; ataque com FA, defesa com FD ou esquiva, e desconto automático de Vida e Mana.
 // O servidor sorteia, faz a conta e esconde os números que a pessoa não pode ver.
 // Usa sb, sala, eu, personagens, mapa e as funções de apoio do index.html.
 function iniciarCombate() {
-  const janela = $("combate"), atacar = $("form-atacar"), defender = $("form-defender");
+  const janela = $("combate"), atacar = $("form-atacar"), defender = $("form-defender"), iniciar = $("form-iniciar"), suporte = $("form-suporte"), trocar = $("form-trocar");
   let idSala = null, ataques = [], fichas = {}, primeira = true, pedido = 0;
-  let vista = null;               // "atacar" ou o número do ataque que está na tela
+  let turno = null;               // o combate em andamento, com a ordem e de quem é a vez
+  let vista = null;               // "turnos", "atacar", "magia", "item", "trocar" ou o número do ataque que está na tela
   let mostrarDepois = null;       // o ataque que acabei de fazer, para voltar à tela quando o dado parar
   const vistos = new Set();       // o que já foi mostrado, por ataque e estado
   const armas = new Map();        // o que cada personagem usou por último no ataque e na defesa, para não digitar de novo
-  let atacante = null, alvo = null, modo = "for";
+  let atacante = null, alvo = null, modo = "for", tipo = "normal", maior = true, participantes = null, ajudado = null;
+  let extras = [];                // dados de outro tipo que entram na próxima rolagem
   const mestre = () => !!sala && sala.mestre_id === eu.id;
   const ficha = id => personagens.lista().find(p => p.id === id);
   const chave = a => `${a.id} ${a.estado}`;
   const esperaDefesa = a => a.estado === "esperando" && a.defendo;
+  // ---------- Turnos ----------
+  const naVez = () => turno && turno.estado === "andamento" && turno.lista.find(x => x.vez);
+  const minhaVez = () => { const x = naVez(); return x && x.meu && !turno.pendente ? x : null; };
+  const combatente = personagem => turno && turno.estado === "andamento" && turno.lista.find(x => x.personagem === personagem) || null;
+  const faltaRolar = () => turno && turno.estado === "iniciativa" ? turno.lista.filter(x => x.falta && x.meu) : [];
+  const faltaMorte = () => turno ? turno.lista.filter(x => x.rolar_morte && x.meu) : [];
+  // Muda a cada vez que chega um turno meu ou uma iniciativa para rolar: abre a janela uma vez só.
+  const chaveTurno = () => faltaRolar().length ? `i ${turno.id} ${faltaRolar()[0].iniciativa.length}` : faltaMorte().length ? `m ${turno.id} ${turno.rodada} ${turno.vez}` : minhaVez() ? `v ${turno.id} ${turno.rodada} ${turno.vez}` : null;
 
   // ---------- Buscar ----------
   async function buscar(id) {
     if (idSala !== id) return;
     const meu = ++pedido;
-    const novo = await pedir(sb.rpc("ver_combate", { p_sala: id }));
+    const [novo, novoTurno] = await Promise.all([pedir(sb.rpc("ver_combate", { p_sala: id })), pedir(sb.rpc("ver_turnos", { p_sala: id }))]);
     await filaRolagens; // o resultado só aparece depois que o dado para
     if (idSala !== id || pedido !== meu) return;
-    ({ ataques, fichas } = novo);
+    ({ ataques, fichas } = novo); turno = novoTurno;
     if (primeira) for (const a of ataques) if (a.estado !== "esperando") vistos.add(chave(a));
     primeira = false;
-    const n = ataques.filter(esperaDefesa).length, aviso = $("mapa-abrir-combate").querySelector(".novas");
+    const n = ataques.filter(esperaDefesa).length + (chaveTurno() ? 1 : 0), aviso = $("mapa-abrir-combate").querySelector(".novas");
     aviso.textContent = n; aviso.hidden = !n;
+    const defesa = ataques.find(x => !vistos.has(chave(x)) && esperaDefesa(x));
     if (typeof vista === "number") desenhar();
+    else if (vista && vista !== "atacar" && defesa) abrir(defesa.id);
+    else if (vista && vista !== "turnos" && turno && !minhaVez()) abrir("turnos"); // a vez passou enquanto a pessoa escolhia
+    else if (vista === "turnos" && !turno && !mestre()) janela.close();
     else if (vista === "atacar") desenharPendentes();
+    else if (vista === "turnos") desenhar();
+    else if (vista) { if (!turno) janela.close(); }
     else if (ataques.some(a => a.id === mostrarDepois)) abrir(mostrarDepois);
     else proximo();
     mostrarDepois = null;
@@ -36,6 +52,7 @@ function iniciarCombate() {
   function proximo() {
     const a = ataques.find(x => !vistos.has(chave(x)) && esperaDefesa(x)) || ataques.find(x => !vistos.has(chave(x)) && x.estado === "resolvido");
     if (a) abrir(a.id);
+    else if (chaveTurno() && !vistos.has(chaveTurno())) abrir("turnos");
   }
   function abrir(qual) {
     const outra = vista !== qual;
@@ -48,18 +65,116 @@ function iniciarCombate() {
   janela.addEventListener("close", () => {
     const a = ataques.find(x => x.id === vista);
     if (a) vistos.add(chave(a));
-    vista = null;
+    if (vista === "turnos" && chaveTurno()) vistos.add(chaveTurno());
+    vista = participantes = null;
     avisar(null);
     if (idSala) proximo();
   });
 
   // ---------- Formulários ----------
-  for (const f of [atacar, defender]) f.elements.lados.append(...[4, 6, 8, 10, 12, 20, 100].map(l => new Option("d" + l, l, l === 6, l === 6)));
+  for (const f of [atacar, defender, iniciar]) f.elements.lados.append(...[4, 6, 8, 10, 12, 20, 100].map(l => new Option("d" + l, l, l === 6, l === 6)));
   const atributos = (p, ...nomes) => nomes.filter(([c]) => p && p.dados[c]).map(([c, nome]) => `${nome} ${p.dados[c]}`).join(" + ");
-  function preencherSoma() {
-    atacar.elements.somar.value = atributos(ficha(atacante), modo === "for" ? ["for", "For"] : ["pdf", "PdF"], ["hab", "Hab"]);
-    textoMana(atacar, ficha(atacante));
+  const itens = (p, t) => (p && p.dados.itens || []).filter(e => (e.tipo || "item") === t);
+  const magias = (p, t) => (p && p.dados.magias || []).filter(e => e.tipo === t);
+  const ref = e => e.id || e.nome; // item antigo só tem nome
+  const equipados = new Map(); // fora do combate, lembra a última arma, escudo e armadura de cada um
+  // Lista com o que a pessoa tem na mochila. No combate, depois da primeira escolha, só o botão Trocar muda.
+  function listar(campo, p, parte, vazio, livre) {
+    const x = p && combatente(p.id), fixo = x && parte in x.equipado, atual = fixo ? x.equipado[parte] : equipados.get(`${p && p.id} ${parte}`) || "";
+    const lista = itens(p, parte);
+    campo.replaceChildren(new Option(vazio, ""), ...lista.map(e => new Option(e.nome, ref(e))));
+    if (atual && fixo && !lista.some(e => ref(e) === atual)) campo.append(new Option("Saiu da mochila", atual));
+    campo.value = lista.some(e => ref(e) === atual) || fixo ? atual : "";
+    campo.disabled = !!fixo && !livre;
   }
+  const escolhido = (campo, p, parte) => itens(p, parte).find(e => ref(e) === campo.value);
+  function lembrar(p, campos) { for (const [parte, campo] of campos) equipados.set(`${p.id} ${parte}`, campo.value); }
+
+  // Habilidades das peças equipadas que servem para este momento e ainda podem ser usadas.
+  function porHabilidades(caixa, p, pecas, servem, aoMudar) {
+    const x = p && combatente(p.id), marcadas = new Set([...caixa.querySelectorAll(":checked")].map(c => c.value));
+    caixa.replaceChildren(...!x ? [] : pecas.flatMap(e => (e.habilidades || []).filter(h => servem.includes(h.aumenta) && !x.efeitos.some(y => y.nome === h.nome)).map(h => {
+      const l = document.createElement("label"), c = document.createElement("input"), s = document.createElement("span"), n = document.createElement("small");
+      const usou = x.usos[`${ref(e)}:${h.nome}`] || 0, acabou = h.usos && usou >= h.usos;
+      l.className = "caixa hab"; c.type = "checkbox"; c.value = `${ref(e)}:${h.nome}`; c.dados = { ...h, item: ref(e) };
+      c.disabled = !!acabou; c.checked = !acabou && marcadas.has(c.value); c.onchange = aoMudar;
+      s.textContent = `Usar ${h.nome}`;
+      n.textContent = personagens.efeito({ ...h, usos: 0 }) + (h.usos ? `. ${acabou ? "Não resta nenhum uso" : `Restam ${h.usos - usou} de ${h.usos}`} nesta batalha` : "");
+      s.append(n); l.append(c, s);
+      return l;
+    })));
+  }
+  const marcadas = caixa => [...caixa.querySelectorAll(":checked")].map(c => c.dados);
+  // O que soma nesta rolagem: efeitos ainda valendo e habilidades marcadas agora. Números vão para a conta; dados, para a rolagem.
+  function bonus(p, caixa, servem) {
+    const x = p && combatente(p.id), l = [...(x ? x.efeitos : []), ...marcadas(caixa)].filter(e => servem.includes(e.aumenta));
+    return {
+      texto: l.filter(e => e.fixo).map(e => ` + ${e.nome.replace(/[\d+-]+/g, " ").trim().slice(0, 25)} ${e.fixo}`).join(""),
+      dados: l.filter(e => e.nd).map(e => ({ nome: e.nome, nd: e.nd, lados: e.lados }))
+    };
+  }
+  function mostrarExtras(id) { $(id).textContent = extras.map(e => `Mais ${e.nd}d${e.lados} de ${e.nome}`).join("\n"); }
+
+  function preencherSoma() {
+    const p = ficha(atacante), magia = tipo === "magia" && magiaEscolhida(), m = magia && magia.soma !== "escolher" ? magia.soma : modo;
+    const b = bonus(p, $("atacar-habilidades"), ["ataque", "hab", m]);
+    atacar.elements.somar.value = (atributos(p, m === "for" ? ["for", "For"] : ["pdf", "PdF"], ["hab", "Hab"]) + b.texto).replace(/^ \+ /, "");
+    extras = b.dados; mostrarExtras("atacar-extras");
+    textoMana(atacar, p);
+  }
+  const magiaEscolhida = () => magias(ficha(atacante), "ataque").find(e => ref(e) === atacar.elements.magia.value);
+  // Arma ou magia escolhida: mostra a descrição e preenche dados, valor e Mana.
+  function preencherAtaque() {
+    const p = ficha(atacante), normal = tipo === "normal", arma = escolhido(atacar.elements.arma, p, "arma"), e = normal ? arma : magiaEscolhida(), pecas = pecasDe(p, arma);
+    $("campo-arma").hidden = !normal; $("campo-magia").hidden = normal || !magias(p, "ataque").length;
+    $("atacar-descricao").textContent = e ? [personagens.resumo(e), e.descricao].filter(Boolean).join("\n") : normal ? "" : "Nenhuma magia de ataque na ficha.";
+    $("atacar-modos").hidden = !normal && (!e || e.soma !== "escolher");
+    if (e) { atacar.elements.qtd.value = e.nd || 0; atacar.elements.lados.value = e.lados || 6; atacar.elements.fixo.value = e.fixo || 0; }
+    else if (normal) preencherArma(atacar);
+    atacar.elements.pm.value = !normal && e ? e.pm || 0 : 0;
+    porHabilidades($("atacar-habilidades"), p, normal ? pecas : [], ["ataque", "for", "pdf", "hab"], preencherSoma);
+    preencherSoma();
+  }
+  // As peças que a pessoa está usando agora, com a arma que ela acabou de escolher.
+  function pecasDe(p, arma) {
+    const x = p && combatente(p.id), q = x ? x.equipado : {};
+    return [arma, ...["escudo", "armadura"].map(t => itens(p, t).find(e => ref(e) === q[t]))].filter(Boolean);
+  }
+  function prepararAtaque() {
+    const p = ficha(atacante), m = atacar.elements.magia, antes = m.value;
+    listar(atacar.elements.arma, p, "arma", "Sem arma da mochila");
+    m.replaceChildren(...magias(p, "ataque").map(e => new Option(e.nome, ref(e))));
+    if ([...m.options].some(o => o.value === antes)) m.value = antes;
+    $("atacar-habilidades").replaceChildren();
+    preencherAtaque();
+  }
+  atacar.elements.arma.onchange = atacar.elements.magia.onchange = () => { $("atacar-habilidades").replaceChildren(); preencherAtaque(); };
+
+  // Escudo e armadura somam: o primeiro dado vai para os campos, um dado de outro tipo entra como extra.
+  function preencherDefesa() {
+    const a = ataques.find(x => x.id === vista), p = a && ficha(a.alvo_id), f = defender.elements;
+    const pecas = [escolhido(f.escudo, p, "escudo"), escolhido(f.armadura, p, "armadura")].filter(Boolean), outros = [];
+    if (pecas.length) {
+      let nd = 0, lados = 6;
+      for (const e of pecas.filter(e => e.nd)) {
+        if (!nd) { nd = e.nd; lados = e.lados; }
+        else if (lados === e.lados && nd + e.nd <= 10) nd += e.nd;
+        else outros.push({ nome: e.nome, nd: e.nd, lados: e.lados });
+      }
+      f.qtd.value = nd; f.lados.value = lados; f.fixo.value = Math.min(999, pecas.reduce((s, e) => s + (e.fixo || 0), 0));
+    } else preencherArma(defender);
+    const x = p && combatente(p.id), arma = x && itens(p, "arma").find(e => ref(e) === x.equipado.arma);
+    porHabilidades($("defender-habilidades"), p, [arma, ...pecas].filter(Boolean), ["defesa", "arm", "hab"], somarDefesa);
+    defender.outros = outros;
+    somarDefesa();
+  }
+  function somarDefesa() {
+    const a = ataques.find(x => x.id === vista), p = a && ficha(a.alvo_id), b = bonus(p, $("defender-habilidades"), ["defesa", "arm", "hab"]);
+    defender.elements.somar.value = (atributos(p, ["arm", "Arm"], ["hab", "Hab"]) + b.texto).replace(/^ \+ /, "");
+    extras = [...defender.outros, ...b.dados]; mostrarExtras("defender-extras");
+  }
+  defender.elements.escudo.onchange = defender.elements.armadura.onchange = preencherDefesa;
+
   const ARMA = ["qtd", "lados", "fixo"], chaveArma = f => `${f.id} ${f === atacar ? atacante : (ataques.find(a => a.id === vista) || {}).alvo_id}`;
   function guardarArma(f) { armas.set(chaveArma(f), ARMA.map(c => f.elements[c].value)); }
   function preencherArma(f) {
@@ -69,25 +184,34 @@ function iniciarCombate() {
   function textoMana(f, p) { f.querySelector(".gastar").textContent = `Gastar Mana (tem ${p && p.dados.pm != null ? p.dados.pm : 0})`; }
   function preencher() {
     avisar(null);
+    if (vista === "magia" || vista === "item") { prepararSuporte(); return; }
+    if (vista === "trocar") {
+      const p = ficha(minhaVez().personagem);
+      for (const [t, vazio] of [["arma", "Sem arma"], ["escudo", "Sem escudo"], ["armadura", "Sem armadura"]]) listar(trocar.elements[t], p, t, vazio, true);
+      return;
+    }
     if (vista === "atacar") {
       const eus = atacantes();
       if (!eus.some(x => x.id === atacante)) atacante = eus.length === 1 ? eus[0].id : null;
       if (!alvos().some(p => p.id === alvo)) alvo = null;
-      atacar.elements.pm.value = 0;
-      preencherSoma(); preencherArma(atacar);
+      prepararAtaque();
       return;
     }
     const a = ataques.find(x => x.id === vista);
     if (!a || !esperaDefesa(a)) return;
     const p = ficha(a.alvo_id);
     defender.reset();
-    defender.elements.somar.value = atributos(p, ["arm", "Arm"], ["hab", "Hab"]);
-    textoMana(defender, p); preencherArma(defender);
+    listar(defender.elements.escudo, p, "escudo", "Sem escudo"); listar(defender.elements.armadura, p, "armadura", "Sem armadura");
+    $("defender-habilidades").replaceChildren();
+    textoMana(defender, p); preencherDefesa();
   }
-  const valores = f => ({ p_somar: somar(f.somar.value), p_texto: f.somar.value, p_quantidade: f.qtd.valueAsNumber || 0, p_lados: +f.lados.value, p_fixo: f.fixo.valueAsNumber || 0, p_pm: f.pm.valueAsNumber || 0 });
+  const valores = f => ({ p_somar: somar(f.somar.value), p_texto: f.somar.value, p_quantidade: f.qtd.valueAsNumber || 0, p_lados: +f.lados.value, p_fixo: f.fixo.valueAsNumber || 0, p_pm: f.pm.valueAsNumber || 0,
+    p_extras: extras, p_habilidades: marcadas(f.somar.form.querySelector("[id$=habilidades]")).map(h => ({ item: h.item, nome: h.nome })) });
 
   // O mestre ataca com os NPCs que estão no mapa; o jogador, com o próprio personagem.
   function atacantes() {
+    const vez = minhaVez();
+    if (vez) return [{ id: vez.personagem, nome: vez.nome, foto: vez.foto, inimigo: vez.npc }];
     if (!mestre()) return personagens.lista().filter(p => p.jogador_id === eu.id).map(p => ({ id: p.id }));
     const npcs = new Map(mapa.pecas().filter(p => p.personagem && !p.jogador).map(p => [p.personagem, p]));
     return [...npcs].map(([id, p]) => ({ id, nome: p.nome, foto: p.foto, inimigo: true }));
@@ -116,11 +240,15 @@ function iniciarCombate() {
     $("combate-titulo").textContent = "Atacar";
     desenharPendentes();
     const quem = atacantes(), lista = alvos();
-    $("combate-quem").hidden = !mestre();
+    $("combate-quem").hidden = !mestre() || !!minhaVez();
+    for (const b of atacar.querySelectorAll("[data-tipo]")) {
+      b.className = b.dataset.tipo === tipo ? "" : "leve";
+      b.setAttribute("aria-pressed", String(b.dataset.tipo === tipo));
+    }
     $("combate-atacantes").replaceChildren(...quem.length ? quem.map(x => escolha(x, x.id === atacante, () => {
       atacante = x.id;
       if (!alvos().some(p => p.id === alvo)) alvo = null;
-      preencherSoma(); preencherArma(atacar); desenharAtacar();
+      prepararAtaque(); desenharAtacar();
     })) : ["Coloque um NPC no mapa para atacar com ele."]);
     $("combate-alvos").replaceChildren(...lista.length ? lista.map(p => escolha({ nome: p.nome, foto: p.foto, inimigo: !p.jogador }, p.id === alvo, () => { alvo = p.id; avisar(null); desenharAtacar(); }))
       : ["Ninguém à vista no mapa."]);
@@ -136,6 +264,96 @@ function iniciarCombate() {
       caixa.children[2].onclick = () => personagens.abrir("ficha", p.id);
     }
   }
+  const MORTE = { 1: ["muito fraco", "Consciente: vê, ouve e fala, mas não luta, não anda e não gasta Mana."], 2: ["inconsciente", "Desmaiado, mas fora de perigo imediato."],
+    3: ["muito ferido", "Inconsciente e precisando de tratamento."], 4: ["quase morto", "Ferimentos fatais: morre em poucos turnos se ninguém curar."] };
+  const emTurnos = n => n === 1 ? "no próximo turno" : `em ${n} turnos`;
+  function situacao(x) {
+    if (x.morto) return ["morto", "Não resistiu aos ferimentos."];
+    if (x.morte === 5) return [`morre ${emTurnos(x.morre_em)}`, "Só a cura antes disso salva."];
+    return MORTE[x.morte] || ["fora", ""];
+  }
+  // A ordem, de quem é a vez e o que dá para fazer nela.
+  const larga = (texto, classe, acao) => criarBotao(texto, classe + " largo", texto, acao);
+  function desenharTurnos() {
+    const vez = naVez(), eu = minhaVez(), acoes = [], textos = [];
+    const foto = x => { const i = document.createElement("img"); i.className = "foto"; i.alt = ""; personagens.porFoto(i, x.foto); return i; };
+    iniciar.hidden = !!turno; $("combate-turnos").hidden = !turno;
+    if (!turno) return desenharInicio();
+    $("combate-titulo").textContent = !vez ? "Iniciativa" : `Rodada ${turno.rodada}: ${eu && !mestre() ? "sua vez" : `vez de ${vez.nome}`}`;
+    $("turnos-ordem").hidden = !vez; $("turnos-lista").hidden = !!vez;
+    $("turnos-ordem").replaceChildren(...turno.lista.map(x => {
+      const s = document.createElement("span");
+      s.className = [x.npc && "inimigo", x.caido && "caido", x.vez && "vez"].filter(Boolean).join(" ");
+      s.append(foto(x), x.nome + (x.caido ? `, ${situacao(x)[0]}` : ""));
+      return s;
+    }));
+    if (!vez) {
+      textos.push(`1d${turno.lados}, começa quem tirar o ${turno.maior ? "maior" : "menor"} número.`);
+      $("turnos-lista").replaceChildren(...turno.lista.map(x => {
+        const li = document.createElement("li"), n = document.createElement("span"), r = document.createElement(x.iniciativa.length ? "b" : "span");
+        n.className = "cresce"; n.textContent = x.nome; r.textContent = x.iniciativa.join(" e "); r.className = x.iniciativa.length ? "" : "suave";
+        if (!x.iniciativa.length) r.textContent = "falta rolar";
+        else if (x.falta) { const e = document.createElement("span"); e.className = "suave"; e.textContent = " empate"; n.append(document.createElement("br"), e); }
+        li.append(foto(x), n, r);
+        if (x.falta && (x.meu || mestre())) li.append(criarBotao(x.iniciativa.length ? "De novo" : "Rolar", x.meu ? "" : "leve", `Rolar a iniciativa de ${x.nome}`, () => agir("rolar_iniciativa", { p_combatente: x.id })));
+        return li;
+      }));
+    } else {
+      const u = turno.ultimo;
+      if (u) textos.push(`${u.quem} usou ${u.nome}${u.quem === u.alvo ? "" : ` em ${u.alvo}`}${u.campo && u.valor != null ? `: +${u.valor} de ${u.campo === "pv" ? "Vida" : "Mana"}` : ""}.`);
+      for (const x of turno.lista) {
+        if (x.caido && (x.morte || x.morto)) textos.push(`${x.nome}: ${situacao(x).join(". ")}`);
+        if (x.rolar_morte) {
+          textos.push(`${x.nome} chegou a 0 de Vida e precisa rolar o dado da morte.`);
+          if (x.meu || mestre()) acoes.push(larga(x.meu ? "Rolar o dado da morte" : `Rolar o dado da morte por ${x.nome}`, x.meu ? "" : "leve", () => agir("rolar_morte", { p_combatente: x.id })));
+        }
+      }
+      if (turno.pendente) textos.push(`Esperando ${turno.esperando} se defender.`);
+      for (const x of turno.lista) if (x.meu && x.efeitos) for (const e of x.efeitos) textos.push(`${mestre() ? x.nome + ": " : ""}${e.nome}, ${personagens.efeito({ ...e, rodadas: 0 })}, ${e.restam > 1 ? `mais ${e.restam} turnos` : "último turno"}.`);
+      if (eu) {
+        acoes.push(larga("Atacar", "", async () => abrir("atacar")), larga("Magia de suporte", "leve", async () => abrir("magia")), larga("Usar item da mochila", "leve", async () => abrir("item")),
+          larga("Trocar arma, escudo ou armadura", "leve", async () => abrir("trocar")), larga("Passar a vez", "leve", () => agir("passar_vez", { p_sala: sala.id })));
+        textos.push("Cada ação gasta o turno. Andar não gasta: feche esta janela, ande no mapa e volte pela espada.");
+      } else if (mestre() && !turno.pendente) acoes.push(larga(`Passar a vez de ${vez.nome}`, "leve", () => agir("passar_vez", { p_sala: sala.id })));
+    }
+    for (const a of ataques.filter(x => x.estado === "esperando")) if (a.defendo || mestre()) acoes.unshift(larga(a.defendo ? `Defender ${a.alvo} do ataque de ${a.atacante}` : `Ver o ataque de ${a.atacante}`, a.defendo ? "" : "leve", async () => abrir(a.id)));
+    const ultimo = ataques.findLast(a => a.estado === "resolvido");
+    if (vez && ultimo) acoes.push(larga("Ver o último resultado", "leve", async () => abrir(ultimo.id)));
+    if (mestre()) acoes.push(larga("Encerrar combate", "perigo", async () => {
+      if (await confirmar("Encerrar o combate?", "A ordem e as habilidades em uso acabam. Vida e Mana ficam como estão.", "Encerrar")) await agir("encerrar_combate", { p_sala: sala.id });
+    }));
+    $("turnos-texto").textContent = textos.join("\n");
+    $("turnos-acoes").replaceChildren(...acoes);
+  }
+  function desenharInicio() {
+    $("combate-titulo").textContent = "Iniciar combate";
+    const gente = [...new Map(mapa.pecas().filter(p => p.personagem).map(p => [p.personagem, p])).values()];
+    participantes ??= new Set(gente.filter(p => !p.oculta).map(p => p.personagem));
+    $("iniciar-quem").replaceChildren(...gente.length ? gente.map(p => escolha({ nome: p.nome, foto: p.foto, inimigo: !p.jogador }, participantes.has(p.personagem), () => {
+      if (!participantes.delete(p.personagem)) participantes.add(p.personagem);
+      desenharInicio();
+    })) : ["Coloque as peças no mapa para começar."]);
+    for (const b of iniciar.querySelectorAll("[data-maior]")) {
+      const sim = (b.dataset.maior === "1") === maior;
+      b.className = sim ? "" : "leve"; b.setAttribute("aria-pressed", String(sim));
+    }
+  }
+  // Magia de suporte e item da mochila usam a mesma tela.
+  function opcoesSuporte() { const p = ficha(minhaVez().personagem); return vista === "magia" ? magias(p, "suporte") : itens(p, "item"); }
+  function prepararSuporte() {
+    ajudado = minhaVez().id;
+    suporte.elements.ref.replaceChildren(...opcoesSuporte().map(e => new Option(e.nome + (e.qtd > 1 ? ` (${e.qtd})` : ""), ref(e))));
+  }
+  function desenharSuporte() {
+    const magia = vista === "magia", e = opcoesSuporte().find(x => ref(x) === suporte.elements.ref.value), botao = suporte.querySelector("button.largo");
+    $("combate-titulo").textContent = magia ? "Magia de suporte" : "Usar item";
+    $("suporte-nome").textContent = magia ? "Magia" : "Item";
+    suporte.elements.ref.closest("label").hidden = !e; botao.disabled = !e;
+    botao.textContent = magia ? "Usar magia" : "Usar item";
+    $("suporte-descricao").textContent = e ? [personagens.resumo(e), e.descricao].filter(Boolean).join("\n") : magia ? "Nenhuma magia de suporte na ficha." : "Nenhum item comum na mochila.";
+    $("suporte-alvos").replaceChildren(...turno.lista.filter(x => x.vejo && !x.morto).map(x => escolha({ nome: x.nome, foto: x.foto, inimigo: x.npc }, x.id === ajudado, () => { ajudado = x.id; desenharSuporte(); })));
+  }
+
   function desenharDefesa(a) {
     $("combate-titulo").textContent = `Defesa de ${a.alvo}`;
     personagens.porFoto(defender.querySelector("img"), a.atacante_foto);
@@ -176,35 +394,51 @@ function iniciarCombate() {
   }
   function desenhar() {
     const a = typeof vista === "number" && ataques.find(x => x.id === vista), defesa = !!a && esperaDefesa(a);
-    if (vista !== "atacar" && !a) { janela.close(); return; } // a ficha foi apagada
+    if (typeof vista === "number" && !a) { janela.close(); return; } // a ficha foi apagada
+    iniciar.hidden = $("combate-turnos").hidden = true;
+    suporte.hidden = vista !== "magia" && vista !== "item"; trocar.hidden = vista !== "trocar";
     atacar.hidden = vista !== "atacar"; defender.hidden = !defesa; $("combate-resultado").hidden = !a || defesa;
-    if (!a) desenharAtacar(); else if (defesa) desenharDefesa(a); else desenharResultado(a);
+    if (vista === "turnos") desenharTurnos(); else if (!suporte.hidden) desenharSuporte(); else if (!trocar.hidden) $("combate-titulo").textContent = "Trocar"; else if (!a) desenharAtacar(); else if (defesa) desenharDefesa(a); else desenharResultado(a);
   }
 
   // ---------- Ações ----------
   // Fecha para ver o dado rolar em cima do mapa e depois mostra o que aconteceu.
   async function depois(numero) {
-    const id = idSala;
+    const id = idSala, k = chaveTurno();
+    if (k) vistos.add(k); // não reabre o turno que acabou de ser usado enquanto o dado rola
     janela.close();
     avisarSala();
     await buscarRolagens(id);
-    await personagens.buscar(id);
+    await Promise.all([personagens.buscar(id), mapa.buscar(id)]);
     mostrarDepois = numero;
+    vistos.delete(k);
     await buscar(id);
   }
+  async function agir(funcao, dados) { await pedir(sb.rpc(funcao, dados)); await depois(null); }
+  for (const b of iniciar.querySelectorAll("[data-maior]")) b.onclick = () => { maior = b.dataset.maior === "1"; desenharInicio(); };
+  aoEnviar("form-iniciar", c => agir("comecar_combate", { p_sala: sala.id, p_personagens: [...participantes], p_lados: +c.lados.value, p_maior: maior }));
+  $("atacar-avulso").onclick = () => abrir("atacar");
+  suporte.elements.ref.onchange = desenharSuporte;
+  aoEnviar("form-suporte", c => agir("usar_suporte", { p_personagem: minhaVez().personagem, p_origem: vista, p_ref: c.ref.value, p_alvo: ajudado }));
+  aoEnviar("form-trocar", c => agir("trocar_equipamento", { p_personagem: minhaVez().personagem, p_equipar: { arma: c.arma.value, escudo: c.escudo.value, armadura: c.armadura.value } }));
+  for (const b of atacar.querySelectorAll("[data-tipo]")) b.onclick = () => { tipo = b.dataset.tipo; $("atacar-habilidades").replaceChildren(); preencherAtaque(); desenharAtacar(); };
   for (const b of atacar.querySelectorAll("[data-modo]")) b.onclick = () => { modo = b.dataset.modo; preencherSoma(); desenharAtacar(); };
   aoEnviar("form-atacar", async c => {
     if (!atacante) throw "SEM_ATACANTE";
     if (!alvo) throw "ALVO_INVALIDO";
-    guardarArma(atacar);
-    await depois(await pedir(sb.rpc("atacar", { p_atacante: atacante, p_peca_alvo: alvo, ...valores(c) })));
+    const p = ficha(atacante), normal = tipo === "normal", e = normal ? escolhido(c.arma, p, "arma") : magiaEscolhida();
+    if (!normal && !e) throw "ITEM_INVALIDO";
+    if (normal) { lembrar(p, [["arma", c.arma]]); if (!e) guardarArma(atacar); }
+    await depois(await pedir(sb.rpc("atacar", { p_atacante: atacante, p_peca_alvo: alvo, ...valores(c), p_rotulo: e ? e.nome : "Arma", p_equipar: normal ? { arma: c.arma.value } : {} })));
   });
   defender.addEventListener("submit", ev => {
     ev.preventDefault();
     const forma = ev.submitter ? ev.submitter.value : "fd", numero = vista;
-    guardarArma(defender);
+    const p = ficha((ataques.find(a => a.id === vista) || {}).alvo_id), f = defender.elements;
+    if (p) lembrar(p, [["escudo", f.escudo], ["armadura", f.armadura]]);
+    if (!f.escudo.value && !f.armadura.value) guardarArma(defender);
     executar(ev.submitter || defender.querySelector("[value=fd]"), async () => {
-      await pedir(sb.rpc("defender", { p_ataque: numero, p_forma: forma, ...valores(defender.elements) }));
+      await pedir(sb.rpc("defender", { p_ataque: numero, p_forma: forma, ...valores(f), p_equipar: { escudo: f.escudo.value, armadura: f.armadura.value } }));
       await depois(numero);
     });
   });
@@ -220,7 +454,7 @@ function iniciarCombate() {
       await pedir(sb.rpc("criar_personagem", { p_sala: sala.id, p_jogador: eu.id }));
       await personagens.buscar(sala.id);
     }
-    abrir("atacar");
+    abrir(turno || mestre() ? "turnos" : "atacar");
   });
 
   return {
@@ -229,7 +463,7 @@ function iniciarCombate() {
     sair() {
       idSala = null;
       if (janela.open) janela.close();
-      ataques = []; fichas = {}; vistos.clear(); vista = atacante = alvo = mostrarDepois = null;
+      ataques = []; fichas = {}; vistos.clear(); vista = turno = atacante = alvo = mostrarDepois = participantes = null;
     }
   };
 }

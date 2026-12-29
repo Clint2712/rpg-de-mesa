@@ -118,6 +118,9 @@ function iniciarPersonagens() {
     $("sem-equipamentos").hidden = !!(d.equipamentos || []).length;
     trocarLista($("lista-itens"), [p.id, d.itens], () => (d.itens || []).map((e, i) => linhaItem(p, e, i)));
     $("sem-itens").hidden = !!(d.itens || []).length;
+    trocarLista($("lista-magias"), [p.id, d.magias], () => (d.magias || []).map((e, i) =>
+      linhaCom(e, criarBotao("Editar", "leve", `Editar ${e.nome}`, async () => editar("magias", i)))));
+    $("sem-magias").hidden = !!(d.magias || []).length;
     $("mochila-dono").textContent = p.jogador_id === eu.id ? "" : nomeDe(p);
   }
   function linhaNpc(p) {
@@ -147,8 +150,101 @@ function iniciarPersonagens() {
       if (e.qtd > 1) return por(e.qtd - 1);
       if (await confirmar(`Tirar ${e.nome} da mochila?`, "É a última unidade.", "Tirar")) tirar(p, "itens", i);
     }), n, criarBotao("+", "leve quadrado", `Mais ${e.nome}`, async () => { if (e.qtd < 9999) por(e.qtd + 1); }));
-    return linha(e.nome, "", caixa);
+    const li = linhaCom(e, caixa);
+    li.firstChild.append(criarBotao("Editar", "texto", `Editar ${e.nome}`, async () => editar("itens", i)));
+    return li;
   }
+  function linhaCom(e, botao) {
+    const li = linha(e.nome, "", botao), texto = resumo(e);
+    li.firstChild.className = "item-nome";
+    if (texto) { const s = document.createElement("small"); s.textContent = texto; li.firstChild.append(s); }
+    return li;
+  }
+
+  // ---------- Itens com números e magias ----------
+  const TIPOS = { itens: [["item", "Item comum"], ["arma", "Arma"], ["escudo", "Escudo"], ["armadura", "Armadura"]], magias: [["ataque", "Magia de ataque"], ["suporte", "Magia de suporte"]] };
+  const AUMENTA = { vida: "Vida", mana: "Mana", for: "Força", pdf: "PdF", hab: "Hab", arm: "Armadura", ataque: "Ataque", defesa: "Defesa" };
+  const numeros = e => [e.nd && `${e.nd}d${e.lados}`, e.fixo].filter(Boolean).join(" + ");
+  function efeito(e) {
+    if (!e.aumenta) return "";
+    const dura = !["vida", "mana"].includes(e.aumenta) && e.rodadas;
+    return [`${AUMENTA[e.aumenta]} +${numeros(e) || 0}${dura ? ` por ${dura} rodada${dura > 1 ? "s" : ""}` : ""}`, e.usos && `${e.usos} uso${e.usos > 1 ? "s" : ""} por batalha`].filter(Boolean).join(", ");
+  }
+  function resumo(e) {
+    const n = numeros(e), mana = e.pm ? `${e.pm} de Mana` : "";
+    if (e.tipo === "arma") return ["Arma", n && `${n} de dano`].filter(Boolean).join(", ");
+    if (e.tipo === "escudo" || e.tipo === "armadura") return [e.tipo === "escudo" ? "Escudo" : "Armadura", n && `${n} de defesa`].filter(Boolean).join(", ");
+    if (e.tipo === "ataque") return ["Ataque", n && `${n} de dano`, { for: "soma Força", pdf: "soma PdF", escolher: "soma Força ou PdF" }[e.soma], mana].filter(Boolean).join(", ");
+    return [e.tipo === "suporte" && "Suporte", efeito(e), mana].filter(Boolean).join(", ");
+  }
+  const editor = $("form-editor"), DADOS = [4, 6, 8, 10, 12, 20, 100];
+  let editando = null; // { p: id do personagem, campo, original }
+  const opcoes = (s, lista) => s.replaceChildren(...lista.map(([v, t]) => new Option(t, v)));
+  opcoes(editor.elements.lados, DADOS.map(l => [l, "d" + l]));
+  opcoes(editor.elements.aumenta, [["", "Nenhum número, só o texto"], ["vida", "Recupera Vida"], ["mana", "Recupera Mana"], ...["for", "pdf", "hab", "arm", "ataque", "defesa"].map(a => [a, "Aumenta " + AUMENTA[a]])]);
+  function mostrarCampos() {
+    const c = editor.elements, tipo = c.tipo.value, a = c.aumenta.value, livre = tipo === "item" || tipo === "suporte";
+    for (const e of editor.querySelectorAll("[data-para]")) e.hidden = !e.dataset.para.split(" ").includes(tipo);
+    if (livre && !a) c.nd.closest("[data-para]").hidden = true;
+    editor.querySelector("[data-dura]").hidden = !livre || !a || a === "vida" || a === "mana";
+    $("editor-numeros").textContent = tipo === "arma" || tipo === "ataque" ? "Dano. Deixe 0 no que não tiver." : livre ? "Quanto. Deixe 0 no que não tiver." : "Defesa. Deixe 0 no que não tiver.";
+  }
+  const CAMPOS_HAB = ["nome", "aumenta", "nd", "lados", "fixo", "rodadas", "usos"], TEXTOS = ["nome", "aumenta"];
+  function porHabilidade(h) {
+    const d = $("modelo-habilidade").content.cloneNode(true).firstElementChild, c = n => d.querySelector(`[name=h-${n}]`);
+    opcoes(c("lados"), DADOS.map(l => [l, "d" + l]));
+    opcoes(c("aumenta"), ["for", "pdf", "hab", "arm", "ataque", "defesa"].map(a => [a, AUMENTA[a]]));
+    for (const n of CAMPOS_HAB) if (h && h[n] != null) c(n).value = h[n]; else if (n === "lados") c(n).value = 6;
+    d.querySelector(".perigo").onclick = () => d.remove();
+    $("editor-habilidades").append(d);
+    return d;
+  }
+  function editar(campo, i) {
+    const p = oAberto(), e = (p.dados[campo] || [])[i], c = editor.elements;
+    editando = { p: p.id, campo, original: e };
+    editor.reset();
+    $("editor-titulo").textContent = campo === "itens" ? "Item" : e ? "Magia" : "Nova magia";
+    opcoes(c.tipo, TIPOS[campo]);
+    c.lados.value = 6;
+    for (const n of ["nome", "tipo", "soma", "aumenta", "nd", "lados", "fixo", "rodadas", "pm", "descricao"]) if (e && e[n] != null) c[n].value = e[n];
+    $("editor-habilidades").replaceChildren();
+    for (const h of e && e.habilidades || []) porHabilidade(h);
+    $("editor-apagar").hidden = !e;
+    mostrarCampos();
+    $("editor").showModal(); $("editor").scrollTop = 0;
+  }
+  editor.elements.tipo.onchange = editor.elements.aumenta.onchange = mostrarCampos;
+  $("mais-habilidade").onclick = () => porHabilidade().querySelector("input").focus();
+  $("nova-magia").onclick = () => editar("magias", -1);
+  // A lista pode ter mudado enquanto a janela estava aberta: procura de novo o que estava sendo editado.
+  function achar(p) {
+    const l = p.dados[editando.campo] || [], o = editando.original;
+    return o ? l.findIndex(x => o.id ? x.id === o.id : x.nome === o.nome) : -1;
+  }
+  editor.addEventListener("submit", ev => {
+    ev.preventDefault();
+    const p = lista.find(x => x.id === editando.p), c = editor.elements, nome = c.nome.value.trim();
+    if (!p || !nome) return;
+    const n = campo => campo.closest("[hidden]") ? 0 : campo.valueAsNumber || 0, tipo = c.tipo.value, livre = tipo === "item" || tipo === "suporte";
+    const k = achar(p), atual = p.dados[editando.campo] || [], antes = atual[k];
+    const novo = { ...(editando.campo === "itens" ? { qtd: antes ? antes.qtd : 1 } : {}), id: antes && antes.id || crypto.randomUUID().slice(0, 13), nome, tipo,
+      nd: n(c.nd), lados: +c.lados.value, fixo: n(c.fixo), descricao: c.descricao.value.trim() };
+    if (tipo === "ataque") novo.soma = c.soma.value;
+    if (editando.campo === "magias") novo.pm = n(c.pm);
+    if (livre) { novo.aumenta = c.aumenta.value; novo.rodadas = n(c.rodadas); }
+    else if (editando.campo === "itens") novo.habilidades = [...$("editor-habilidades").children].map(d =>
+      Object.fromEntries(CAMPOS_HAB.map(h => { const v = d.querySelector(`[name=h-${h}]`).value; return [h, TEXTOS.includes(h) ? v.trim() : +v || 0]; }))).filter(h => h.nome);
+    mudar(p, { [editando.campo]: k < 0 ? [...atual, novo] : atual.map((x, i) => i === k ? novo : x) });
+    $("editor").close();
+  });
+  $("editor-apagar").onclick = async () => {
+    const p = lista.find(x => x.id === editando.p), nome = editando.original.nome;
+    if (!p || !await confirmar(`Tirar ${nome}?`, editando.campo === "itens" ? "O item sai da mochila, com a descrição e as habilidades." : "A magia sai da ficha.", "Tirar")) return;
+    const k = achar(p);
+    if (k >= 0) mudar(p, { [editando.campo]: p.dados[editando.campo].filter((_, i) => i !== k) });
+    $("editor").close();
+  };
+
   // Confere o nome porque a lista pode ter mudado enquanto a confirmação estava aberta.
   function tirar(p, campo, i) {
     const atual = oAberto(), alvo = p.dados[campo][i];
@@ -175,7 +271,7 @@ function iniciarPersonagens() {
   }
   function fechar() {
     aberto = null;
-    for (const j of ["foto", "ficha", "mochila"]) if ($(j).open) $(j).close();
+    for (const j of ["foto", "editor", "ficha", "mochila"]) if ($(j).open) $(j).close();
   }
   for (const b of document.querySelectorAll("[data-fechar]")) b.onclick = () => b.closest("dialog").close();
   for (const j of ["ficha", "mochila"]) $(j).addEventListener("close", () => { gravar(); if (!$("ficha").open && !$("mochila").open) aberto = null; });
@@ -307,7 +403,7 @@ function iniciarPersonagens() {
   window.addEventListener("beforeunload", ev => { if (enviando || Object.keys(pendentes).length) { gravar(); ev.preventDefault(); } });
 
   return {
-    buscar, abrir, abrirDoJogador, mostrarImagem, desenhar, porFoto, porBarra, reduzir, abrirLink,
+    buscar, abrir, abrirDoJogador, mostrarImagem, desenhar, numeros, efeito, resumo, porFoto, porBarra, reduzir, abrirLink,
     lista: () => lista,
     entrar(id) { idSala = id; },
     sair() {
