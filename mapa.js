@@ -9,7 +9,7 @@ function iniciarMapa() {
   let traco = null, medida = null, casas = null;
   const dedos = new Map();
   let gesto = null;
-  const mestre = () => sala && sala.mestre_id === eu.id;
+  const mestre = comoMestre; // quem supervisiona vê o mesmo, sem os botões que mudam algo
   const aberto = () => $("mapa").open;
   const naTela = el => el.getBoundingClientRect();
 
@@ -19,6 +19,7 @@ function iniciarMapa() {
     const antes = versao, pedido = mestre() ? escolhido : null;
     const novo = await pedir(sb.rpc("ver_mapa", { p_sala: id, p_mapa: pedido, p_marca: m && m.marca }));
     if (idSala !== id || versao !== antes) return; // mexeu no mapa enquanto a busca vinha
+    if (supervisando && novo && novo.pecas) { for (const p of novo.pecas) p.minha = false; for (const r of novo.riscos) r.meu = false; }
     if (!novo && pedido) { escolhido = null; return buscar(id); } // o mapa aberto foi apagado
     if (novo && m && novo.marca === m.marca) return;
     const outro = !novo || !m || novo.id !== m.id;
@@ -93,16 +94,16 @@ function iniciarMapa() {
     if (!sala || !aberto()) return;
     const souMestre = mestre();
     $("mapa-vazio").hidden = !!m;
-    $("mapa-vazio-texto").textContent = souMestre ? "Nenhum mapa aberto. Adicione ou escolha um." : "O mestre ainda não mostrou nenhum mapa.";
+    $("mapa-vazio-texto").textContent = souMestre ? supervisando ? "Nenhum mapa na tela dos jogadores." : "Nenhum mapa aberto. Adicione ou escolha um." : "O mestre ainda não mostrou nenhum mapa.";
     $("mapa-escolher").hidden = !souMestre;
     cena.hidden = !m;
     for (const b of document.querySelectorAll("#mapa-barra [data-ferramenta]")) {
       const f = b.dataset.ferramenta;
-      b.hidden = (b.dataset.mestre !== undefined && !souMestre) || (f !== "mover" && !m) || (f === "regua" && !!m && m.tipo === "mundo");
+      b.hidden = (b.dataset.mestre !== undefined && !souMestre) || (f !== "mover" && !m) || (supervisando && (f === "desenhar" || f === "nevoa")) || (f === "regua" && !!m && m.tipo === "mundo");
       if (b.hidden && ferramenta === f) ferramenta = "mover";
       b.setAttribute("aria-pressed", String(ferramenta === f));
     }
-    for (const b of document.querySelectorAll("#mapa-barra [data-so-mestre]")) b.hidden = !souMestre || (b.id === "mapa-abrir-pecas" && !m);
+    for (const b of document.querySelectorAll("#mapa-barra [data-so-mestre]")) b.hidden = !souMestre || (b.id === "mapa-abrir-pecas" && (!m || supervisando));
     if (m) {
       carregarImagem();
       posicionar();
@@ -194,8 +195,8 @@ function iniciarMapa() {
       texto = `Toque para onde ${p.nome} vai.${p.oculta ? " Os jogadores não veem esta peça." : ""}`;
       botoes.push(botaoTira("Cancelar", "leve", async () => { selecionada = null; desenhar(); }));
     } else if (souMestre && !m.mostrado) {
-      texto = `Só você vê "${m.nome}".`;
-      botoes.push(botaoTira("Mostrar aos jogadores", "", () => mostrar(m.id)));
+      texto = supervisando ? `Os jogadores não veem "${m.nome}".` : `Só você vê "${m.nome}".`;
+      if (!supervisando) botoes.push(botaoTira("Mostrar aos jogadores", "", () => mostrar(m.id)));
     }
     $("mapa-dica").textContent = texto;
     $("mapa-acoes").replaceChildren(...botoes);
@@ -427,7 +428,8 @@ function iniciarMapa() {
       const mostrando = sala.mapa_mostrado === x.id, acoes = document.createElement("span");
       acoes.className = "acoes";
       acoes.append(
-        criarBotao("Abrir", "leve", `Abrir ${x.nome}`, async () => { $("mapas").close(); await verMapa(x.id); }),
+        criarBotao("Abrir", "leve", `Abrir ${x.nome}`, async () => { $("mapas").close(); await verMapa(x.id); }));
+      if (!supervisando) acoes.append(
         criarBotao(mostrando ? "Parar de mostrar" : "Mostrar aos jogadores", mostrando ? "leve" : "", `${mostrando ? "Parar de mostrar" : "Mostrar aos jogadores"} ${x.nome}`, async () => {
           if (!mostrando) { $("mapas").close(); escolhido = x.id; }
           else if (!escolhido) escolhido = x.id; // continua aberto só para o mestre

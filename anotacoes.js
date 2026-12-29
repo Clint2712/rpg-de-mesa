@@ -3,7 +3,7 @@
 function iniciarAnotacoes() {
   const ESPERA = 800, GERAL = "geral";
   let campos = new Map(), idSala = null, versao = 0; // campos: chave do jogador ou "geral" para { li, titulo, texto, estado, ... }
-  const mestre = () => !!sala && sala.mestre_id === eu.id;
+  const mestre = comoMestre;
 
   function mostrarData(c) {
     const d = c.quando && new Date(c.quando);
@@ -12,7 +12,7 @@ function iniciarAnotacoes() {
   function criarCampo(chave) {
     const c = { chave, sala: idSala, li: document.createElement("li"), titulo: document.createElement("h2"), texto: document.createElement("textarea"), estado: document.createElement("p"), quando: null, mudou: false, salvando: false, relogio: 0 };
     c.titulo.id = "anotacao-" + chave;
-    c.texto.rows = 3; c.texto.maxLength = 20000; c.texto.placeholder = "Escreva aqui";
+    c.texto.rows = 3; c.texto.maxLength = 20000; c.texto.placeholder = supervisando ? "" : "Escreva aqui"; c.texto.readOnly = supervisando;
     c.texto.setAttribute("aria-labelledby", c.titulo.id);
     c.estado.className = "suave";
     c.texto.oninput = () => {

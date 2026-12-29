@@ -12,7 +12,8 @@ function iniciarCombate() {
   let atacante = null, alvo = null, modo = "for", tipo = "normal", maior = true, participantes = null, ajudado = null;
   let agente = null;              // quem age, quando a janela abriu pelo toque em uma peça
   let extras = [];                // dados de outro tipo que entram na próxima rolagem
-  const mestre = () => !!sala && sala.mestre_id === eu.id;
+  const mestre = comoMestre;
+  const manda = () => mestre() && !supervisando; // quem supervisiona vê como o mestre, mas não age
   const ficha = id => personagens.lista().find(p => p.id === id);
   const chave = a => `${a.id} ${a.estado}`;
   const esperaDefesa = a => a.estado === "esperando" && a.defendo;
@@ -43,6 +44,7 @@ function iniciarCombate() {
     await filaRolagens; // o resultado só aparece depois que o dado para
     if (idSala !== id || pedido !== meu) return;
     ({ ataques, fichas } = novo); turno = novoTurno;
+    if (supervisando) { for (const a of ataques) a.defendo = false; for (const x of turno ? turno.lista : []) x.meu = false; }
     if (primeira) for (const a of ataques) if (a.estado !== "esperando") vistos.add(chave(a));
     primeira = false;
     const n = ataques.filter(esperaDefesa).length + (chaveTurno() ? 1 : 0), aviso = $("mapa-abrir-combate").querySelector(".novas");
@@ -51,7 +53,7 @@ function iniciarCombate() {
     if (typeof vista === "number") desenhar();
     else if (vista && vista !== "atacar" && defesa) abrir(defesa.id);
     else if (vista && vista !== "turnos" && turno && (!agindo() || bloqueio(agindo()))) abrir("turnos"); // a vez passou enquanto a pessoa escolhia
-    else if (vista === "turnos" && !turno && !mestre()) janela.close();
+    else if (vista === "turnos" && !turno && !manda()) janela.close();
     else if (vista === "atacar") desenharPendentes();
     else if (vista === "turnos") desenhar();
     else if (vista) { if (!turno && (vista === "trocar" || !agente)) janela.close(); }
@@ -308,7 +310,7 @@ function iniciarCombate() {
         if (!x.iniciativa.length) r.textContent = "falta rolar";
         else if (x.falta) { const e = document.createElement("span"); e.className = "suave"; e.textContent = " empate"; n.append(document.createElement("br"), e); }
         li.append(foto(x), n, r);
-        if (x.falta && (x.meu || mestre())) li.append(criarBotao(x.iniciativa.length ? "De novo" : "Rolar", x.meu ? "" : "leve", `Rolar a iniciativa de ${x.nome}`, () => agir("rolar_iniciativa", { p_combatente: x.id })));
+        if (x.falta && (x.meu || manda())) li.append(criarBotao(x.iniciativa.length ? "De novo" : "Rolar", x.meu ? "" : "leve", `Rolar a iniciativa de ${x.nome}`, () => agir("rolar_iniciativa", { p_combatente: x.id })));
         return li;
       }));
     } else {
@@ -318,22 +320,22 @@ function iniciarCombate() {
         if (x.caido && (x.morte || x.morto)) textos.push(`${x.nome}: ${situacao(x).join(". ")}`);
         if (x.rolar_morte) {
           textos.push(`${x.nome} chegou a 0 de Vida e precisa rolar o dado da morte.`);
-          if (x.meu || mestre()) acoes.push(larga(x.meu ? "Rolar o dado da morte" : `Rolar o dado da morte por ${x.nome}`, x.meu ? "" : "leve", () => agir("rolar_morte", { p_combatente: x.id })));
+          if (x.meu || manda()) acoes.push(larga(x.meu ? "Rolar o dado da morte" : `Rolar o dado da morte por ${x.nome}`, x.meu ? "" : "leve", () => agir("rolar_morte", { p_combatente: x.id })));
         }
       }
       if (turno.pendente) textos.push(`Esperando ${turno.esperando} se defender.`);
-      for (const x of turno.lista) if (x.meu && x.efeitos) for (const e of x.efeitos) textos.push(`${mestre() ? x.nome + ": " : ""}${e.nome}, ${personagens.efeito({ ...e, rodadas: 0 })}, ${e.restam > 1 ? `mais ${e.restam} turnos` : "último turno"}.`);
+      for (const x of turno.lista) if ((x.meu || supervisando) && x.efeitos) for (const e of x.efeitos) textos.push(`${mestre() ? x.nome + ": " : ""}${e.nome}, ${personagens.efeito({ ...e, rodadas: 0 })}, ${e.restam > 1 ? `mais ${e.restam} turnos` : "último turno"}.`);
       if (eu) {
         acoes.push(larga("Atacar", "", async () => abrir("atacar")), larga("Magia de suporte", "leve", async () => abrir("magia")), larga("Usar item da mochila", "leve", async () => abrir("item")),
           larga("Transferir item", "leve", async () => abrir("transferir")),
           larga("Trocar arma, escudo ou armadura", "leve", async () => abrir("trocar")), larga("Passar a vez", "leve", () => agir("passar_vez", { p_sala: sala.id })));
         textos.push("Cada ação gasta o turno. Andar não gasta: feche esta janela, ande no mapa e volte pela espada.");
-      } else if (mestre() && !turno.pendente) acoes.push(larga(`Passar a vez de ${vez.nome}`, "leve", () => agir("passar_vez", { p_sala: sala.id })));
+      } else if (manda() && !turno.pendente) acoes.push(larga(`Passar a vez de ${vez.nome}`, "leve", () => agir("passar_vez", { p_sala: sala.id })));
     }
     for (const a of ataques.filter(x => x.estado === "esperando")) if (a.defendo || mestre()) acoes.unshift(larga(a.defendo ? `Defender ${a.alvo} do ataque de ${a.atacante}` : `Ver o ataque de ${a.atacante}`, a.defendo ? "" : "leve", async () => abrir(a.id)));
     const ultimo = ataques.findLast(a => a.estado === "resolvido");
     if (vez && ultimo) acoes.push(larga("Ver o último resultado", "leve", async () => abrir(ultimo.id)));
-    if (mestre()) acoes.push(larga("Encerrar combate", "perigo", async () => {
+    if (manda()) acoes.push(larga("Encerrar combate", "perigo", async () => {
       if (await confirmar("Encerrar o combate?", "A ordem e as habilidades em uso acabam. Vida e Mana ficam como estão.", "Encerrar")) await agir("encerrar_combate", { p_sala: sala.id });
     }));
     $("turnos-texto").textContent = textos.join("\n");
@@ -419,7 +421,7 @@ function iniciarCombate() {
       : semVida ? "A Vida não está preenchida na ficha, então nada foi descontado." : `Só tinha ${a.pv_tirado} de Vida. Parou em 0.`;
     vida.hidden = !p || semVida || esperando;
     if (p) personagens.porBarra(vida, p.dados, "pv", "Vida");
-    desfazer.hidden = !mestre() || a.estado === "desfeito" || (!esperando && !a.pv_tirado && !a.pm);
+    desfazer.hidden = !manda() || a.estado === "desfeito" || (!esperando && !a.pv_tirado && !a.pm);
     const volta = [a.pv_tirado && `${a.pv_tirado} de Vida`, a.pm && `${a.pm} de Mana`].filter(Boolean).join(" e ");
     desfazer.textContent = (esperando ? "Cancelar ataque" : "Desfazer") + (volta ? `: devolver ${volta}` : "");
   }
@@ -491,6 +493,7 @@ function iniciarCombate() {
     await personagens.buscar(sala.id);
   }
   $("mapa-abrir-combate").onclick = ev => executar(ev.currentTarget, async () => {
+    if (supervisando && !turno) throw "SEM_COMBATE";
     await garantirFicha();
     abrir(turno || mestre() ? "turnos" : "atacar");
   });

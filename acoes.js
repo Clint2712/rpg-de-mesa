@@ -4,13 +4,13 @@ function iniciarAcoes() {
   const janela = $("acoes"), oferta = $("oferta");
   let idSala = null, ofertas = [], peca = null, pedido = 0;
   const vistas = new Set(); // ofertas que já apareceram na tela
-  const mestre = () => !!sala && sala.mestre_id === eu.id;
+  const mestre = comoMestre;
 
   async function buscar(id) {
     if (idSala !== id) return;
     const meu = ++pedido, novas = await pedir(sb.rpc("ver_transferencias", { p_sala: id }));
     if (idSala !== id || pedido !== meu) return;
-    ofertas = novas;
+    ofertas = supervisando ? novas.map(t => ({ ...t, recebo: false })) : novas;
     personagens.desenhar(); // a mochila aberta mostra as ofertas
     if (janela.open) desenhar();
     const n = ofertas.find(t => t.recebo && !vistas.has(t.id));
@@ -32,7 +32,7 @@ function iniciarAcoes() {
     if (t.recebo) s.append(`${t.de_nome} oferece ${mestre() ? `a ${t.para_nome} ` : ""}`, b, n);
     else s.append(b, ` para ${t.para_nome}, esperando a resposta`);
     li.append(s, ...t.recebo ? [criarBotao("Aceitar", "", `Aceitar ${t.item.nome}`, responder(true)), criarBotao("Recusar", "leve", `Recusar ${t.item.nome}`, responder(false))]
-      : [criarBotao("Desistir", "leve", `Desistir de entregar ${t.item.nome}`, responder(false))]);
+      : supervisando ? [] : [criarBotao("Desistir", "leve", `Desistir de entregar ${t.item.nome}`, responder(false))]);
     return li;
   }
   // Só troca quando mudou, para o botão não sumir debaixo do dedo.
@@ -67,6 +67,9 @@ function iniciarAcoes() {
       combate.comecar(vista, souMestre ? p.personagem : personagens.lista().find(x => x.jogador_id === eu.id).id, alvo);
     };
     $("acoes-nome").textContent = p.nome; personagens.porFoto($("acoes-foto"), p.foto);
+    if (supervisando) {
+      if (p.personagem) for (const [j, nome] of [["ficha", "Ficha"], ["mochila", "Mochila"]]) botao(nome, "leve", () => personagens.abrir(j, p.personagem));
+    } else {
     if (p.minha) botao("Andar", "", async () => mapa.andar(p.id), !souMestre && mapa.batalha() && combate.participa(quem) && preso);
     if (!grupo) {
       const alvo = p.minha ? null : p.id;
@@ -81,7 +84,8 @@ function iniciarAcoes() {
       }
     }
     if (souMestre) { botao(p.oculta ? "Mostrar" : "Esconder", "leve", () => mapa.esconder(p)); botao("Tirar do mapa", "perigo", () => mapa.tirar(p)); }
-    $("acoes-texto").textContent = [souMestre && p.oculta && "Os jogadores não veem esta peça.", !grupo && preso].filter(Boolean).join(" ");
+    }
+    $("acoes-texto").textContent = [souMestre && p.oculta && "Os jogadores não veem esta peça.", !grupo && !supervisando && preso].filter(Boolean).join(" ");
     const chave = botoes.map(b => b.textContent + b.disabled).join() + p.id;
     if ($("acoes-botoes").dataset.chave === chave && janela.open) return;
     $("acoes-botoes").dataset.chave = chave;
