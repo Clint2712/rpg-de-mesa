@@ -118,7 +118,7 @@ function iniciarCombate() {
   function preencherSoma() {
     const p = ficha(atacante), magia = tipo === "magia" && magiaEscolhida(), m = magia && magia.soma !== "escolher" ? magia.soma : modo;
     const b = bonus(p, $("atacar-habilidades"), ["ataque", "hab", m]);
-    atacar.elements.somar.value = (atributos(p, m === "for" ? ["for", "For"] : ["pdf", "PdF"], ["hab", "Hab"]) + b.texto).replace(/^ \+ /, "");
+    atacar.elements.somar.value = (atributos(p, ...m === "hab" ? [] : [m === "for" ? ["for", "For"] : ["pdf", "PdF"]], ["hab", "Hab"]) + b.texto).replace(/^ \+ /, "");
     extras = b.dados; mostrarExtras("atacar-extras");
     textoMana(atacar, p);
   }
@@ -406,7 +406,8 @@ function iniciarCombate() {
   async function depois(numero) {
     const id = idSala, k = chaveTurno();
     if (k) vistos.add(k); // não reabre o turno que acabou de ser usado enquanto o dado rola
-    janela.close();
+    // Espera o aviso de fechado: em celular lento ele chegava depois do delete lá embaixo, e a ordem de turnos abria no lugar do resultado.
+    if (janela.open) { const fechou = new Promise(r => janela.addEventListener("close", r, { once: true })); janela.close(); await fechou; }
     avisarSala();
     await buscarRolagens(id);
     await Promise.all([personagens.buscar(id), mapa.buscar(id)]);

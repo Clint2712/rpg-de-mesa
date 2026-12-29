@@ -174,7 +174,7 @@ function iniciarPersonagens() {
     const n = numeros(e), mana = e.pm ? `${e.pm} de Mana` : "";
     if (e.tipo === "arma") return ["Arma", n && `${n} de dano`].filter(Boolean).join(", ");
     if (e.tipo === "escudo" || e.tipo === "armadura") return [e.tipo === "escudo" ? "Escudo" : "Armadura", n && `${n} de defesa`].filter(Boolean).join(", ");
-    if (e.tipo === "ataque") return ["Ataque", n && `${n} de dano`, { for: "soma Força", pdf: "soma PdF", escolher: "soma Força ou PdF" }[e.soma], mana].filter(Boolean).join(", ");
+    if (e.tipo === "ataque") return ["Ataque", n && `${n} de dano`, { for: "soma Força", pdf: "soma PdF", escolher: "soma Força ou PdF", hab: "soma Hab" }[e.soma], mana].filter(Boolean).join(", ");
     return [e.tipo === "suporte" && "Suporte", efeito(e), mana].filter(Boolean).join(", ");
   }
   const editor = $("form-editor"), DADOS = [4, 6, 8, 10, 12, 20, 100];
@@ -203,6 +203,7 @@ function iniciarPersonagens() {
     const p = oAberto(), e = (p.dados[campo] || [])[i], c = editor.elements;
     editando = { p: p.id, campo, original: e };
     editor.reset();
+    $("editor-manual").hidden = true;
     $("editor-titulo").textContent = campo === "itens" ? "Item" : e ? "Magia" : "Nova magia";
     opcoes(c.tipo, TIPOS[campo]);
     c.lados.value = 6;
@@ -216,6 +217,62 @@ function iniciarPersonagens() {
   editor.elements.tipo.onchange = editor.elements.aumenta.onchange = mostrarCampos;
   $("mais-habilidade").onclick = () => porHabilidade().querySelector("input").focus();
   $("nova-magia").onclick = () => editar("magias", -1);
+
+  // ---------- Lista de magias do manual ----------
+  const CAMINHOS = { fogo: "Fogo", agua: "Água", ar: "Ar", terra: "Terra", luz: "Luz", trevas: "Trevas" };
+  const QUANTO = { focus: "Quanto de Focus vai usar?", mana: "Quanto de Mana vai gastar?", dados: "Quantos dados vai curar?" };
+  const simples = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  let doManual = null, escolhida = null;
+  $("escolher-magia").onclick = ev => executar(ev.currentTarget, async () => {
+    doManual = doManual || await pedir(sb.from("magias").select("*").order("id"));
+    $("procurar-magia").value = "";
+    procurarMagia();
+    $("magias").showModal(); $("magias").scrollTop = 0;
+  });
+  function procurarMagia() {
+    const palavras = simples($("procurar-magia").value).split(/\s+/).filter(Boolean);
+    const achadas = doManual.filter(m => { const t = simples(`${m.nome} ${m.exige} ${m.resumo}`); return palavras.every(x => t.includes(x)); });
+    $("quantas-magias").textContent = achadas.length === 1 ? "1 magia" : `${achadas.length} magias`;
+    $("lista-manual").replaceChildren(...achadas.map(m => {
+      const li = linha(m.nome, "", criarBotao("Escolher", "leve", `Escolher ${m.nome}`, async () => usarDoManual(m))), s = document.createElement("small");
+      li.firstChild.className = "item-nome";
+      s.textContent = `${m.exige}. Mana: ${m.mana}.\n${m.resumo}`;
+      li.firstChild.append(s);
+      return li;
+    }));
+  }
+  $("procurar-magia").oninput = procurarMagia;
+  // O Focus que a ficha tem para aquela exigência: o melhor dos Caminhos aceitos, ou o segundo ou terceiro melhor quando pede mais de um.
+  const focusDe = (d, g) => g.op.map(c => parseInt(d[c]) || 0).sort((a, b) => b - a)[(g.quantos || 1) - 1];
+  // Abre a mesma janela de "Nova magia", já preenchida, para a pessoa conferir antes de salvar.
+  function usarDoManual(m) {
+    const d = oAberto().dados, c = editor.elements, minimo = m.caminhos.length ? Math.max(...m.caminhos.map(g => g.min)) : 1;
+    const falta = m.caminhos.filter(g => focusDe(d, g) < g.min).map(g => (g.op.length === 6 ? "Focus" : g.op.map(x => CAMINHOS[x]).join(" ou ")) + " " + g.min);
+    $("magias").close();
+    editar("magias", -1);
+    escolhida = m;
+    $("editor-titulo").textContent = m.nome;
+    $("editor-exige").textContent = `Exige ${m.exige}. Mana: ${m.mana}. Página ${m.pagina} do PDF.`;
+    $("editor-falta").hidden = !falta.length;
+    $("editor-falta").textContent = `Falta na ficha: ${falta.join(", ")}.`;
+    $("campo-quanto").hidden = !m.conta.pede; $("campo-turnos").hidden = !m.conta.aumenta || m.conta.aumenta === "vida";
+    $("campo-quanto").firstElementChild.textContent = QUANTO[m.conta.pede] || "";
+    c.quanto.min = m.conta.min || (m.conta.pede === "dados" ? 1 : minimo); c.quanto.max = m.conta.max || 10;
+    c.quanto.value = c.quanto.min; c.turnos.value = 1;
+    c.nome.value = m.nome; c.tipo.value = m.conta.tipo; c.soma.value = m.conta.soma || "hab"; c.aumenta.value = m.conta.aumenta || "";
+    c.descricao.value = `${m.resumo}\nExige ${m.exige}. Mana: ${m.mana}. Página ${m.pagina} do PDF.`;
+    $("editor-manual").hidden = false;
+    contarMagia();
+  }
+  function contarMagia() {
+    const c = editor.elements, k = escolhida.conta, n = c.quanto.valueAsNumber || +c.quanto.min, dura = Math.max(1, c.turnos.valueAsNumber || 1), conta = v => v ? v[0] * n + v[1] : 0;
+    c.nd.value = conta(k.nd); c.fixo.value = conta(k.fixo); c.rodadas.value = dura;
+    // No manual, magia cobrada por Focus nunca gasta mais de 5 de Mana.
+    c.pm.value = (k.pede === "focus" ? Math.min(5, conta(k.pm)) : conta(k.pm)) * (k.turno && k.aumenta ? dura : 1);
+    mostrarCampos();
+  }
+  editor.elements.quanto.oninput = editor.elements.turnos.oninput = contarMagia;
+
   // A lista pode ter mudado enquanto a janela estava aberta: procura de novo o que estava sendo editado.
   function achar(p) {
     const l = p.dados[editando.campo] || [], o = editando.original;
