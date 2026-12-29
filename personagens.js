@@ -119,8 +119,12 @@ function iniciarPersonagens() {
     trocarLista($("lista-itens"), [p.id, d.itens], () => (d.itens || []).map((e, i) => linhaItem(p, e, i)));
     $("sem-itens").hidden = !!(d.itens || []).length;
     trocarLista($("lista-magias"), [p.id, d.magias], () => (d.magias || []).map((e, i) =>
-      linhaCom(e, criarBotao("Editar", "leve", `Editar ${e.nome}`, async () => editar("magias", i)))));
+      linhaCom(e, souMestre ? criarBotao("Editar", "leve", `Editar ${e.nome}`, async () => editar("magias", i)) : null, souMestre ? undefined : tudo(e))));
     $("sem-magias").hidden = !!(d.magias || []).length;
+    $("nova-magia").hidden = !souMestre;
+    const esperando = magias.esperando(p.id);
+    $("magias-esperando").textContent = esperando.length ? `Esperando o mestre aprovar: ${esperando.join(", ")}.` : "";
+    $("magias-esperando").hidden = !esperando.length;
     $("mochila-dono").textContent = p.jogador_id === eu.id ? "" : nomeDe(p);
     acoes.naMochila(p.id);
   }
@@ -156,14 +160,14 @@ function iniciarPersonagens() {
     li.firstChild.append(criarBotao("Editar", "texto", `Editar ${e.nome}`, async () => editar("itens", i)));
     return li;
   }
-  function linhaCom(e, botao) {
-    const li = linha(e.nome, "", botao), texto = supervisando ? tudo(e) : resumo(e);
+  function linhaCom(e, botao, texto = supervisando ? tudo(e) : resumo(e)) {
+    const li = linha(e.nome, "", botao);
     li.firstChild.className = "item-nome";
     if (texto) { const s = document.createElement("small"); s.textContent = texto; li.firstChild.append(s); }
     return li;
   }
 
-  // Quem supervisiona não abre a tela de editar, então a descrição e as habilidades já aparecem na lista.
+  // Quem não abre a tela de editar (quem supervisiona, e o jogador nas magias) precisa ver tudo: a descrição e as habilidades já aparecem na lista.
   const tudo = e => [resumo(e), e.descricao, ...(e.habilidades || []).map(h => `${h.nome}: ${efeito(h)}`)].filter(Boolean).join(". ");
 
   // ---------- Itens com números e magias ----------
@@ -204,11 +208,11 @@ function iniciarPersonagens() {
     $("editor-habilidades").append(d);
     return d;
   }
-  function editar(campo, i, nome) {
-    const p = oAberto(), e = (p.dados[campo] || [])[i], c = editor.elements;
+  function editar(campo, i, nome, p = oAberto()) {
+    const e = (p.dados[campo] || [])[i], c = editor.elements;
     editando = { p: p.id, campo, original: e };
     editor.reset();
-    $("editor-manual").hidden = true;
+    $("editor-manual").hidden = true; $("editor-salvar").textContent = "Salvar";
     $("editor-titulo").textContent = campo === "itens" ? e ? "Item" : "Novo item" : e ? "Magia" : "Nova magia";
     $("editor-qtd").hidden = campo !== "itens";
     opcoes(c.tipo, TIPOS[campo]);
@@ -226,38 +230,18 @@ function iniciarPersonagens() {
   $("mais-habilidade").onclick = () => porHabilidade().querySelector("input").focus();
   $("nova-magia").onclick = () => editar("magias", -1);
 
-  // ---------- Lista de magias do manual ----------
-  const CAMINHOS = { fogo: "Fogo", agua: "Água", ar: "Ar", terra: "Terra", luz: "Luz", trevas: "Trevas" };
+  // ---------- Magia do manual ----------
   const QUANTO = { focus: "Quanto de Focus vai usar?", mana: "Quanto de Mana vai gastar?", dados: "Quantos dados?" };
-  const simples = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  let doManual = null, escolhida = null;
-  $("escolher-magia").onclick = ev => executar(ev.currentTarget, async () => {
-    doManual = doManual || await pedir(sb.from("magias").select("*").order("id"));
-    $("procurar-magia").value = "";
-    procurarMagia();
-    $("magias").showModal(); $("magias").scrollTop = 0;
-  });
-  function procurarMagia() {
-    const palavras = simples($("procurar-magia").value).split(/\s+/).filter(Boolean);
-    const achadas = doManual.filter(m => { const t = simples(`${m.nome} ${m.exige} ${m.resumo} ${m.fonte}`); return palavras.every(x => t.includes(x)); });
-    $("quantas-magias").textContent = achadas.length === 1 ? "1 magia" : `${achadas.length} magias`;
-    $("lista-manual").replaceChildren(...achadas.map(m => {
-      const li = linha(m.nome, "", criarBotao("Escolher", "leve", `Escolher ${m.nome}`, async () => usarDoManual(m))), s = document.createElement("small");
-      li.firstChild.className = "item-nome";
-      s.textContent = `${m.exige}. Mana: ${m.mana}.\n${m.resumo}\n${m.fonte}.`;
-      li.firstChild.append(s);
-      return li;
-    }));
-  }
-  $("procurar-magia").oninput = procurarMagia;
-  // O Focus que a ficha tem para aquela exigência: o melhor dos Caminhos aceitos, ou o segundo ou terceiro melhor quando pede mais de um.
-  const focusDe = (d, g) => g.op.map(c => parseInt(d[c]) || 0).sort((a, b) => b - a)[(g.quantos || 1) - 1];
-  // Abre a mesma janela de "Nova magia", já preenchida, para a pessoa conferir antes de salvar.
-  function usarDoManual(m) {
-    const d = oAberto().dados, c = editor.elements, minimo = m.caminhos.length ? Math.max(...m.caminhos.map(g => g.min)) : 1;
+  let escolhida = null;
+  // Abre a mesma janela de "Nova magia", já preenchida, para o mestre conferir antes de salvar. Com pedido, salvar aprova.
+  function usarDoManual(m, pedido) {
+    const p = pedido ? lista.find(x => x.id === pedido.personagem) : oAberto();
+    if (!p) throw "SEM_FICHA";
+    const d = p.dados, c = editor.elements, minimo = m.caminhos.length ? Math.max(...m.caminhos.map(g => g.min)) : 1;
     const falta = m.caminhos.filter(g => focusDe(d, g) < g.min).map(g => (g.op.length === 6 ? "Focus" : g.op.map(x => CAMINHOS[x]).join(" ou ")) + " " + g.min);
-    $("magias").close();
-    editar("magias", -1);
+    editar("magias", -1, "", p);
+    editando.pedido = pedido;
+    $("editor-salvar").textContent = pedido ? "Aprovar" : "Salvar";
     escolhida = m;
     $("editor-titulo").textContent = m.nome;
     $("editor-exige").textContent = `Exige ${m.exige}. Mana: ${m.mana}. ${m.fonte}.`;
@@ -266,7 +250,8 @@ function iniciarPersonagens() {
     $("campo-quanto").hidden = !m.conta.pede; $("campo-turnos").hidden = !m.conta.aumenta || m.conta.aumenta === "vida";
     $("campo-quanto").firstElementChild.textContent = QUANTO[m.conta.pede] || "";
     c.quanto.min = m.conta.min || (m.conta.pede === "dados" ? 1 : minimo); c.quanto.max = m.conta.max || 10;
-    c.quanto.value = c.quanto.min; c.turnos.value = 1;
+    // No pedido de um jogador, já vem com o Focus que a ficha tem.
+    c.quanto.value = pedido && m.conta.pede === "focus" && m.caminhos.length ? Math.max(c.quanto.min, Math.min(c.quanto.max, ...m.caminhos.map(g => focusDe(d, g)))) : c.quanto.min; c.turnos.value = 1;
     c.nome.value = m.nome; c.tipo.value = m.conta.tipo; c.soma.value = m.conta.soma || "hab"; c.aumenta.value = m.conta.aumenta || "";
     c.descricao.value = `${m.resumo}\nExige ${m.exige}. Mana: ${m.mana}. ${m.fonte}.`;
     $("editor-manual").hidden = false;
@@ -299,6 +284,7 @@ function iniciarPersonagens() {
     if (livre) { novo.aumenta = c.aumenta.value; novo.rodadas = n(c.rodadas); }
     else if (editando.campo === "itens") novo.habilidades = [...$("editor-habilidades").children].map(d =>
       Object.fromEntries(CAMPOS_HAB.map(h => { const v = d.querySelector(`[name=h-${h}]`).value; return [h, TEXTOS.includes(h) ? v.trim() : +v || 0]; }))).filter(h => h.nome);
+    if (editando.pedido) return executar($("editor-salvar"), async () => { await magias.aprovar(editando.pedido, novo); $("editor").close(); });
     mudar(p, { [editando.campo]: k < 0 ? [...atual, novo] : atual.map((x, i) => i === k ? novo : x) });
     $("editor").close();
   });
@@ -478,7 +464,7 @@ function iniciarPersonagens() {
   window.addEventListener("beforeunload", ev => { if (enviando || Object.keys(pendentes).length) { gravar(); ev.preventDefault(); } });
 
   return {
-    buscar, abrir, abrirDoJogador, mostrarImagem, desenhar, numeros, efeito, resumo, porFoto, porBarra, reduzir, abrirLink,
+    buscar, salvar: gravar, aberta: oAberto, usarDoManual, abrir, abrirDoJogador, mostrarImagem, desenhar, numeros, efeito, resumo, porFoto, porBarra, reduzir, abrirLink,
     lista: () => lista,
     entrar(id) { idSala = id; },
     sair() {

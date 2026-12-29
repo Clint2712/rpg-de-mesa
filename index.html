@@ -217,7 +217,7 @@ body.supervisao :is(.sem-supervisao, #voz, #mudo, #painel-dados .opcoes, #soma, 
 body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=18">
+<link rel="stylesheet" href="visual.css?v=20">
 </head>
 <body>
 <header>
@@ -280,6 +280,10 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <h1 id="sala-nome"></h1>
       <p id="sala-papel" class="papel"></p>
       <p id="sala-encerrada" class="erro" hidden>Sala encerrada. Os jogadores não conseguem entrar até <span class="sem-supervisao">você</span><span class="com-supervisao">o mestre</span> reabrir.</p>
+    </div>
+    <div class="bloco painel" id="painel-pedidos" hidden>
+      <h2>Pedidos de magia</h2>
+      <button id="abrir-pedidos"></button>
     </div>
     <div class="bloco painel atalho">
       <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 10h48v34H30L18 56V44H8zM19 22h26M19 32h17"/></svg>
@@ -483,6 +487,15 @@ body:not(.supervisao) .com-supervisao { display: none; }
   </div>
 </dialog>
 
+<dialog id="pedidos" aria-labelledby="pedidos-titulo">
+  <div class="bloco">
+    <h2 id="pedidos-titulo">Pedidos de magia</h2>
+    <p class="erro aviso-janela" role="alert" hidden></p>
+    <ul id="lista-pedidos" class="ofertas"></ul>
+    <button class="leve" data-fechar>Decidir depois</button>
+  </div>
+</dialog>
+
 <dialog id="pecas" class="cheia" aria-labelledby="pecas-titulo">
   <div class="bloco">
     <div class="cabeca"><h1 id="pecas-titulo">Peças</h1><button class="leve" data-fechar>Fechar</button></div>
@@ -618,6 +631,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <h2>Magias aprendidas</h2>
     <p id="sem-magias" class="suave">Nenhuma magia aprendida ainda.</p>
     <ul id="lista-magias"></ul>
+    <p id="magias-esperando" class="papel mestre" hidden></p>
     <div class="acoes" id="mais-magia"><button id="escolher-magia">Escolher do manual</button><button id="nova-magia" class="leve">Nova magia</button></div>
     <div>
       <details><summary>Vantagens e desvantagens</summary><div class="bloco">
@@ -652,6 +666,8 @@ body:not(.supervisao) .com-supervisao { display: none; }
 <dialog id="magias" class="cheia" aria-labelledby="magias-titulo">
   <div class="bloco">
     <div class="cabeca"><h1 id="magias-titulo">Magias do manual</h1><button class="leve" data-fechar>Fechar</button></div>
+    <p class="erro aviso-janela" role="alert" hidden></p>
+    <div id="elementos" class="elementos" role="group" aria-label="Elemento"></div>
     <input id="procurar-magia" type="search" aria-label="Procurar magia" placeholder="Nome, Caminho ou efeito" autocomplete="off">
     <p id="quantas-magias" class="suave" role="status"></p>
     <ul id="lista-manual"></ul>
@@ -675,7 +691,8 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <label data-para="ataque suporte">Gasta de Mana<input name="pm" type="number" inputmode="numeric" min="0" max="9999" value="0" required></label>
       <label>Descrição<textarea name="descricao" rows="3" maxlength="5000"></textarea></label>
       <div class="bloco" data-para="arma escudo armadura"><h2>Habilidades</h2><p class="suave">Quem luta marca na hora se quer usar.</p><div id="editor-habilidades" class="bloco"></div><button type="button" id="mais-habilidade" class="leve">Adicionar habilidade</button></div>
-      <div class="acoes"><button>Salvar</button><button type="button" id="editor-apagar" class="perigo">Tirar</button></div>
+      <p class="erro aviso-janela" role="alert" hidden></p>
+      <div class="acoes"><button id="editor-salvar">Salvar</button><button type="button" id="editor-apagar" class="perigo">Tirar</button></div>
     </form>
   </div>
 </dialog>
@@ -718,17 +735,19 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=19"></script>
-<script src="supabase.js?v=19"></script>
-<script src="dados.js?v=19"></script>
-<script src="voz.js?v=19"></script>
-<script src="personagens.js?v=19"></script>
-<script src="mapa.js?v=19"></script>
-<script src="manuais.js?v=19"></script>
-<script src="chat.js?v=19"></script>
-<script src="anotacoes.js?v=19"></script>
-<script src="combate.js?v=19"></script>
-<script src="acoes.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="supabase.js?v=20"></script>
+<script src="dados.js?v=20"></script>
+<script src="voz.js?v=20"></script>
+<script src="elementos.js?v=20"></script>
+<script src="magias.js?v=20"></script>
+<script src="personagens.js?v=20"></script>
+<script src="mapa.js?v=20"></script>
+<script src="manuais.js?v=20"></script>
+<script src="chat.js?v=20"></script>
+<script src="anotacoes.js?v=20"></script>
+<script src="combate.js?v=20"></script>
+<script src="acoes.js?v=20"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -777,6 +796,10 @@ const ERROS = [
   ["FORA_DE_COMBATE", "O combate já terminou."],
   ["JA_ROLOU", "Esse dado já foi rolado."],
   ["ALVO_MORTO", "Esse personagem morreu. A cura não funciona mais."],
+  ["MAGIA_SO_MESTRE", "Só o mestre muda as magias da ficha. Peça a magia pela lista."],
+  ["FALTA_FOCUS", "A ficha não tem o Focus que essa magia pede."],
+  ["JA_APRENDIDA", "Essa magia já está na ficha."],
+  ["PEDIDO_ENCERRADO", "Esse pedido já foi respondido ou o jogador desistiu."],
   ["SEM_FICHA", "Este jogador ainda não abriu a ficha dele."],
   ["SEM_COMBATE", "Nenhum combate em andamento agora."],
   ["JA_DEFENDIDO", "Esse ataque já foi resolvido."],
@@ -1008,7 +1031,7 @@ $("copiar").onclick = async ev => {
 $("voltar").onclick = () => { location.hash = ""; };
 
 // ---------- Ao vivo: canal da sala, dados e voz ----------
-const personagens = iniciarPersonagens(), mapa = iniciarMapa(), manuais = iniciarManuais(), chat = iniciarChat(), anotacoes = iniciarAnotacoes(), combate = iniciarCombate(), acoes = iniciarAcoes();
+const magias = iniciarMagias(), personagens = iniciarPersonagens(), mapa = iniciarMapa(), manuais = iniciarManuais(), chat = iniciarChat(), anotacoes = iniciarAnotacoes(), combate = iniciarCombate(), acoes = iniciarAcoes();
 let canal = null, voz = null, ultimaRolagem = null, filaRolagens = Promise.resolve(), naFila = 0;
 
 // O aviso não leva dados: quem recebe busca no servidor só o que tem permissão de ver.
@@ -1016,7 +1039,7 @@ function avisarSala() { if (canal) canal.send({ type: "broadcast", event: "mudou
 
 function abrirCanal(id) {
   fecharCanal();
-  personagens.entrar(id); mapa.entrar(id); combate.entrar(id); acoes.entrar(id);
+  personagens.entrar(id); magias.entrar(id); mapa.entrar(id); combate.entrar(id); acoes.entrar(id);
   // Quem supervisiona não entra no canal ao vivo: não aparece para ninguém e se atualiza sozinho pelo relógio.
   if (supervisando) { canal = { send() {} }; return; }
   const chave = crypto.randomUUID();
@@ -1026,14 +1049,14 @@ function abrirCanal(id) {
   canal.subscribe(estado => { if (estado === "SUBSCRIBED") atualizarSala(id); });
 }
 function fecharCanal() {
-  acoes.sair(); mapa.sair(); personagens.sair(); manuais.sair(); chat.sair(); anotacoes.sair(); combate.sair();
+  acoes.sair(); magias.sair(); mapa.sair(); personagens.sair(); manuais.sair(); chat.sair(); anotacoes.sair(); combate.sair();
   if (voz) voz.sair();
   if (canal && voz) sb.removeChannel(canal);
   canal = voz = ultimaRolagem = sala = null;
   $("historico").replaceChildren();
   $("sem-rolagens").hidden = false;
 }
-const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), mapa.buscar(id), manuais.buscar(id), anotacoes.buscar(id), acoes.buscar(id)])), buscarRolagens(id).then(() => combate.buscar(id)), chat.buscar(id)]).catch(() => {});
+const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), magias.buscar(id), mapa.buscar(id), manuais.buscar(id), anotacoes.buscar(id), acoes.buscar(id)])), buscarRolagens(id).then(() => combate.buscar(id)), chat.buscar(id)]).catch(() => {});
 
 // "base" é o d6 do combate, que decide o crítico.
 // "extras" são dados de outro tipo na mesma rolagem.
