@@ -228,7 +228,7 @@ function iniciarPersonagens() {
 
   // ---------- Lista de magias do manual ----------
   const CAMINHOS = { fogo: "Fogo", agua: "Água", ar: "Ar", terra: "Terra", luz: "Luz", trevas: "Trevas" };
-  const QUANTO = { focus: "Quanto de Focus vai usar?", mana: "Quanto de Mana vai gastar?", dados: "Quantos dados vai curar?" };
+  const QUANTO = { focus: "Quanto de Focus vai usar?", mana: "Quanto de Mana vai gastar?", dados: "Quantos dados?" };
   const simples = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   let doManual = null, escolhida = null;
   $("escolher-magia").onclick = ev => executar(ev.currentTarget, async () => {
@@ -239,12 +239,12 @@ function iniciarPersonagens() {
   });
   function procurarMagia() {
     const palavras = simples($("procurar-magia").value).split(/\s+/).filter(Boolean);
-    const achadas = doManual.filter(m => { const t = simples(`${m.nome} ${m.exige} ${m.resumo}`); return palavras.every(x => t.includes(x)); });
+    const achadas = doManual.filter(m => { const t = simples(`${m.nome} ${m.exige} ${m.resumo} ${m.fonte}`); return palavras.every(x => t.includes(x)); });
     $("quantas-magias").textContent = achadas.length === 1 ? "1 magia" : `${achadas.length} magias`;
     $("lista-manual").replaceChildren(...achadas.map(m => {
       const li = linha(m.nome, "", criarBotao("Escolher", "leve", `Escolher ${m.nome}`, async () => usarDoManual(m))), s = document.createElement("small");
       li.firstChild.className = "item-nome";
-      s.textContent = `${m.exige}. Mana: ${m.mana}.\n${m.resumo}`;
+      s.textContent = `${m.exige}. Mana: ${m.mana}.\n${m.resumo}\n${m.fonte}.`;
       li.firstChild.append(s);
       return li;
     }));
@@ -260,7 +260,7 @@ function iniciarPersonagens() {
     editar("magias", -1);
     escolhida = m;
     $("editor-titulo").textContent = m.nome;
-    $("editor-exige").textContent = `Exige ${m.exige}. Mana: ${m.mana}. Página ${m.pagina} do PDF.`;
+    $("editor-exige").textContent = `Exige ${m.exige}. Mana: ${m.mana}. ${m.fonte}.`;
     $("editor-falta").hidden = !falta.length;
     $("editor-falta").textContent = `Falta na ficha: ${falta.join(", ")}.`;
     $("campo-quanto").hidden = !m.conta.pede; $("campo-turnos").hidden = !m.conta.aumenta || m.conta.aumenta === "vida";
@@ -268,7 +268,7 @@ function iniciarPersonagens() {
     c.quanto.min = m.conta.min || (m.conta.pede === "dados" ? 1 : minimo); c.quanto.max = m.conta.max || 10;
     c.quanto.value = c.quanto.min; c.turnos.value = 1;
     c.nome.value = m.nome; c.tipo.value = m.conta.tipo; c.soma.value = m.conta.soma || "hab"; c.aumenta.value = m.conta.aumenta || "";
-    c.descricao.value = `${m.resumo}\nExige ${m.exige}. Mana: ${m.mana}. Página ${m.pagina} do PDF.`;
+    c.descricao.value = `${m.resumo}\nExige ${m.exige}. Mana: ${m.mana}. ${m.fonte}.`;
     $("editor-manual").hidden = false;
     contarMagia();
   }
