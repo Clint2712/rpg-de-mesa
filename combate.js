@@ -20,8 +20,9 @@ function iniciarCombate() {
   const minhaVez = () => { const x = naVez(); return x && x.meu && !turno.pendente ? x : null; };
   const combatente = personagem => turno && turno.estado === "andamento" && turno.lista.find(x => x.personagem === personagem) || null;
   const faltaRolar = () => turno && turno.estado === "iniciativa" ? turno.lista.filter(x => x.falta && x.meu) : [];
+  const faltaMorte = () => turno ? turno.lista.filter(x => x.rolar_morte && x.meu) : [];
   // Muda a cada vez que chega um turno meu ou uma iniciativa para rolar: abre a janela uma vez só.
-  const chaveTurno = () => faltaRolar().length ? `i ${turno.id} ${faltaRolar()[0].iniciativa.length}` : minhaVez() ? `v ${turno.id} ${turno.rodada} ${turno.vez}` : null;
+  const chaveTurno = () => faltaRolar().length ? `i ${turno.id} ${faltaRolar()[0].iniciativa.length}` : faltaMorte().length ? `m ${turno.id} ${turno.rodada} ${turno.vez}` : minhaVez() ? `v ${turno.id} ${turno.rodada} ${turno.vez}` : null;
 
   // ---------- Buscar ----------
   async function buscar(id) {
@@ -263,6 +264,14 @@ function iniciarCombate() {
       caixa.children[2].onclick = () => personagens.abrir("ficha", p.id);
     }
   }
+  const MORTE = { 1: ["muito fraco", "Consciente: vê, ouve e fala, mas não luta, não anda e não gasta Mana."], 2: ["inconsciente", "Desmaiado, mas fora de perigo imediato."],
+    3: ["muito ferido", "Inconsciente e precisando de tratamento."], 4: ["quase morto", "Ferimentos fatais: morre em poucos turnos se ninguém curar."] };
+  const emTurnos = n => n === 1 ? "no próximo turno" : `em ${n} turnos`;
+  function situacao(x) {
+    if (x.morto) return ["morto", "Não resistiu aos ferimentos."];
+    if (x.morte === 5) return [`morre ${emTurnos(x.morre_em)}`, "Só a cura antes disso salva."];
+    return MORTE[x.morte] || ["fora", ""];
+  }
   // A ordem, de quem é a vez e o que dá para fazer nela.
   const larga = (texto, classe, acao) => criarBotao(texto, classe + " largo", texto, acao);
   function desenharTurnos() {
@@ -275,7 +284,7 @@ function iniciarCombate() {
     $("turnos-ordem").replaceChildren(...turno.lista.map(x => {
       const s = document.createElement("span");
       s.className = [x.npc && "inimigo", x.caido && "caido", x.vez && "vez"].filter(Boolean).join(" ");
-      s.append(foto(x), x.nome + (x.caido ? ", fora" : ""));
+      s.append(foto(x), x.nome + (x.caido ? `, ${situacao(x)[0]}` : ""));
       return s;
     }));
     if (!vez) {
@@ -292,6 +301,13 @@ function iniciarCombate() {
     } else {
       const u = turno.ultimo;
       if (u) textos.push(`${u.quem} usou ${u.nome}${u.quem === u.alvo ? "" : ` em ${u.alvo}`}${u.campo && u.valor != null ? `: +${u.valor} de ${u.campo === "pv" ? "Vida" : "Mana"}` : ""}.`);
+      for (const x of turno.lista) {
+        if (x.caido && (x.morte || x.morto)) textos.push(`${x.nome}: ${situacao(x).join(". ")}`);
+        if (x.rolar_morte) {
+          textos.push(`${x.nome} chegou a 0 de Vida e precisa rolar o dado da morte.`);
+          if (x.meu || mestre()) acoes.push(larga(x.meu ? "Rolar o dado da morte" : `Rolar o dado da morte por ${x.nome}`, x.meu ? "" : "leve", () => agir("rolar_morte", { p_combatente: x.id })));
+        }
+      }
       if (turno.pendente) textos.push(`Esperando ${turno.esperando} se defender.`);
       for (const x of turno.lista) if (x.meu && x.efeitos) for (const e of x.efeitos) textos.push(`${mestre() ? x.nome + ": " : ""}${e.nome}, ${personagens.efeito({ ...e, rodadas: 0 })}, ${e.restam > 1 ? `mais ${e.restam} turnos` : "último turno"}.`);
       if (eu) {
@@ -335,7 +351,7 @@ function iniciarCombate() {
     suporte.elements.ref.closest("label").hidden = !e; botao.disabled = !e;
     botao.textContent = magia ? "Usar magia" : "Usar item";
     $("suporte-descricao").textContent = e ? [personagens.resumo(e), e.descricao].filter(Boolean).join("\n") : magia ? "Nenhuma magia de suporte na ficha." : "Nenhum item comum na mochila.";
-    $("suporte-alvos").replaceChildren(...turno.lista.filter(x => x.vejo).map(x => escolha({ nome: x.nome, foto: x.foto, inimigo: x.npc }, x.id === ajudado, () => { ajudado = x.id; desenharSuporte(); })));
+    $("suporte-alvos").replaceChildren(...turno.lista.filter(x => x.vejo && !x.morto).map(x => escolha({ nome: x.nome, foto: x.foto, inimigo: x.npc }, x.id === ajudado, () => { ajudado = x.id; desenharSuporte(); })));
   }
 
   function desenharDefesa(a) {
