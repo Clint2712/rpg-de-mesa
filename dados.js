@@ -58,7 +58,7 @@
 
   // d100 são dois dados de 10: dezena e unidade (00 e 0 valem 100).
   // "base" é o d6 do combate: vem primeiro e em vermelho, porque é ele que decide o crítico.
-  function preparar(lados, resultados, base) {
+  function preparar(lados, resultados, base, extras) {
     const um = (l, valor, textos) => {
       const f = solido(l)[valor];
       return { faces: solido(l), textos, alvo: valor, fim: mult(INCLINA, [f.dir, f.cima, f.n]),
@@ -66,9 +66,10 @@
     };
     const dez = Array.from({ length: 10 }, (_, i) => i);
     const comum = l => Array.from({ length: l }, (_, i) => i + 1 + (l > 8 && (i === 5 || i === 8) ? "." : ""));
-    return [...(base ? [{ ...um(6, base - 1, comum(6)), base }] : []), ...resultados.flatMap(r => lados === 100
+    const grupo = (l, saiu) => saiu.flatMap(r => l === 100
       ? [um(10, Math.floor(r / 10) % 10, dez.map(i => i + "0")), um(10, r % 10, dez.map(String))]
-      : [um(lados, r - 1, comum(lados))])];
+      : [um(l, r - 1, comum(l))]);
+    return [...(base ? [{ ...um(6, base - 1, comum(6)), base }] : []), ...grupo(lados, resultados), ...(extras || []).flatMap(e => grupo(e.lados, e.resultados))];
   }
 
   function desenhar(ctx, d, x, y, r, t, cores) {
@@ -99,8 +100,8 @@
   }
 
   // Rola e resolve quando todos os dados pararem.
-  window.animarDados = (canvas, { lados, resultados, doMestre, base }) => new Promise(pronto => {
-    const dados = preparar(lados, resultados, base), dpr = Math.min(devicePixelRatio || 1, 2);
+  window.animarDados = (canvas, { lados, resultados, doMestre, base, extras }) => new Promise(pronto => {
+    const dados = preparar(lados, resultados, base, extras), dpr = Math.min(devicePixelRatio || 1, 2);
     const largura = canvas.parentElement.clientWidth;
     const porLinha = Math.min(dados.length, dados.length > 12 ? 5 : Math.max(2, Math.floor(largura / 105)), 5);
     const linhas = Math.ceil(dados.length / porLinha);
