@@ -1,5 +1,5 @@
 /* Aparência do site: cada tela tem o seu personagem.
-   Lua: entrada, salas e mapa. Dragão: sala e dados. Mago: manuais e anotações. Duende: chat. Orc: fichas. Elfa: mochila, peças e atrás do mapa. */
+   Lua: entrada, salas e mapa. Dragão: sala e dados. Mago: manuais e anotações. Duende: chat. Orc: fichas. Elfa: mochila, peças e atrás do mapa. Coruja: lista e pedidos de magia. */
 :root {
   --mesa: #071a18; --painel: #0b2f27; --claro: #14463a; --linha: #2f6a55; --borda: #4fa583; --texto: #f7f2e2; --suave: #a9c7b6;
   --acao: #efb84d; --na-acao: #241703; --jogador: #84c8f4; --perigo: #ffa08c;
@@ -23,6 +23,10 @@ body:has(#tela-sala:not([hidden])), #dados-mapa {
 }
 #mochila, #editor, #pecas, #mapas, #mapa-form {
   --mesa: #0a1a0c; --painel: #193718; --claro: #2a5424; --linha: #4b7a3b; --borda: #8dc063; --suave: #bcd0a8; --cena: url("visual/elfa.webp"); --lugar: 50% 12% / cover;
+}
+
+#magias, #pedidos {
+  --mesa: #08131f; --painel: #10263a; --claro: #1b3b55; --linha: #31566f; --borda: #7fb2cf; --suave: #b4c9d6; --cena: url("visual/coruja.webp"); --lugar: 50% 30% / cover;
 }
 
 /* Base */
@@ -106,6 +110,18 @@ section { gap: 14px; }
 #dados-mapa #painel-dados { padding: 0; }
 #dados-mapa .cabeca { position: relative; z-index: 1; }
 #dados-mapa #painel-dados::before { content: none; }
+
+/* Os elementos da lista de magias */
+.elementos { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem; }
+.elementos button { display: grid; align-content: start; justify-items: center; justify-self: stretch; gap: .1rem; padding: .25rem 0; background: none; border: 0; box-shadow: none; color: var(--suave); font-size: .88rem; line-height: 1.15; }
+.elementos img { width: 100%; max-width: 68px; aspect-ratio: 1; border-radius: 50%; transition: transform .2s, box-shadow .2s; }
+.elementos b { font-size: 1.15rem; color: var(--texto); font-variant-numeric: lining-nums; }
+.elementos [aria-pressed=true] { color: var(--acao); }
+.elementos [aria-pressed=true] img { transform: scale(1.08); box-shadow: 0 0 0 2px var(--acao), 0 0 18px 4px var(--acao); }
+.elementos:has([aria-pressed=true]) [aria-pressed=false] img { opacity: .5; }
+#lista-manual .papel { display: block; }
+#lista-pedidos small { white-space: pre-line; }
+@media (prefers-reduced-motion: reduce) { .elementos img { transition: none; } }
 
 /* Mapa: barra da lua, com a elfa atrás da imagem */
 #mapa-area { background: linear-gradient(#0a1a0c73, #0a1a0c73), url("visual/elfa.webp") 60% 50% / cover; }
