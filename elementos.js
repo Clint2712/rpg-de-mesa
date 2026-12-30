@@ -136,7 +136,7 @@ void main(){
       if (p >= 1) { quadro.remove(); return; }
       gl.uniform1f(lugar.t, 3 + p * DURA / 1000); gl.uniform1f(lugar.p, p);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (inicio === null && agora) inicio = agora;
+      if (inicio === null && agora) { inicio = agora; if (parado == null) somDe(nome); }
       if (parado == null) requestAnimationFrame(passo);
     };
     passo(0);
