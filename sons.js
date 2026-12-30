@@ -1,7 +1,7 @@
 // Sons das animações: gravações reais (domínio público; a do raio é MIT, ver sons/LICENCA-raio.txt), montadas em camadas no ritmo de cada cena. Uso: somDe("corte").
 (() => {
   const IGUAIS = { furo: "perfuracao" }, prontos = {};
-  const NOMES = ["corte", "perfuracao", "impacto", "bola", "raio", "gelo", "veneno", "arcano", "fogo", "agua", "ar", "terra", "luz", "trevas", "cura", "escudo", "barreira", "esquiva", "vencedor", "morte-chega", "risada", "morte-vai", "morte"];
+  const NOMES = ["corte", "perfuracao", "impacto", "bola", "raio", "gelo", "veneno", "arcano", "fogo", "agua", "ar", "terra", "luz", "trevas", "cura", "escudo", "barreira", "esquiva", "vencedor", "morte-ataca", "morte-vai-embora"];
   let ctx, saida, pedido;
   // Baixa tudo (uns 750 KB) ao entrar na sala, sem atrapalhar a abertura; um som que falhar só fica mudo.
   const carregar = () => pedido ??= (async () => {

@@ -58,12 +58,13 @@ function iniciarCombate() {
     if (idSala !== id) return;
     const meu = ++pedido;
     const [novo, novoTurno] = await Promise.all([pedir(sb.rpc("ver_combate", { p_sala: id })), pedir(sb.rpc("ver_turnos", { p_sala: id }))]);
+    if (!primeira) morte.avisar(novo.mortos.filter(m => !mortos.has(m.id))); // a cena do dado diz quem morreu
     await filaRolagens; // o resultado só aparece depois que o dado para
     if (idSala !== id || pedido !== meu) return;
     const cenas = novidades(novo);
     if (cenas.length) { // depois do dado e antes do resultado
       await buscarRolagens(id); // o dado pode ter saído depois da última busca
-      filaRolagens = filaRolagens.then(async () => { for (const [nome, o] of cenas) if (idSala === id) await efeito(nome, o).catch(() => {}); });
+      filaRolagens = filaRolagens.then(async () => { for (const [nome, o] of cenas) if (idSala === id) await (nome === "morte" ? morte.sozinha(o.nome) : efeito(nome, o)).catch(() => {}); });
       await filaRolagens;
       if (idSala !== id || pedido !== meu) return;
     }
@@ -91,7 +92,7 @@ function iniciarCombate() {
   function novidades(n) {
     const l = [], foto = id => img => personagens.porFoto(img, id), g = n.golpe, antes = mortos;
     if (g && !primeira && g.id !== golpe) { const [nome, foco] = g.animacao.split(":"); l.push([DESENHO[nome] || nome, { foco, nome: g.nome, foto: foto(g.foto) }]); }
-    if (!primeira) for (const m of n.mortos) if (!antes.has(m.id)) l.push(["morte", { nome: m.nome, foto: foto(m.foto) }]);
+    if (!primeira) for (const m of n.mortos) if (!antes.has(m.id) && !morte.jaApareceu(m.id)) l.push(["morte", { nome: m.nome }]);
     if (n.fim && !primeira && n.fim.id !== fim && n.fim.vencedores.length) {
       const v = n.fim.vencedores, nomes = v.map(x => x.nome);
       l.push(["vencedor", { nome: nomes.length > 1 ? nomes.slice(0, -1).join(", ") + " e " + nomes.at(-1) : nomes[0], fotos: v.slice(0, 6).map(x => foto(x.foto)) }]);
