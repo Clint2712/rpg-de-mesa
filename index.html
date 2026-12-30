@@ -223,7 +223,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=23">
+<link rel="stylesheet" href="visual.css?v=24">
 </head>
 <body>
 <header>
@@ -738,7 +738,6 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <div id="rolando" popover="manual" hidden>
-  <div class="ceifador" aria-hidden="true"><div class="ruinas"></div><div class="vulto"><i></i></div></div>
   <canvas id="palco" aria-hidden="true"></canvas>
   <p id="resultado" role="status"></p>
 </div>
@@ -752,22 +751,23 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=23"></script>
-<script src="supabase.js?v=23"></script>
-<script src="dados.js?v=23"></script>
-<script src="voz.js?v=23"></script>
-<script src="elementos.js?v=23"></script>
-<script src="sons.js?v=23"></script>
-<script src="efeitos.js?v=23"></script>
-<script src="sofrer.js?v=23"></script>
-<script src="magias.js?v=23"></script>
-<script src="personagens.js?v=23"></script>
-<script src="mapa.js?v=23"></script>
-<script src="manuais.js?v=23"></script>
-<script src="chat.js?v=23"></script>
-<script src="anotacoes.js?v=23"></script>
-<script src="combate.js?v=23"></script>
-<script src="acoes.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="supabase.js?v=24"></script>
+<script src="dados.js?v=24"></script>
+<script src="voz.js?v=24"></script>
+<script src="elementos.js?v=24"></script>
+<script src="sons.js?v=24"></script>
+<script src="efeitos.js?v=24"></script>
+<script src="morte.js?v=24"></script>
+<script src="sofrer.js?v=24"></script>
+<script src="magias.js?v=24"></script>
+<script src="personagens.js?v=24"></script>
+<script src="mapa.js?v=24"></script>
+<script src="manuais.js?v=24"></script>
+<script src="chat.js?v=24"></script>
+<script src="anotacoes.js?v=24"></script>
+<script src="combate.js?v=24"></script>
+<script src="acoes.js?v=24"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -1128,10 +1128,11 @@ const esperar = ms => new Promise(ok => setTimeout(ok, ms));
 async function mostrarRolagem(r, meuCanal) {
   if (canal === meuCanal) {
     $("resultado").textContent = "";
-    $("rolando").className = r.morte ? "da-morte" : "";
+    $("rolando").className = r.morte ? r.resultados[0] === 6 ? "da-morte morre" : "da-morte" : "";
     $("rolando").hidden = false;
     if ($("rolando").showPopover) { if ($("rolando").matches(":popover-open")) $("rolando").hidePopover(); $("rolando").showPopover(); } // por cima da ficha aberta
-    if (r.morte) somDe("morte-chega");
+    morte.limpar();
+    const morre = r.resultados[0] === 6, cena = r.morte && morte.dado(morre);
     for (const parte of emPartes(r)) {
       if (canal !== meuCanal) break;
       somDosDados(parte.resultados.length + (parte.base ? 1 : 0) + (parte.extras || []).length);
@@ -1142,8 +1143,8 @@ async function mostrarRolagem(r, meuCanal) {
       forte.textContent = total(r);
       $("resultado").append(`${r.base === 6 ? "Crítico! " : ""}${r.autor_nome} rolou ${r.morte ? "o dado da morte" : formula(r)}`, forte);
       anotar(r);
-      if (r.morte) { const morre = r.resultados[0] === 6; $("rolando").classList.add(morre ? "morre" : "vive"); somDe(morre ? "risada" : "morte-vai"); } // no 6 ela fica para atacar; nos outros, vai embora
-      for (let i = 0; i < 30 && !(naFila > 1 && i > (r.morte ? 25 : 7)); i++) await esperar(100); // com fila, passa mais rápido
+      if (cena) await cena; // a Morte ataca no 6 e vai embora nos outros
+      else for (let i = 0; i < 30 && !(naFila > 1 && i > 7); i++) await esperar(100); // com fila, passa mais rápido
     }
   }
   naFila--;
@@ -1196,7 +1197,7 @@ async function navegar() {
     if (!id) return await telaSalas();
     ultimaSala = "";
     relogio = setInterval(() => { if (!document.hidden) atualizarSala(id); }, 4000);
-    somDe.carregar();
+    somDe.carregar().then(morte.carregar);
     abrirCanal(id);
     await telaSala(id);
     await personagens.buscar(id);
