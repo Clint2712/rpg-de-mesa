@@ -52,11 +52,14 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
       c*=.55+.9*S(.25,.6,r);float a=S(0.,.25,x)*.9;
       for(int k=0;k<2;k++){float s=9.+float(k)*8.;vec2 g=vec2(u.x*s+.5*sin(t*1.5+u.y*5.),u.y*s-t*(3.+2.*float(k)));vec2 i=floor(g),w=fract(g)-.2-.6*h2(i);float b=step(1.-.10*f-.02,h(i+3.))*S(.13,.0,length(w));c=mix(c,vec3(1.,.75,.25),b*(1.-a));a=max(a,b);}
       float br=.75+.25*n(vec2(t*6.,1.));float halo=S(.75,.0,e)*(.18+.30*f)*br;c=mix(vec3(.90,.22,.02),c,a/max(max(a,halo),.001));return vec4(c,max(a,halo));}`,
-    // pouca Vida: a vista escurece das bordas para o centro, no ritmo do coração
+    // pouca Vida ou pouca Mana: quase desmaiando, a vista escurece e as pálpebras pesam, sobem e descem
     escuro: `vec4 cena(vec2 u,vec2 m,float e){float bate=pow(max(0.,sin(t*3.)),8.)+.6*pow(max(0.,sin(t*3.-.8)),8.);float z=fbm(u*2.2+t*.06);
-      float x=f*1.15+(z-.5)*.35*f+.05*f*bate-e;return vec4(.02,.012,.018,S(-.45,.45,x)*mix(.95,.55,clamp(e,0.,1.)));}`
+      float x=f*1.05+(z-.5)*.35*f+.05*f*bate-e;float borda=S(-.45,.45,x)*mix(.95,.4,clamp(e,0.,1.));
+      float s=t*1.25+.8*sin(t*.31);float pesa=pow(max(0.,sin(s)),2.)+.35*pow(max(0.,sin(s*2.3+1.)),4.);float fecha=f*(.14+.72*min(1.,pesa));
+      float lado=u.x/m.x,y=abs(u.y+.03*m.y*sin(t*.7))/m.y;float palpebra=S(-.16,.10,y-(1.12-fecha)+.16*lado*lado)*S(0.,.25,f);
+      return vec4(.02,.012,.018,max(borda,palpebra*.96));}`
   };
-  const NOMES = [...Object.keys(CENAS), "impacto"], RITMO = { escuro: 15, corte: 24, veneno: 24, gelo: 8, fogo: 30 }; // imagens por segundo
+  const NOMES = [...Object.keys(CENAS), "impacto"], RITMO = { escuro: 24, corte: 24, veneno: 24, gelo: 8, fogo: 30 }; // imagens por segundo
   const alvo = {}, agora = {}, prontos = {}; for (const n of NOMES) alvo[n] = agora[n] = 0;
   const quieto = matchMedia("(prefers-reduced-motion: reduce)");
   let caixa, quadro, gl, aves, rodando = 0, antes = 0;
@@ -81,7 +84,10 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
 .tonto{animation:sf-volta 1.5s cubic-bezier(.3,0,.3,1),sf-tonto 5.5s 1.5s linear infinite;transform-origin:50% 50%}
 @keyframes sf-volta{to{transform:rotate(1turn)}}
 @keyframes sf-tonto{0%,100%{transform:none}12%{transform:translate(1.5%,-.8%) rotate(3.5deg) scale(.97)}25%{transform:translate(2%,.4%) rotate(5deg) scale(.95)}37%{transform:translate(.6%,1.3%) rotate(2deg) scale(.97)}50%{transform:none}62%{transform:translate(-1.5%,.8%) rotate(-3.5deg) scale(.97)}75%{transform:translate(-2%,-.4%) rotate(-5deg) scale(.95)}87%{transform:translate(-.6%,-1.3%) rotate(-2deg) scale(.97)}}
-@media (prefers-reduced-motion:reduce){.tonto{animation:none}#sofrer .aves *{animation-play-state:paused!important}}`;
+/* quase desmaiando: balança devagar, mais forte quanto menos Vida ou Mana (--z, de 0 a 1) */
+.zonzo{transform-origin:50% 50%;animation:sf-zonzo 8s ease-in-out infinite}
+@keyframes sf-zonzo{0%,100%{transform:none}20%{transform:translateY(calc(var(--z)*2.4%)) rotate(calc(var(--z)*2.6deg)) scale(calc(1 + var(--z)*.05))}45%{transform:translateY(calc(var(--z)*-1.4%)) rotate(calc(var(--z)*-1deg)) scale(calc(1 + var(--z)*.02))}70%{transform:translateY(calc(var(--z)*2.8%)) rotate(calc(var(--z)*-3deg)) scale(calc(1 + var(--z)*.06))}}
+@media (prefers-reduced-motion:reduce){.tonto,.zonzo{animation:none}#sofrer .aves *{animation-play-state:paused!important}}`;
     document.head.append(s);
     caixa = document.createElement("div"); caixa.id = "sofrer"; caixa.setAttribute("aria-hidden", "true");
     quadro = document.createElement("canvas"); aves = document.createElement("div"); aves.className = "aves";
@@ -127,7 +133,7 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
     if (!caixa) montar();
     for (const n of NOMES) alvo[n] = Math.max(0, Math.min(1, o[n] || 0));
     document.body.classList.toggle("sofrendo", NOMES.some(n => alvo[n]));
-    aves.classList.toggle("tem", alvo.impacto > 0); for (const p of document.querySelectorAll("[data-gira]")) p.classList.toggle("tonto", alvo.impacto > 0);
+    aves.classList.toggle("tem", alvo.impacto > 0); for (const p of document.querySelectorAll("[data-gira]")) { p.classList.toggle("tonto", alvo.impacto > 0); p.classList.toggle("zonzo", alvo.escuro > 0); p.style.setProperty("--z", alvo.escuro); }
     if (!rodando) { antes = performance.now(); rodando = requestAnimationFrame(passo); }
   };
   // Para os testes: desenha um instante parado.

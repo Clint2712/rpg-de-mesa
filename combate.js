@@ -47,9 +47,9 @@ function iniciarCombate() {
   // A tela só muda para o dono do personagem. Corte, veneno e fogo crescem conforme a Vida cai.
   function telaDeSofrimento() {
     const p = !mestre() && personagens.lista().find(y => y.jogador_id === eu.id), d = p && p.dados, x = p && combatente(p.id), males = x && !x.caido ? x.males : [];
-    const cai = d && d.pv != null && d.pv_max ? 1 - Math.min(1, d.pv / d.pv_max) : 0;
-    // Sem nenhum efeito, a tela escurece da metade da Vida até o zero.
-    if (!males.length) return sofrer({ escuro: mortos.has(p && p.id) ? 0 : Math.max(0, cai * 2 - 1) });
+    const falta = k => d && d[k] != null && d[`${k}_max`] ? 1 - Math.min(1, d[k] / d[`${k}_max`]) : 0, cai = falta("pv");
+    // Sem nenhum efeito, quase desmaia da metade da Vida ou da Mana até o zero; vale a que estiver pior.
+    if (!males.length) return sofrer({ escuro: mortos.has(p && p.id) ? 0 : Math.max(0, Math.max(cai, falta("pm")) * 2 - 1) });
     sofrer(Object.fromEntries(males.map(m => [m.tipo, m.tipo === "gelo" || m.tipo === "impacto" ? 1 : .3 + .7 * cai])));
   }
 

@@ -111,9 +111,10 @@ details .bloco { padding-bottom: 1rem; }
 #mapa { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--mesa); overflow: hidden; }
 #mapa[open] { display: flex; flex-direction: column; }
 #mapa-area { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#mapa-gira { position: absolute; inset: 0; } main.tonto { transform-origin: 50% 40vh; }
+#mapa-gira { position: absolute; inset: 0; } main:is(.tonto, .zonzo) { transform-origin: 50% 40vh; }
 :is(#mapa-barra, #mapa-tira, #mapa-falas, #mapa-aviso) { z-index: 4; }
 /* sofrendo: a janela do combate deixa ver o efeito por trás */
+html:has(.sofrendo), body.sofrendo { overflow-x: clip; }
 .sofrendo #combate { background: color-mix(in srgb, var(--painel) 82%, transparent); } .sofrendo #combate::backdrop { background: none; }
 #mapa-cena { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 #mapa-imagem, #mapa-desenho, #mapa-regua-caixa { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
