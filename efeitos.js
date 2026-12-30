@@ -212,10 +212,11 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
       const p = parado ?? (inicio === null ? 0 : agora - inicio) / dura;
       if (p >= 1) return acabar();
       if (x) { gl.uniform1f(x.u.t, 3 + p * dura / 1000); gl.uniform1f(x.u.p, p); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-      if (inicio === null && agora) inicio = agora;
+      if (inicio === null && agora) { inicio = agora; if (parado == null) somDe(nome); }
       if (parado == null) requestAnimationFrame(passo);
     };
     passo(0);
+    if (quieto) somDe(nome);
     if (quieto) setTimeout(acabar, dura);
   });
 
