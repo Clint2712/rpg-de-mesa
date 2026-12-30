@@ -8,6 +8,8 @@ function iniciarPersonagens() {
   const mestre = comoMestre; // quem supervisiona vê o mesmo, sem os botões que mudam algo
   const doJogador = id => lista.find(p => p.jogador_id === id);
   const posso = p => !supervisando && (mestre() || p.jogador_id === eu.id); // a ficha de NPC que o mestre liberou é só para ler
+  // Depois de salva, a mochila ou a ficha só muda se o mestre liberar.
+  const travada = (p, parte) => !mestre() && p[parte + "_salva"];
   const oAberto = () => lista.find(p => p.id === aberto);
   const campos = [...document.querySelectorAll("#ficha [name]")].filter(c => !c.closest("form"));
 
@@ -17,7 +19,7 @@ function iniciarPersonagens() {
     if (Object.keys(pendentes).length) gravar(); // tenta de novo o que não foi salvo
     await gravando;
     const antes = versao;
-    const novos = await pedir(sb.from("personagens").select("id, jogador_id, liberado, dados, fotos(id)").eq("sala_id", id).order("criado_em"));
+    const novos = await pedir(sb.from("personagens").select("id, jogador_id, liberado, dados, mochila_salva, ficha_salva, morte, morre_em, fotos(id)").eq("sala_id", id).order("criado_em"));
     if (idSala !== id || versao !== antes) return; // saiu da sala ou mexeu na ficha enquanto a busca vinha
     lista = novos.map(p => ({ ...p, foto: p.fotos ? p.fotos.id : null, dados: { ...p.dados, ...pendentes[p.id] } }));
     desenhar();
@@ -42,6 +44,7 @@ function iniciarPersonagens() {
       for (const [p, c] of Object.entries(envio)) {
         try { await pedir(sb.rpc("salvar_personagem", { p_personagem: p, p_campos: c })); }
         catch (e) {
+          if (/_SALVA/.test(e.message)) { avisar(e); if (idSala === id) setTimeout(() => buscar(id), 0); continue; } // o servidor recusou de vez: volta ao que está salvo
           falhou = e;
           if (idSala === id && lista.some(x => x.id === p)) pendentes[p] = { ...c, ...pendentes[p] };
         }
@@ -108,15 +111,17 @@ function iniciarPersonagens() {
     $("trocar-foto").textContent = p.foto ? "Trocar foto" : "Colocar foto";
     $("apagar-npc").hidden = $("liberar-ficha").hidden = !!p.jogador_id || !souMestre;
     $("liberar-ficha").textContent = p.liberado ? "Esconder ficha dos jogadores" : "Mostrar ficha aos jogadores";
-    $("ficha").classList.toggle("so-ler", !posso(p));
+    $("ficha").classList.toggle("so-ler", !posso(p)); $("ficha").classList.toggle("travada", travada(p, "ficha")); $("mochila").classList.toggle("travada", travada(p, "mochila"));
+    for (const parte of ["mochila", "ficha"]) desenharSalvar(p, parte);
+    desenharMorte(p);
     porFoto($("ficha-foto"), p.foto); porFoto($("foto-atual"), p.foto);
     porBarra($("ficha-pv"), d, "pv", "Vida"); porBarra($("ficha-pm"), d, "pm", "Mana");
     for (const b of document.querySelectorAll("[data-barra]")) b.disabled = d[b.dataset.barra + "_max"] == null;
-    for (const c of campos) { c.readOnly = !posso(p); const v = String(d[c.name] ?? ""); if (c.value !== v) c.value = v; }
+    for (const c of campos) { c.readOnly = !posso(p) || travada(p, "ficha"); const v = String(d[c.name] ?? ""); if (c.value !== v) c.value = v; }
     trocarLista($("lista-equipamentos"), [p.id, d.equipamentos], () => (d.equipamentos || []).map((e, i) =>
       linha(e.nome, "", criarBotao("Tirar", "leve", `Tirar ${e.nome}`, async () => tirar(p, "equipamentos", i)))));
     $("sem-equipamentos").hidden = !!(d.equipamentos || []).length;
-    trocarLista($("lista-itens"), [p.id, d.itens], () => (d.itens || []).map((e, i) => linhaItem(p, e, i)));
+    trocarLista($("lista-itens"), [p.id, d.itens, travada(p, "mochila")], () => (d.itens || []).map((e, i) => linhaItem(p, e, i)));
     $("sem-itens").hidden = !!(d.itens || []).length;
     trocarLista($("lista-magias"), [p.id, d.magias], () => (d.magias || []).map((e, i) =>
       linhaCom(e, souMestre ? criarBotao("Editar", "leve", `Editar ${e.nome}`, async () => editar("magias", i)) : null, souMestre ? undefined : tudo(e))));
@@ -127,6 +132,42 @@ function iniciarPersonagens() {
     $("magias-esperando").hidden = !esperando.length;
     $("mochila-dono").textContent = p.jogador_id === eu.id ? "" : nomeDe(p);
     acoes.naMochila(p.id);
+  }
+  // Botão Salvar do jogador; para o mestre, o botão que libera. NPC não tem.
+  const PARTES = { mochila: ["Salvar mochila", "Salvar a mochila?", "A quantidade e os itens não mudam mais pela sua mão. Usar, oferecer e receber itens continua funcionando. Só o mestre pode liberar."],
+    ficha: ["Salvar ficha", "Salvar a ficha?", "Atributos, Vida, Mana, textos e foto não mudam mais pela sua mão. O combate continua descontando sozinho. Só o mestre pode liberar."] };
+  function desenharSalvar(p, parte) {
+    const salva = p[parte + "_salva"], [texto, titulo, aviso] = PARTES[parte], minha = p.jogador_id === eu.id && !supervisando, manda = mestre() && !supervisando && p.jogador_id;
+    trocarLista($("salvar-" + parte), [p.id, salva, minha, manda], () => {
+      const nota = document.createElement("p");
+      nota.className = "suave"; nota.textContent = manda ? "Salva: o jogador não pode mudar." : "Salva. Para mudar, peça ao mestre.";
+      const travar = salva => async () => {
+        await gravar();
+        if (Object.keys(pendentes).length) throw "Sem conexão com o servidor. Verifique a internet e tente de novo.";
+        await pedir(sb.rpc("travar_ficha", { p_personagem: p.id, p_parte: parte, p_salva: salva }));
+        await atualizar();
+      };
+      if (salva) return minha || manda ? [nota, ...manda ? [criarBotao("Liberar para o jogador", "leve", "Liberar para o jogador", travar(false))] : []] : [];
+      return minha ? [criarBotao(texto, "", texto, async () => { if (await confirmar(titulo, aviso, "Salvar")) await travar(true)(); })] : [];
+    });
+  }
+  // O resultado do dado da morte continua valendo depois do combate. O mestre conta os turnos e pode desfazer.
+  const morto = p => p.morte === 6 || p.morre_em === 0;
+  function estadoDaMorte(p) {
+    return !p.morte ? "" : morto(p) ? `${nomeDe(p)} morreu.` : p.morre_em ? `${nomeDe(p)} morre ${p.morre_em === 1 ? "no próximo turno" : `em ${p.morre_em} turnos`} se ninguém curar.` : `${nomeDe(p)} está com 0 de Vida: ${combate.situacao(p.morte)}`;
+  }
+  function botoesDaMorte(p) {
+    if (!mestre() || supervisando) return [];
+    const b = (texto, funcao) => criarBotao(texto, "leve", `${texto}: ${nomeDe(p)}`, async () => { await pedir(sb.rpc(funcao, { p_personagem: p.id })); await atualizar(); await combate.buscar(sala.id); });
+    return morto(p) ? [b("Desfazer a morte", "desfazer_morte")] : p.morre_em ? [b("Passou um turno", "passou_turno")] : [];
+  }
+  function blocoDaMorte(p) {
+    const t = document.createElement("p"); t.textContent = estadoDaMorte(p);
+    return [t, ...botoesDaMorte(p)];
+  }
+  function desenharMorte(p) {
+    $("ficha-morte").hidden = !p.morte;
+    trocarLista($("ficha-morte"), [p.id, p.morte, p.morre_em, nomeDe(p)], () => blocoDaMorte(p));
   }
   function linhaNpc(p) {
     const li = document.createElement("li"), img = document.createElement("img"), nome = document.createElement("span"), acoes = document.createElement("span");
@@ -151,7 +192,7 @@ function iniciarPersonagens() {
     const por = qtd => mudar(p, { itens: p.dados.itens.map((x, k) => k === i ? { ...x, qtd } : x) });
     n.textContent = e.qtd;
     caixa.className = "contador";
-    if (supervisando) { caixa.append(n); return linhaCom(e, caixa); }
+    if (supervisando || travada(p, "mochila")) { caixa.append(n); return linhaCom(e, caixa, tudo(e)); }
     caixa.append(criarBotao("−", "leve quadrado", `Menos ${e.nome}`, async () => {
       if (e.qtd > 1) return por(e.qtd - 1);
       if (await confirmar(`Tirar ${e.nome} da mochila?`, "É a última unidade.", "Tirar")) tirar(p, "itens", i);
@@ -173,15 +214,19 @@ function iniciarPersonagens() {
   // ---------- Itens com números e magias ----------
   const TIPOS = { itens: [["item", "Item comum"], ["arma", "Arma"], ["escudo", "Escudo"], ["armadura", "Armadura"]], magias: [["ataque", "Magia de ataque"], ["suporte", "Magia de suporte"]] };
   const AUMENTA = { vida: "Vida", mana: "Mana", for: "Força", pdf: "PdF", hab: "Hab", arm: "Armadura", ataque: "Ataque", defesa: "Defesa" };
+  const ATRIBUTOS = [["for", "For"], ["hab", "Hab"], ["res", "Res"], ["arm", "Arm"], ["pdf", "PdF"]];
+  const GOLPES = [["corte", "Corte"], ["perfuracao", "Perfuração"], ["impacto", "Impacto"], ["fogo", "Fogo"], ["gelo", "Gelo ou frio"], ["agua", "Água"], ["raio", "Raio ou elétrico"], ["ar", "Vento ou som"], ["terra", "Terra ou pedra"], ["luz", "Luz"], ["trevas", "Trevas"], ["veneno", "Veneno"], ["arcano", "Força mágica"]];
+  const PROTEGE = [["", "O que o manual diz"], ["nada", "Nada"], ["comum", "Tudo, menos magia e arma mágica"], ["magia", "Tudo, menos magia"], ["corpo_luz", "Tudo, menos frio"], ["corpo_trevas", "Tudo, menos elétrico"], ...GOLPES];
   const numeros = e => [e.nd && `${e.nd}d${e.lados}`, e.fixo].filter(Boolean).join(" + ");
   function efeito(e) {
     if (!e.aumenta) return "";
+    const soma = e.aumenta === "atributos" ? ATRIBUTOS.filter(([a]) => e[a]).map(([a, n]) => `${n} +${e[a]}`).join(", ") : `${AUMENTA[e.aumenta]} +${numeros(e) || 0}`;
     const dura = !["vida", "mana"].includes(e.aumenta) && e.rodadas;
-    return [`${AUMENTA[e.aumenta]} +${numeros(e) || 0}${dura ? ` por ${dura} rodada${dura > 1 ? "s" : ""}` : ""}`, e.usos && `${e.usos} uso${e.usos > 1 ? "s" : ""} por batalha`].filter(Boolean).join(", ");
+    return [`${soma}${dura ? ` por ${dura} rodada${dura > 1 ? "s" : ""}` : ""}`, e.usos && `${e.usos} uso${e.usos > 1 ? "s" : ""} por batalha`].filter(Boolean).join(", ");
   }
   function resumo(e) {
     const n = numeros(e), mana = e.pm ? `${e.pm} de Mana` : "";
-    if (e.tipo === "arma") return ["Arma", n && `${n} de dano`].filter(Boolean).join(", ");
+    if (e.tipo === "arma") return [e.magica ? "Arma mágica" : "Arma", n && `${n} de dano`].filter(Boolean).join(", ");
     if (e.tipo === "escudo" || e.tipo === "armadura") return [e.tipo === "escudo" ? "Escudo" : "Armadura", n && `${n} de defesa`].filter(Boolean).join(", ");
     if (e.tipo === "ataque") return ["Ataque", n && `${n} de dano`, { for: "soma Força", pdf: "soma PdF", escolher: "soma Força ou PdF", hab: "soma Hab" }[e.soma], mana].filter(Boolean).join(", ");
     return [e.tipo === "suporte" && "Suporte", efeito(e), mana].filter(Boolean).join(", ");
@@ -189,21 +234,31 @@ function iniciarPersonagens() {
   const editor = $("form-editor"), DADOS = [4, 6, 8, 10, 12, 20, 100];
   let editando = null; // { p: id do personagem, campo, original }
   const opcoes = (s, lista) => s.replaceChildren(...lista.map(([v, t]) => new Option(t, v)));
+  opcoes(editor.elements.golpe, [["", "Automático, pelo nome"], ...GOLPES]); opcoes(editor.elements.protege, PROTEGE);
   opcoes(editor.elements.lados, DADOS.map(l => [l, "d" + l]));
   opcoes(editor.elements.aumenta, [["", "Nenhum número, só o texto"], ["vida", "Recupera Vida"], ["mana", "Recupera Mana"], ...["for", "pdf", "hab", "arm", "ataque", "defesa"].map(a => [a, "Aumenta " + AUMENTA[a]])]);
   function mostrarCampos() {
     const c = editor.elements, tipo = c.tipo.value, a = c.aumenta.value, livre = tipo === "item" || tipo === "suporte";
     for (const e of editor.querySelectorAll("[data-para]")) e.hidden = !e.dataset.para.split(" ").includes(tipo);
     if (livre && !a) c.nd.closest("[data-para]").hidden = true;
-    editor.querySelector("[data-dura]").hidden = !livre || !a || a === "vida" || a === "mana";
+    const protege = tipo === "suporte" && c.protege.value && c.protege.value !== "nada";
+    editor.querySelector("[data-dura]").hidden = !livre || !(a || protege) || a === "vida" || a === "mana";
+    c.rodadas.min = protege && !a ? 0 : 1; // 0: até o fim do combate
+    editor.querySelector("[data-dura]").firstChild.textContent = protege && !a ? "Dura quantas rodadas? 0 é até o fim do combate" : "Dura quantas rodadas?";
     $("editor-numeros").textContent = tipo === "arma" || tipo === "ataque" ? "Dano. Deixe 0 no que não tiver." : livre ? "Quanto. Deixe 0 no que não tiver." : "Defesa. Deixe 0 no que não tiver.";
   }
-  const CAMPOS_HAB = ["nome", "aumenta", "nd", "lados", "fixo", "rodadas", "usos"], TEXTOS = ["nome", "aumenta"];
+  const CAMPOS_HAB = ["nome", "aumenta", "for", "hab", "res", "arm", "pdf", "nd", "lados", "fixo", "rodadas", "usos"], TEXTOS = ["nome", "aumenta"];
   function porHabilidade(h) {
     const d = $("modelo-habilidade").content.cloneNode(true).firstElementChild, c = n => d.querySelector(`[name=h-${n}]`);
     opcoes(c("lados"), DADOS.map(l => [l, "d" + l]));
-    opcoes(c("aumenta"), ["for", "pdf", "hab", "arm", "ataque", "defesa"].map(a => [a, AUMENTA[a]]));
+    // Habilidade antiga que aumenta um atributo com valor fixo passa para os quadrados. Com dado, fica como estava.
+    const velha = h && ["for", "pdf", "hab", "arm"].includes(h.aumenta);
+    if (velha && !h.nd) h = { ...h, aumenta: "atributos", [h.aumenta]: h.fixo, fixo: 0 };
+    opcoes(c("aumenta"), [["atributos", "Atributos"], ["ataque", "Ataque"], ["defesa", "Defesa"], ...velha && h.nd ? [[h.aumenta, `${AUMENTA[h.aumenta]}, com dado`]] : []]);
+    const campos = () => { const at = c("aumenta").value === "atributos"; d.querySelector(".atributos").hidden = !at; d.querySelector(".rolagem").hidden = at; };
+    c("aumenta").onchange = campos;
     for (const n of CAMPOS_HAB) if (h && h[n] != null) c(n).value = h[n]; else if (n === "lados") c(n).value = 6;
+    campos();
     d.querySelector(".perigo").onclick = () => d.remove();
     $("editor-habilidades").append(d);
     return d;
@@ -218,15 +273,16 @@ function iniciarPersonagens() {
     opcoes(c.tipo, TIPOS[campo]);
     c.lados.value = 6;
     c.nome.value = nome || ""; c.quantos.value = editando.qtd = e ? e.qtd : 1;
-    for (const n of ["nome", "tipo", "soma", "aumenta", "nd", "lados", "fixo", "rodadas", "pm", "descricao"]) if (e && e[n] != null) c[n].value = e[n];
-    if (c.rodadas.value < 1) c.rodadas.value = 1; // item sem duração guarda 0, que o campo escondido não aceitava e travava o Salvar
+    for (const n of ["nome", "tipo", "soma", "aumenta", "nd", "lados", "fixo", "rodadas", "pm", "descricao", "golpe", "protege"]) if (e && e[n] != null) c[n].value = e[n];
+    c.magica.checked = !!(e && e.magica);
+    if (c.rodadas.value < 1 && !(e && e.protege)) c.rodadas.value = 1; // item sem duração guarda 0, que o campo escondido não aceitava e travava o Salvar
     $("editor-habilidades").replaceChildren();
     for (const h of e && e.habilidades || []) porHabilidade(h);
     $("editor-apagar").hidden = !e;
     mostrarCampos();
     $("editor").showModal(); $("editor").scrollTop = 0;
   }
-  editor.elements.tipo.onchange = editor.elements.aumenta.onchange = mostrarCampos;
+  editor.elements.tipo.onchange = editor.elements.aumenta.onchange = editor.elements.protege.onchange = mostrarCampos;
   $("mais-habilidade").onclick = () => porHabilidade().querySelector("input").focus();
   $("nova-magia").onclick = () => editar("magias", -1);
 
@@ -280,10 +336,13 @@ function iniciarPersonagens() {
     const novo = { ...(editando.campo === "itens" ? { qtd: antes && c.quantos.valueAsNumber === editando.qtd ? antes.qtd : c.quantos.valueAsNumber } : {}), id: antes && antes.id || crypto.randomUUID().slice(0, 13), nome, tipo,
       nd: n(c.nd), lados: +c.lados.value, fixo: n(c.fixo), descricao: c.descricao.value.trim() };
     if (tipo === "ataque") novo.soma = c.soma.value;
+    if ((tipo === "ataque" || tipo === "arma") && c.golpe.value) novo.golpe = c.golpe.value;
+    if (tipo === "arma" && c.magica.checked) novo.magica = true;
+    if (tipo === "suporte" && c.protege.value) novo.protege = c.protege.value;
     if (editando.campo === "magias") novo.pm = n(c.pm);
     if (livre) { novo.aumenta = c.aumenta.value; novo.rodadas = n(c.rodadas); }
     else if (editando.campo === "itens") novo.habilidades = [...$("editor-habilidades").children].map(d =>
-      Object.fromEntries(CAMPOS_HAB.map(h => { const v = d.querySelector(`[name=h-${h}]`).value; return [h, TEXTOS.includes(h) ? v.trim() : +v || 0]; }))).filter(h => h.nome);
+      Object.fromEntries(CAMPOS_HAB.filter(h => !d.querySelector(`[name=h-${h}]`).closest("[hidden]")).map(h => { const v = d.querySelector(`[name=h-${h}]`).value; return [h, TEXTOS.includes(h) ? v.trim() : +v || 0]; }))).filter(h => h.nome);
     if (editando.pedido) return executar($("editor-salvar"), async () => { await magias.aprovar(editando.pedido, novo); $("editor").close(); });
     mudar(p, { [editando.campo]: k < 0 ? [...atual, novo] : atual.map((x, i) => i === k ? novo : x) });
     $("editor").close();
@@ -464,7 +523,7 @@ function iniciarPersonagens() {
   window.addEventListener("beforeunload", ev => { if (enviando || Object.keys(pendentes).length) { gravar(); ev.preventDefault(); } });
 
   return {
-    buscar, salvar: gravar, aberta: oAberto, usarDoManual, abrir, abrirDoJogador, mostrarImagem, desenhar, numeros, efeito, resumo, porFoto, porBarra, reduzir, abrirLink,
+    buscar, salvar: gravar, aberta: oAberto, usarDoManual, abrir, abrirDoJogador, mostrarImagem, desenhar, numeros, efeito, resumo, porFoto, porBarra, blocoDaMorte, reduzir, abrirLink,
     lista: () => lista,
     entrar(id) { idSala = id; },
     sair() {

@@ -72,6 +72,11 @@
     return [...(base ? [{ ...um(6, base - 1, comum(6)), base }] : []), ...grupo(lados, resultados), ...(extras || []).flatMap(e => grupo(e.lados, e.resultados))];
   }
 
+  // O dado da morte é preto, com a caveira no 6.
+  const MORTE = { h: 20, s: 8, l: 17, morte: true };
+  const CRANIO = new Path2D("M50 6C25 6 10 23 10 45c0 12 4 19 11 25 3 3 3 6 3 10 0 5 4 7 9 7v7h34v-7c5 0 9-2 9-7 0-4 0-7 3-10 7-6 11-13 11-25C90 23 75 6 50 6z"), DENTES = new Path2D("M42 80v14M50 80v14M58 80v14"),
+    OLHOS = new Path2D("M20 49c0-8 6-12 13-11 8 1 12 6 11 13-1 8-7 12-14 11-6-1-10-6-10-13zM80 49c0-8-6-12-13-11-8 1-12 6-11 13 1 8 7 12 14 11 6-1 10-6 10-13zM50 57l-7 14c0 3 4 3 7 0 3 3 7 3 7 0z");
+
   function desenhar(ctx, d, x, y, r, t, cores) {
     const falta = Math.pow(1 - t, 2.2), m = mult(giro(d.eixo, falta * d.voltas), d.fim);
     ctx.lineJoin = "round";
@@ -83,24 +88,31 @@
       for (const p of f.pontos) { const q = aplicar(m, p); ctx.lineTo(x + q[0] * r, y - q[1] * r); }
       ctx.closePath();
       ctx.fillStyle = `hsl(${cores.h} ${cores.s}% ${cores.l * claro}%)`;
-      ctx.strokeStyle = `hsl(${cores.h} ${cores.s}% ${cores.l * .35}%)`;
+      ctx.strokeStyle = cores.morte ? "#6b6460" : `hsl(${cores.h} ${cores.s}% ${cores.l * .35}%)`;
       ctx.lineWidth = r * .025;
       ctx.fill(); ctx.stroke();
       const c = aplicar(m, f.centro), a = aplicar(m, f.dir), b = aplicar(m, f.cima);
       ctx.save();
       ctx.transform(a[0], -a[1], -b[0], b[1], x + c[0] * r, y - c[1] * r);
       const texto = String(d.textos[i]);
+      if (cores.morte && i === 5) { // a caveira no lugar do 6
+        const k = f.interno * r * 1.45 / 100;
+        ctx.globalAlpha = t === 1 && i !== d.alvo ? .35 : 1; ctx.scale(k, k); ctx.translate(-50, -50);
+        ctx.fillStyle = "#f3ead6"; ctx.fill(CRANIO); ctx.fillStyle = "#111"; ctx.fill(OLHOS); ctx.strokeStyle = "#111"; ctx.lineWidth = 3; ctx.stroke(DENTES);
+        ctx.restore();
+        return;
+      }
       ctx.font = `700 ${r * f.interno * (texto.length > 1 ? .95 : 1.2)}px Alegreya, Georgia, serif`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.globalAlpha = t === 1 && i !== d.alvo ? .35 : 1;
-      ctx.fillStyle = "#14100a";
+      ctx.fillStyle = cores.morte ? "#f3ead6" : "#14100a";
       ctx.fillText(texto, 0, r * f.interno * .06);
       ctx.restore();
     });
   }
 
   // Rola e resolve quando todos os dados pararem.
-  window.animarDados = (canvas, { lados, resultados, doMestre, base, extras }) => new Promise(pronto => {
+  window.animarDados = (canvas, { lados, resultados, doMestre, base, extras, morte }) => new Promise(pronto => {
     const dados = preparar(lados, resultados, base, extras), dpr = Math.min(devicePixelRatio || 1, 2);
     const largura = canvas.parentElement.clientWidth;
     const porLinha = Math.min(dados.length, dados.length > 12 ? 5 : Math.max(2, Math.floor(largura / 105)), 5);
@@ -109,7 +121,7 @@
     canvas.width = largura * dpr; canvas.height = altura * dpr;
     canvas.style.height = altura + "px";
     const ctx = canvas.getContext("2d");
-    const cores = doMestre ? { h: 41, s: 85, l: 66 } : { h: 199, s: 62, l: 76 }, BASE = { h: 356, s: 78, l: 62 };
+    const cores = morte ? MORTE : doMestre ? { h: 41, s: 85, l: 66 } : { h: 199, s: 62, l: 76 }, BASE = { h: 356, s: 78, l: 62 };
     const DURACAO = 1700;
     const quadro = ms => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

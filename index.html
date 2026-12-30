@@ -215,9 +215,10 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 .item-nome { min-width: 0; } .item-nome small { display: block; white-space: pre-line; color: var(--suave); line-height: 1.25; } .item-nome button { display: block; min-height: 32px; } #editor .dois button { width: 100%; }
 body.supervisao :is(.sem-supervisao, #voz, #mudo, #painel-dados .opcoes, #soma, #campo-secreta, #botoes-dados, #acao-sala, #criar-npc, #form-chat, #form-pergunta, #form-item, #mochila .estado, #novo-mapa, #mapa-abrir-dados, #liberar-ficha, #apagar-npc),
 body:not(.supervisao) .com-supervisao { display: none; }
+#ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=20">
+<link rel="stylesheet" href="visual.css?v=21">
 </head>
 <body>
 <header>
@@ -403,6 +404,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
   <div class="bloco">
     <div class="cabeca"><h2 id="combate-titulo"></h2><button class="leve" data-fechar>Fechar</button></div>
     <p class="erro aviso-janela" role="alert" hidden></p>
+    <div id="combate-morrendo" class="bloco"></div>
     <form id="form-iniciar">
       <div><p class="suave">Quem participa?</p><div id="iniciar-quem" class="alvos"></div></div>
       <label>Dado da iniciativa<select name="lados"></select></label>
@@ -431,7 +433,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <form id="form-atacar">
       <div id="combate-pendentes" class="bloco"></div>
       <div id="combate-quem"><p class="suave">Quem ataca?</p><div id="combate-atacantes" class="alvos"></div></div>
-      <div><p class="suave">Quem recebe o ataque?</p><div id="combate-alvos" class="alvos"></div></div>
+      <div><p class="suave" id="combate-alvo-titulo">Quem recebe o ataque?</p><div id="combate-alvos" class="alvos"></div></div>
       <div id="combate-npc" class="bloco" hidden><span class="barra pv grande" role="img"><i></i><span></span></span><span class="barra pm grande" role="img"><i></i><span></span></span><button type="button" class="leve">Ver ficha</button></div>
       <div class="dois"><button type="button" data-tipo="normal">Normal</button><button type="button" data-tipo="magia">Magia</button></div>
       <label id="campo-arma">Arma<select name="arma"></select></label>
@@ -611,6 +613,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <div class="retrato"><img id="ficha-foto" class="foto" alt=""><div class="bloco"><p id="ficha-resumo" class="suave"></p><button class="texto" id="trocar-foto"></button></div></div>
     <div class="ajuste"><button class="leve quadrado" data-barra="pv" data-passo="-1" aria-label="Menos vida">−</button><span id="ficha-pv" class="barra pv grande" role="img"><i></i><span></span></span><button class="leve quadrado" data-barra="pv" data-passo="1" aria-label="Mais vida">+</button></div>
     <div class="ajuste"><button class="leve quadrado" data-barra="pm" data-passo="-1" aria-label="Menos mana">−</button><span id="ficha-pm" class="barra pm grande" role="img"><i></i><span></span></span><button class="leve quadrado" data-barra="pm" data-passo="1" aria-label="Mais mana">+</button></div>
+    <div id="ficha-morte" class="opcao bloco" hidden></div>
     <p class="estado suave" role="status"></p>
     <h2>Atributos</h2>
     <div class="atributos">
@@ -646,6 +649,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
         <div class="tres"><label>Idade<input name="idade" maxlength="20" autocomplete="off"></label><label>Altura<input name="altura" maxlength="20" autocomplete="off"></label><label>Peso<input name="peso" maxlength="20" autocomplete="off"></label></div></div></details>
       <details><summary>História</summary><div class="bloco"><textarea name="historia" rows="8" maxlength="20000" aria-label="História"></textarea></div></details>
     </div>
+    <div id="salvar-ficha" class="bloco"></div>
     <button id="liberar-ficha" class="leve"></button>
     <button id="apagar-npc" class="perigo">Apagar personagem</button>
   </div>
@@ -658,6 +662,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <ul id="mochila-ofertas" class="ofertas"></ul>
     <p id="sem-itens" class="suave">A mochila está vazia.</p>
     <ul id="lista-itens"></ul>
+    <div id="salvar-mochila" class="bloco"></div>
     <form id="form-item"><div class="junto"><input name="nome" maxlength="80" autocomplete="off" aria-label="Novo item" placeholder="Novo item"><button>Adicionar</button></div></form>
     <p class="estado suave" role="status"></p>
   </div>
@@ -689,6 +694,9 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <div class="bloco" data-para="arma escudo armadura ataque item suporte"><p id="editor-numeros" class="suave"></p><div class="rolagem"><label>Quant.<input name="nd" type="number" inputmode="numeric" min="0" max="10" value="0" required></label><label>Dado<select name="lados"></select></label><label>Valor fixo<input name="fixo" type="number" inputmode="numeric" min="0" max="999" value="0" required></label></div></div>
       <label data-para="item suporte" data-dura>Dura quantas rodadas?<input name="rodadas" type="number" inputmode="numeric" min="1" max="99" value="1"></label>
       <label data-para="ataque suporte">Gasta de Mana<input name="pm" type="number" inputmode="numeric" min="0" max="9999" value="0" required></label>
+      <label data-para="arma ataque">Tipo de golpe<select name="golpe"></select></label>
+      <label data-para="arma" class="caixa"><input name="magica" type="checkbox"> Arma mágica</label>
+      <label data-para="suporte">Deixa invulnerável a<select name="protege"></select></label>
       <label>Descrição<textarea name="descricao" rows="3" maxlength="5000"></textarea></label>
       <div class="bloco" data-para="arma escudo armadura"><h2>Habilidades</h2><p class="suave">Quem luta marca na hora se quer usar.</p><div id="editor-habilidades" class="bloco"></div><button type="button" id="mais-habilidade" class="leve">Adicionar habilidade</button></div>
       <p class="erro aviso-janela" role="alert" hidden></p>
@@ -699,6 +707,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 <template id="modelo-habilidade"><div class="opcao habilidade">
   <label>Nome da habilidade<input name="h-nome" maxlength="80" required autocomplete="off"></label>
   <label>Aumenta<select name="h-aumenta"></select></label>
+  <div class="atributos"><label>For<input name="h-for" type="number" inputmode="numeric" min="0" max="999" value="0" required></label><label>Hab<input name="h-hab" type="number" inputmode="numeric" min="0" max="999" value="0" required></label><label>Res<input name="h-res" type="number" inputmode="numeric" min="0" max="999" value="0" required></label><label>Arm<input name="h-arm" type="number" inputmode="numeric" min="0" max="999" value="0" required></label><label>PdF<input name="h-pdf" type="number" inputmode="numeric" min="0" max="999" value="0" required></label></div>
   <div class="rolagem"><label>Quant.<input name="h-nd" type="number" inputmode="numeric" min="0" max="10" value="0" required></label><label>Dado<select name="h-lados"></select></label><label>Valor fixo<input name="h-fixo" type="number" inputmode="numeric" min="0" max="999" value="0" required></label></div>
   <div class="dois"><label>Dura (rodadas)<input name="h-rodadas" type="number" inputmode="numeric" min="0" max="99" value="0" required></label><label>Usos por batalha<input name="h-usos" type="number" inputmode="numeric" min="0" max="99" value="0" required></label></div>
   <p class="suave">Rodadas 0: vale só naquela rolagem. Usos 0: sem limite.</p>
@@ -735,19 +744,20 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=20"></script>
-<script src="supabase.js?v=20"></script>
-<script src="dados.js?v=20"></script>
-<script src="voz.js?v=20"></script>
-<script src="elementos.js?v=20"></script>
-<script src="magias.js?v=20"></script>
-<script src="personagens.js?v=20"></script>
-<script src="mapa.js?v=20"></script>
-<script src="manuais.js?v=20"></script>
-<script src="chat.js?v=20"></script>
-<script src="anotacoes.js?v=20"></script>
-<script src="combate.js?v=20"></script>
-<script src="acoes.js?v=20"></script>
+<script src="config.js?v=21"></script>
+<script src="supabase.js?v=21"></script>
+<script src="dados.js?v=21"></script>
+<script src="voz.js?v=21"></script>
+<script src="elementos.js?v=21"></script>
+<script src="efeitos.js?v=21"></script>
+<script src="magias.js?v=21"></script>
+<script src="personagens.js?v=21"></script>
+<script src="mapa.js?v=21"></script>
+<script src="manuais.js?v=21"></script>
+<script src="chat.js?v=21"></script>
+<script src="anotacoes.js?v=21"></script>
+<script src="combate.js?v=21"></script>
+<script src="acoes.js?v=21"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -782,6 +792,14 @@ const ERROS = [
   ["FALTA_INICIATIVA", "O combate só começa quando todos rolarem a iniciativa."],
   ["DEFESA_PENDENTE", "Falta resolver a defesa do último ataque."],
   ["TROCA_GASTA_TURNO", "Trocar de arma, escudo ou armadura gasta o turno. Use o botão Trocar na sua vez."],
+  ["ARMA_NO_CHAO", "A arma está no chão. Ataque sem ela, use magia ou gaste o turno para pegá-la."],
+  ["NO_CHAO", "O personagem está no chão. Primeiro tente levantar."],
+  ["ALVO_SEM_VIDA", "Esse personagem está com 0 de Vida e não pode mais ser atacado."],
+  ["SEM_VIDA", "Com 0 de Vida não dá para agir."],
+  ["COMBATE_ACABOU", "O combate acabou. Falta só rolar o dado da morte."],
+  ["CONTA_SOZINHO", "Durante o combate os turnos já contam sozinhos."],
+  ["MOCHILA_SALVA", "A mochila está salva. Só o mestre pode liberar mudanças."],
+  ["FICHA_SALVA", "A ficha está salva. Só o mestre pode liberar mudanças."],
   ["SEM_USOS", "Essa habilidade já foi usada o máximo de vezes nesta batalha."],
   ["ITEM_INVALIDO", "Esse item ou essa magia não está mais na ficha. Escolha outro."],
   ["POUCOS_COMBATENTES", "Escolha pelo menos dois participantes."],
@@ -1076,7 +1094,7 @@ function anotar(r) {
 }
 async function buscarRolagens(id) {
   const primeira = ultimaRolagem === null, meuCanal = canal;
-  let q = sb.from("rolagens").select("id, autor_nome, do_mestre, lados, bonus, resultados, secreta, base, extras").eq("sala_id", id).order("id", { ascending: false }).limit(50);
+  let q = sb.from("rolagens").select("id, autor_nome, do_mestre, lados, bonus, resultados, secreta, base, extras, morte").eq("sala_id", id).order("id", { ascending: false }).limit(50);
   if (!primeira) q = q.gt("id", ultimaRolagem);
   const novas = (await pedir(q)).reverse();
   if (canal !== meuCanal) return;
@@ -1087,17 +1105,28 @@ async function buscarRolagens(id) {
   }
   ultimaRolagem ??= 0;
 }
+// No crítico, os dados que ele acrescentou rolam depois dos outros. O servidor dobra os dados: a segunda metade é a extra.
+function emPartes(r) {
+  const tudo = { base: r.base, resultados: r.resultados, extras: r.extras };
+  if (r.base !== 6 || !todos(r).length) return [tudo];
+  const metade = l => Math.floor(l.length / 2), parte = corta => ({ resultados: corta(r.resultados), extras: (r.extras || []).map(e => ({ ...e, resultados: corta(e.resultados) })) });
+  return [{ base: r.base, ...parte(l => l.slice(0, metade(l))) }, parte(l => l.slice(metade(l)))];
+}
 const esperar = ms => new Promise(ok => setTimeout(ok, ms));
 async function mostrarRolagem(r, meuCanal) {
   if (canal === meuCanal) {
     $("resultado").textContent = "";
     $("rolando").hidden = false;
     if ($("rolando").showPopover) { if ($("rolando").matches(":popover-open")) $("rolando").hidePopover(); $("rolando").showPopover(); } // por cima da ficha aberta
-    await animarDados($("palco"), { lados: r.lados, resultados: r.resultados, doMestre: r.do_mestre, base: r.base, extras: r.extras });
+    for (const parte of emPartes(r)) {
+      if (canal !== meuCanal) break;
+      somDosDados(parte.resultados.length + (parte.base ? 1 : 0) + (parte.extras || []).length);
+      await animarDados($("palco"), { lados: r.lados, doMestre: r.do_mestre, morte: r.morte, ...parte });
+    }
     if (canal === meuCanal) {
       const forte = document.createElement("strong");
       forte.textContent = total(r);
-      $("resultado").append(`${r.base === 6 ? "Crítico! " : ""}${r.autor_nome} rolou ${formula(r)}`, forte);
+      $("resultado").append(`${r.base === 6 ? "Crítico! " : ""}${r.autor_nome} rolou ${r.morte ? "o dado da morte" : formula(r)}`, forte);
       anotar(r);
       for (let i = 0; i < 30 && !(naFila > 1 && i > 7); i++) await esperar(100); // com fila, passa mais rápido
     }

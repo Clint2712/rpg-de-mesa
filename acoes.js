@@ -73,7 +73,7 @@ function iniciarAcoes() {
     if (p.minha) botao("Andar", "", async () => mapa.andar(p.id), !souMestre && mapa.batalha() && combate.participa(quem) && preso);
     if (!grupo) {
       const alvo = p.minha ? null : p.id;
-      if (souMestre || !p.minha) botao("Atacar", p.minha ? "leve" : "", comecar("atacar", alvo), preso);
+      if (souMestre || !p.minha) botao("Atacar", p.minha ? "leve" : "", comecar("atacar", alvo), preso || combate.caida(p.id) && !p.minha);
       botao("Usar item", "leve", comecar("item", p.id), preso);
       botao("Magia de suporte", "leve", comecar("magia", p.id), preso);
       botao("Transferir item", "leve", comecar("transferir", alvo), preso);
