@@ -3,7 +3,7 @@ const morte = (() => {
   const NOMES = ["morte-ataca", "morte-vai-embora"], prontos = {}, mostrados = new Set();
   let novos = [], devendo = 0, pedido;
   const esperar = ms => new Promise(ok => setTimeout(ok, ms)), caixa = () => document.getElementById("rolando");
-  // Baixa os dois vídeos (3 MB) depois de entrar na sala; se a cena vier antes, o navegador toca enquanto baixa.
+  // Baixa os dois vídeos (5 MB) depois de entrar na sala; se a cena vier antes, o navegador toca enquanto baixa.
   const carregar = () => pedido ??= (async () => {
     for (const n of NOMES) try {
       const r = await fetch(`videos/${n}.mp4`);
