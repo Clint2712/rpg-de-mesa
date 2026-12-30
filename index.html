@@ -218,7 +218,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=21">
+<link rel="stylesheet" href="visual.css?v=22">
 </head>
 <body>
 <header>
@@ -731,6 +731,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <div id="rolando" popover="manual" hidden>
+  <div class="ceifador" aria-hidden="true"></div>
   <canvas id="palco" aria-hidden="true"></canvas>
   <p id="resultado" role="status"></p>
 </div>
@@ -744,20 +745,20 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=21"></script>
-<script src="supabase.js?v=21"></script>
-<script src="dados.js?v=21"></script>
-<script src="voz.js?v=21"></script>
-<script src="elementos.js?v=21"></script>
-<script src="efeitos.js?v=21"></script>
-<script src="magias.js?v=21"></script>
-<script src="personagens.js?v=21"></script>
-<script src="mapa.js?v=21"></script>
-<script src="manuais.js?v=21"></script>
-<script src="chat.js?v=21"></script>
-<script src="anotacoes.js?v=21"></script>
-<script src="combate.js?v=21"></script>
-<script src="acoes.js?v=21"></script>
+<script src="config.js?v=22"></script>
+<script src="supabase.js?v=22"></script>
+<script src="dados.js?v=22"></script>
+<script src="voz.js?v=22"></script>
+<script src="elementos.js?v=22"></script>
+<script src="efeitos.js?v=22"></script>
+<script src="magias.js?v=22"></script>
+<script src="personagens.js?v=22"></script>
+<script src="mapa.js?v=22"></script>
+<script src="manuais.js?v=22"></script>
+<script src="chat.js?v=22"></script>
+<script src="anotacoes.js?v=22"></script>
+<script src="combate.js?v=22"></script>
+<script src="acoes.js?v=22"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -1118,6 +1119,7 @@ const esperar = ms => new Promise(ok => setTimeout(ok, ms));
 async function mostrarRolagem(r, meuCanal) {
   if (canal === meuCanal) {
     $("resultado").textContent = "";
+    $("rolando").classList.toggle("da-morte", !!r.morte);
     $("rolando").hidden = false;
     if ($("rolando").showPopover) { if ($("rolando").matches(":popover-open")) $("rolando").hidePopover(); $("rolando").showPopover(); } // por cima da ficha aberta
     for (const parte of emPartes(r)) {
