@@ -1134,7 +1134,7 @@ async function mostrarRolagem(r, meuCanal) {
       forte.textContent = total(r);
       $("resultado").append(`${r.base === 6 ? "Crítico! " : ""}${r.autor_nome} rolou ${r.morte ? "o dado da morte" : formula(r)}`, forte);
       anotar(r);
-      if (r.morte) { const morre = r.resultados[0] === 6; $("rolando").classList.add(morre ? "morre" : "vive"); somDe(morre ? "morte-prepara" : "morte-vai"); } // no 6 ela fica para atacar; nos outros, vai embora
+      if (r.morte) { const morre = r.resultados[0] === 6; $("rolando").classList.add(morre ? "morre" : "vive"); somDe(morre ? "risada" : "morte-vai"); } // no 6 ela fica para atacar; nos outros, vai embora
       for (let i = 0; i < 30 && !(naFila > 1 && i > (r.morte ? 25 : 7)); i++) await esperar(100); // com fila, passa mais rápido
     }
   }
@@ -1188,6 +1188,7 @@ async function navegar() {
     if (!id) return await telaSalas();
     ultimaSala = "";
     relogio = setInterval(() => { if (!document.hidden) atualizarSala(id); }, 4000);
+    somDe.carregar();
     abrirCanal(id);
     await telaSala(id);
     await personagens.buscar(id);
