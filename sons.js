@@ -1,4 +1,4 @@
-// Sons das animações: gravações reais em domínio público (CC0), montadas em camadas no ritmo de cada cena. Uso: somDe("corte").
+// Sons das animações: gravações reais (domínio público; a do raio é MIT, ver sons/LICENCA-raio.txt), montadas em camadas no ritmo de cada cena. Uso: somDe("corte").
 (() => {
   const IGUAIS = { furo: "perfuracao" }, prontos = {};
   const NOMES = ["corte", "perfuracao", "impacto", "bola", "raio", "gelo", "veneno", "arcano", "fogo", "agua", "ar", "terra", "luz", "trevas", "cura", "escudo", "barreira", "esquiva", "vencedor", "morte-chega", "risada", "morte-vai", "morte"];
