@@ -51,9 +51,12 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
       vec3 c=mix(vec3(.45,.02,.0),vec3(.95,.24,.02),S(0.,.35,x));float ca=min(x,.8)*.45+r*2.3-1.15-.15*y;c=mix(c,vec3(1.,.62,.1),S(.25,.7,ca));c=mix(c,vec3(1.,.93,.6),S(.7,1.05,ca));
       c*=.55+.9*S(.25,.6,r);float a=S(0.,.25,x)*.9;
       for(int k=0;k<2;k++){float s=9.+float(k)*8.;vec2 g=vec2(u.x*s+.5*sin(t*1.5+u.y*5.),u.y*s-t*(3.+2.*float(k)));vec2 i=floor(g),w=fract(g)-.2-.6*h2(i);float b=step(1.-.10*f-.02,h(i+3.))*S(.13,.0,length(w));c=mix(c,vec3(1.,.75,.25),b*(1.-a));a=max(a,b);}
-      float br=.75+.25*n(vec2(t*6.,1.));float halo=S(.75,.0,e)*(.18+.30*f)*br;c=mix(vec3(.90,.22,.02),c,a/max(max(a,halo),.001));return vec4(c,max(a,halo));}`
+      float br=.75+.25*n(vec2(t*6.,1.));float halo=S(.75,.0,e)*(.18+.30*f)*br;c=mix(vec3(.90,.22,.02),c,a/max(max(a,halo),.001));return vec4(c,max(a,halo));}`,
+    // pouca Vida: a vista escurece das bordas para o centro, no ritmo do coração
+    escuro: `vec4 cena(vec2 u,vec2 m,float e){float bate=pow(max(0.,sin(t*3.)),8.)+.6*pow(max(0.,sin(t*3.-.8)),8.);float z=fbm(u*2.2+t*.06);
+      float x=f*1.15+(z-.5)*.35*f+.05*f*bate-e;return vec4(.02,.012,.018,S(-.45,.45,x)*mix(.95,.55,clamp(e,0.,1.)));}`
   };
-  const NOMES = [...Object.keys(CENAS), "impacto"], RITMO = { corte: 24, veneno: 24, gelo: 8, fogo: 30 }; // imagens por segundo
+  const NOMES = [...Object.keys(CENAS), "impacto"], RITMO = { escuro: 15, corte: 24, veneno: 24, gelo: 8, fogo: 30 }; // imagens por segundo
   const alvo = {}, agora = {}, prontos = {}; for (const n of NOMES) alvo[n] = agora[n] = 0;
   const quieto = matchMedia("(prefers-reduced-motion: reduce)");
   let caixa, quadro, gl, aves, rodando = 0, antes = 0;

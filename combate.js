@@ -46,9 +46,11 @@ function iniciarCombate() {
   const juntar = l => l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l.at(-1) : l[0];
   // A tela só muda para o dono do personagem. Corte, veneno e fogo crescem conforme a Vida cai.
   function telaDeSofrimento() {
-    const x = !mestre() && turno && turno.lista.find(y => y.meu && !y.npc), d = x && !x.caido && (ficha(x.personagem) || {}).dados;
-    const cai = d && d.pv_max ? 1 - Math.min(1, d.pv / d.pv_max) : 0;
-    sofrer(d ? Object.fromEntries(x.males.map(m => [m.tipo, m.tipo === "gelo" || m.tipo === "impacto" ? 1 : .3 + .7 * cai])) : {});
+    const p = !mestre() && personagens.lista().find(y => y.jogador_id === eu.id), d = p && p.dados, x = p && combatente(p.id), males = x && !x.caido ? x.males : [];
+    const cai = d && d.pv != null && d.pv_max ? 1 - Math.min(1, d.pv / d.pv_max) : 0;
+    // Sem nenhum efeito, a tela escurece da metade da Vida até o zero.
+    if (!males.length) return sofrer({ escuro: mortos.has(p && p.id) ? 0 : Math.max(0, cai * 2 - 1) });
+    sofrer(Object.fromEntries(males.map(m => [m.tipo, m.tipo === "gelo" || m.tipo === "impacto" ? 1 : .3 + .7 * cai])));
   }
 
   // ---------- Buscar ----------
@@ -376,7 +378,7 @@ function iniciarCombate() {
       else if (u && u.aliviou) textos.push(`${u.quem} ${MAL[u.aliviou][4]}.`);
       else if (u && u.pegou) textos.push(`${u.quem} pegou a arma do chão.`);
       else if (u) textos.push(`${u.quem} usou ${u.nome}${u.quem === u.alvo ? "" : ` em ${u.alvo}`}${u.campo && u.valor != null ? `: +${u.valor} de ${u.campo === "pv" ? "Vida" : "Mana"}` : ""}.`);
-      for (const x of turno.sofreu) textos.push(x.congelado ? `${x.quem} está congelado e perdeu a vez.` : `${x.quem} perdeu ${x.perde} de Vida: ${juntar(x.males.map(m => MAL[m][1]))}.`);
+      for (const x of turno.sofreu) textos.push(x.congelado ? `${x.quem} está congelado e perdeu a vez${x.faltam ? `. ${x.faltam > 1 ? `Faltam ${x.faltam} turnos` : "Falta 1 turno"}` : ""}.` : `${x.quem} perdeu ${x.perde} de Vida: ${juntar(x.males.map(m => MAL[m][1]))}.`);
       for (const x of turno.acabaram) textos.push(`${x.nome} de ${x.quem} acabou${x.mana ? ": a Mana não dava para mais um turno" : ""}.`);
       for (const x of turno.lista) {
         if (x.caido && (x.morte || x.morto)) textos.push(`${x.nome}: ${situacao(x).join(". ")}`);
@@ -499,12 +501,12 @@ function iniciarCombate() {
     const perde = `${a.alvo} perde ${a.dano} de Vida`;
     dano.className = "dano" + (a.estado === "resolvido" && a.dano ? " perdeu" : "");
     dano.textContent = a.estado === "desfeito" ? "O mestre desfez este ataque." : esperando ? `Esperando ${a.alvo} se defender.`
-      : a.imune ? `O ataque não funcionou: ${a.alvo} está invulnerável (${a.imune})` : esquiva ? a.dano ? `Não esquivou: ${perde}` : `${a.alvo} esquivou` : a.dano ? `${a.fa} − ${a.fd} = ${perde}` : `${a.alvo} não perde Vida`;
+      : a.imune ? `O ataque não funcionou: ${a.alvo} está invulnerável (${a.imune})` : a.forma === "congelado" ? `O gelo quebrou, sem defesa: ${perde}` : esquiva ? a.dano ? `Não esquivou: ${perde}` : `${a.alvo} esquivou` : a.dano ? `${a.fa} − ${a.fd} = ${perde}` : `${a.alvo} não perde Vida`;
     const semVida = p && p.dados.pv == null;
     nota.textContent = a.estado !== "resolvido" || a.pv_tirado == null || a.pv_tirado === a.dano ? ""
       : semVida ? "A Vida não está preenchida na ficha, então nada foi descontado." : `Só tinha ${a.pv_tirado} de Vida. Parou em 0.`;
     if (a.derrubou && a.estado === "resolvido") nota.textContent = [nota.textContent, `${a.alvo} caiu no chão.`].filter(Boolean).join(" ");
-    if (a.mal && a.estado === "resolvido") nota.textContent = [nota.textContent, `${a.mal.saiu ? `Teste de Resistência: tirou ${a.mal.saiu}, precisava de ${a.mal.precisa ? `1${a.mal.precisa > 1 ? ` a ${a.mal.precisa}` : ""}` : "Resistência 1 ou mais"}. ` : ""}${a.alvo} ${a.mal.pegou ? `está ${MAL[a.mal.tipo][0]}` : `resistiu a ${MAL[a.mal.tipo][2]}`}.`].filter(Boolean).join(" ");
+    if (a.mal && a.estado === "resolvido") nota.textContent = [nota.textContent, `${a.mal.saiu ? `Teste de Resistência: tirou ${a.mal.saiu}, precisava de ${a.mal.precisa ? `1${a.mal.precisa > 1 ? ` a ${a.mal.precisa}` : ""}` : "Resistência 1 ou mais"}. ` : ""}${a.alvo} ${a.mal.pegou ? `está ${MAL[a.mal.tipo][0]}${a.mal.tipo === "gelo" ? ` por ${a.mal.turnos} ${a.mal.turnos > 1 ? "turnos" : "turno"} (1d6)` : ""}` : `resistiu a ${MAL[a.mal.tipo][2]}`}.`].filter(Boolean).join(" ");
     vida.hidden = !p || semVida || esperando;
     if (p) personagens.porBarra(vida, p.dados, "pv", "Vida");
     desfazer.hidden = !manda() || a.estado === "desfeito" || (!esperando && !a.pv_tirado && !a.pm);
