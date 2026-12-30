@@ -1168,7 +1168,7 @@ const FORMAS = {
 };
 FORMAS[100] = FORMAS[10];
 function comForma(botao, lados) {
-  botao.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 64 64" aria-hidden="true">${FORMAS[lados].map(([d, tom]) => `<path d="${d}" fill="${OUROS[tom]}"/>`).join("")}</svg>`);
+  botao.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="luz-d${lados}" x2="1" y2=".9"><stop offset=".12" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fffbe6" stop-opacity=".85"/><stop offset=".42" stop-color="#fff" stop-opacity=".12"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>${FORMAS[lados].map(([d, tom]) => `<path d="${d}" fill="${OUROS[tom]}"/><path class="luz" d="${d}" fill="url(#luz-d${lados})" opacity="${[.9, .65, .4, .25, .15][tom]}"/>`).join("")}</svg>`);
   return botao;
 }
 $("botoes-dados").append(...[4, 6, 8, 10, 12, 20, 100].map(lados => comForma(criarBotao("d" + lados, "leve", "Rolar d" + lados, async () => {
