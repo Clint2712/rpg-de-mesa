@@ -39,6 +39,18 @@ function iniciarCombate() {
   // Muda a cada vez que chega um turno meu ou uma iniciativa para rolar: abre a janela uma vez só.
   const chaveTurno = () => faltaRolar().length ? `i ${turno.id} ${faltaRolar()[0].iniciativa.length}` : faltaMorte().length ? `m ${turno.id} ${turno.rodada} ${turno.vez}` : minhaVez() ? `v ${turno.id} ${turno.rodada} ${turno.vez}` : null;
 
+  // ---------- Quem está sofrendo ----------
+  // tipo: como a pessoa está, por que perdeu Vida, o que diz quando resiste e o botão que tira
+  const MAL = { corte: ["sangrando", "sangramento", "sangrar", "Estancar o sangue", "estancou o sangue"], veneno: ["envenenado", "veneno", "envenenar"],
+    fogo: ["em chamas", "chamas", "pegar fogo", "Apagar as chamas", "apagou as chamas"], gelo: ["congelado", "gelo", "congelar"], impacto: ["com contusão", "contusão", "sofrer contusão"] };
+  const juntar = l => l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l.at(-1) : l[0];
+  // A tela só muda para o dono do personagem. Corte, veneno e fogo crescem conforme a Vida cai.
+  function telaDeSofrimento() {
+    const x = !mestre() && turno && turno.lista.find(y => y.meu && !y.npc), d = x && !x.caido && (ficha(x.personagem) || {}).dados;
+    const cai = d && d.pv_max ? 1 - Math.min(1, d.pv / d.pv_max) : 0;
+    sofrer(d ? Object.fromEntries(x.males.map(m => [m.tipo, m.tipo === "gelo" || m.tipo === "impacto" ? 1 : .3 + .7 * cai])) : {});
+  }
+
   // ---------- Buscar ----------
   async function buscar(id) {
     if (idSala !== id) return;
@@ -55,6 +67,7 @@ function iniciarCombate() {
     }
     ({ ataques, fichas } = novo); turno = novoTurno;
     if (supervisando) { for (const a of ataques) a.defendo = false; for (const x of turno ? turno.lista : []) x.meu = false; }
+    telaDeSofrimento();
     if (primeira) for (const a of ataques) if (a.estado !== "esperando") vistos.add(chave(a));
     primeira = false;
     const n = ataques.filter(esperaDefesa).length + (chaveTurno() ? 1 : 0), aviso = $("mapa-abrir-combate").querySelector(".novas");
@@ -343,7 +356,7 @@ function iniciarCombate() {
     $("turnos-ordem").replaceChildren(...turno.lista.map(x => {
       const s = document.createElement("span");
       s.className = [x.npc && "inimigo", x.caido && "caido", x.vez && "vez"].filter(Boolean).join(" ");
-      s.append(foto(x), x.nome + (x.caido ? `, ${situacao(x)[0]}` : x.no_chao ? ", no chão" : x.sem_arma ? ", sem arma" : ""));
+      s.append(foto(x), x.nome + (x.caido ? `, ${situacao(x)[0]}` : x.no_chao ? ", no chão" : x.sem_arma ? ", sem arma" : "") + x.males.map(m => `, ${MAL[m.tipo][0]}`).join(""));
       return s;
     }));
     if (rolando) {
@@ -360,8 +373,10 @@ function iniciarCombate() {
     } else {
       const u = turno.ultimo;
       if (u && u.levantou != null) textos.push(u.levantou ? `${u.quem} levantou.` : `${u.quem} não conseguiu levantar e perdeu a vez.`);
+      else if (u && u.aliviou) textos.push(`${u.quem} ${MAL[u.aliviou][4]}.`);
       else if (u && u.pegou) textos.push(`${u.quem} pegou a arma do chão.`);
       else if (u) textos.push(`${u.quem} usou ${u.nome}${u.quem === u.alvo ? "" : ` em ${u.alvo}`}${u.campo && u.valor != null ? `: +${u.valor} de ${u.campo === "pv" ? "Vida" : "Mana"}` : ""}.`);
+      for (const x of turno.sofreu) textos.push(x.congelado ? `${x.quem} está congelado e perdeu a vez.` : `${x.quem} perdeu ${x.perde} de Vida: ${juntar(x.males.map(m => MAL[m][1]))}.`);
       for (const x of turno.acabaram) textos.push(`${x.nome} de ${x.quem} acabou${x.mana ? ": a Mana não dava para mais um turno" : ""}.`);
       for (const x of turno.lista) {
         if (x.caido && (x.morte || x.morto)) textos.push(`${x.nome}: ${situacao(x).join(". ")}`);
@@ -387,6 +402,7 @@ function iniciarCombate() {
         textos.push(`${mestre() ? eu.nome + " está" : "Você está"} no chão. Com 1, 2 ou 3 no dado, levanta e ainda age. Com 4, 5 ou 6, perde a vez.`);
         acoes.push(larga("Tentar levantar", "", () => agir("levantar", { p_personagem: eu.personagem })), larga("Passar a vez", "leve", () => agir("passar_vez", { p_sala: sala.id })));
       } else if (eu) {
+        for (const m of eu.males) if (MAL[m.tipo][3]) acoes.push(larga(MAL[m.tipo][3], "leve", () => agir("aliviar", { p_personagem: eu.personagem, p_mal: m.tipo })));
         if (eu.sem_arma) acoes.push(larga("Pegar a arma do chão", "leve", () => agir("pegar_arma", { p_personagem: eu.personagem })));
         acoes.push(larga("Atacar", "", async () => abrir("atacar")), larga("Magia de suporte", "leve", async () => abrir("magia")), larga("Usar item da mochila", "leve", async () => abrir("item")),
           larga("Transferir item", "leve", async () => abrir("transferir")),
@@ -488,6 +504,7 @@ function iniciarCombate() {
     nota.textContent = a.estado !== "resolvido" || a.pv_tirado == null || a.pv_tirado === a.dano ? ""
       : semVida ? "A Vida não está preenchida na ficha, então nada foi descontado." : `Só tinha ${a.pv_tirado} de Vida. Parou em 0.`;
     if (a.derrubou && a.estado === "resolvido") nota.textContent = [nota.textContent, `${a.alvo} caiu no chão.`].filter(Boolean).join(" ");
+    if (a.mal && a.estado === "resolvido") nota.textContent = [nota.textContent, `${a.mal.saiu ? `Teste de Resistência: tirou ${a.mal.saiu}, precisava de ${a.mal.precisa ? `1${a.mal.precisa > 1 ? ` a ${a.mal.precisa}` : ""}` : "Resistência 1 ou mais"}. ` : ""}${a.alvo} ${a.mal.pegou ? `está ${MAL[a.mal.tipo][0]}` : `resistiu a ${MAL[a.mal.tipo][2]}`}.`].filter(Boolean).join(" ");
     vida.hidden = !p || semVida || esperando;
     if (p) personagens.porBarra(vida, p.dados, "pv", "Vida");
     desfazer.hidden = !manda() || a.estado === "desfeito" || (!esperando && !a.pv_tirado && !a.pm);
@@ -574,7 +591,7 @@ function iniciarCombate() {
     comecar(qual, personagem, peca) { agente = personagem; alvo = ajudado = peca; abrir(qual); },
     entrar(id) { idSala = id; primeira = true; },
     sair() {
-      idSala = null;
+      idSala = null; sofrer({});
       if (janela.open) janela.close();
       ataques = []; fichas = {}; vistos.clear(); vista = turno = agente = atacante = alvo = mostrarDepois = participantes = null;
     }

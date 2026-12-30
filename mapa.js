@@ -204,7 +204,12 @@ function iniciarMapa() {
   }
 
   // ---------- Dedos e mouse ----------
-  const ponto = ev => { const r = naTela(area); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+  // Com contusão o mapa balança: o toque volta para o lugar que a pessoa está vendo.
+  const ponto = ev => {
+    const r = naTela(area), giro = getComputedStyle($("mapa-gira")).transform, meio = { x: r.width / 2, y: r.height / 2 };
+    const p = new DOMPoint(ev.clientX - r.left - meio.x, ev.clientY - r.top - meio.y).matrixTransform(new DOMMatrix(giro === "none" ? "" : giro).inverse());
+    return { x: p.x + meio.x, y: p.y + meio.y };
+  };
   function largar() { traco = casas = gesto = null; }
   area.addEventListener("pointerdown", ev => {
     if (!m || ev.button > 0 || ev.target.closest("button, #mapa-tira, #mapa-barra")) return;

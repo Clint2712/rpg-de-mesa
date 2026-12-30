@@ -111,6 +111,10 @@ details .bloco { padding-bottom: 1rem; }
 #mapa { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--mesa); overflow: hidden; }
 #mapa[open] { display: flex; flex-direction: column; }
 #mapa-area { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#mapa-gira { position: absolute; inset: 0; } main.tonto { transform-origin: 50% 40vh; }
+:is(#mapa-barra, #mapa-tira, #mapa-falas, #mapa-aviso) { z-index: 4; }
+/* sofrendo: a janela do combate deixa ver o efeito por trás */
+.sofrendo #combate { background: color-mix(in srgb, var(--painel) 82%, transparent); } .sofrendo #combate::backdrop { background: none; }
 #mapa-cena { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 #mapa-imagem, #mapa-desenho, #mapa-regua-caixa { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 #mapa-desenho { overflow: hidden; }
@@ -225,7 +229,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
   <strong><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#efb84d" d="M32 2 58 17v30L32 62 6 47V17z"/><path fill="none" stroke="#5d3a10" stroke-width="2.4" stroke-linejoin="round" d="M32 2 58 17v30L32 62 6 47V17zM32 14 48 42H16zM32 2v12M48 42l10 5M16 42 6 47M32 14 6 17M32 14l26 3M16 42l16 20 16-20M16 42 6 17M48 42l10-25"/></svg>Mesa de RPG</strong>
   <div id="conta" hidden><span id="quem"></span><button class="leve" id="sair-conta">Sair da conta</button></div>
 </header>
-<main>
+<main data-gira>
   <p id="aviso" class="erro" role="alert" hidden></p>
 
   <section id="tela-config" class="estreita" hidden>
@@ -365,12 +369,14 @@ body:not(.supervisao) .com-supervisao { display: none; }
 
 <dialog id="mapa" aria-label="Mapa">
   <div id="mapa-area">
+    <div id="mapa-gira" data-gira>
     <div id="mapa-cena" hidden>
       <img id="mapa-imagem" alt="" referrerpolicy="no-referrer" draggable="false">
       <svg id="mapa-desenho" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div id="mapa-pecas"></div>
       <svg id="mapa-regua-caixa" aria-hidden="true"><path id="mapa-regua"/></svg>
       <p id="mapa-medida" role="status"></p>
+    </div>
     </div>
     <div id="mapa-vazio" hidden><p id="mapa-vazio-texto"></p><button id="mapa-escolher">Escolher mapa</button></div>
     <div id="mapa-barra" role="toolbar" aria-label="Ferramentas do mapa" aria-orientation="vertical">
@@ -752,6 +758,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 <script src="elementos.js?v=23"></script>
 <script src="sons.js?v=23"></script>
 <script src="efeitos.js?v=23"></script>
+<script src="sofrer.js?v=23"></script>
 <script src="magias.js?v=23"></script>
 <script src="personagens.js?v=23"></script>
 <script src="mapa.js?v=23"></script>
