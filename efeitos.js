@@ -102,15 +102,22 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
       c+=vec3(1.,.28,.08)*ci*.8;return vec4(c,max(a*.97,ci*f));}`
   };
   const CORES = { fogo: [1, .36, .08], agua: [.12, .55, .95], ar: [.62, .92, .95], terra: [.62, .44, .2], luz: [1, .82, .3], trevas: [.55, .16, .85], arcano: [.45, .4, 1] };
-  const CAVEIRA = '<path fill="F" stroke="B" stroke-width="2.5" stroke-linejoin="round" d="M50 6C25 6 10 23 10 45c0 12 4 19 11 25 3 3 3 6 3 10 0 5 4 7 9 7v7h34v-7c5 0 9-2 9-7 0-4 0-7 3-10 7-6 11-13 11-25C90 23 75 6 50 6z"/><path fill="B" d="M20 49c0-8 6-12 13-11 8 1 12 6 11 13-1 8-7 12-14 11-6-1-10-6-10-13zM80 49c0-8-6-12-13-11-8 1-12 6-11 13 1 8 7 12 14 11 6-1 10-6 10-13zM50 57l-7 14c0 3 4 3 7 0 3 3 7 3 7 0z"/><path stroke="B" stroke-width="3" d="M42 80v14M50 80v14M58 80v14M27 87h46"/>';
-  const caveira = (frente, fundo) => `<svg viewBox="0 0 100 100" aria-hidden="true">${CAVEIRA.replaceAll("F", frente).replaceAll("B", fundo)}</svg>`;
+  // O golpe da foice na tela, e a tela trincada no ponto em que ela bateu.
+  const risco = () => `<svg class="risco" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#ff2a6a" opacity=".3" d="M106 2Q68 57-8 86Q60 78 106 2z"/><path fill="#ff4a86" opacity=".75" d="M104 6Q66 58-6 84Q62 74 104 6z"/><path fill="#fff" d="M103 9Q66 60-4 83Q63 70 103 9z"/></svg>`;
+  function vidro() {
+    const w = innerWidth, a = innerHeight, x = w * .5, y = a * .5, n = 13, linhas = [];
+    const raios = Array.from({ length: n }, (_, i) => { let g = (i + Math.random() * .7) / n * 2 * Math.PI, q = 0; const l = [[x, y]]; while (q < Math.max(w, a) * .75) { q += 30 + Math.random() * 70; g += Math.random() * .16 - .08; l.push([x + Math.cos(g) * q, y + Math.sin(g) * q]); } return l; });
+    raios.forEach((l, i) => { linhas.push(l); for (const k of [1, 2]) if (Math.random() < .4 && raios[(i + 1) % n][k]) linhas.push([l[k], raios[(i + 1) % n][k]]); });
+    const d = linhas.map(l => "M" + l.map(p => p.map(v => v.toFixed(0)).join(" ")).join("L")).join("");
+    return `<svg class="vidro" viewBox="0 0 ${w} ${a}" aria-hidden="true"><path d="${d}" fill="none" stroke="#ff2a3a" stroke-width="5" opacity=".28"/><path d="${d}" fill="none" stroke="#ffe3e6" stroke-width="1.3"/></svg>`;
+  }
   const ESCUDO = `<svg viewBox="0 0 200 240" aria-hidden="true"><defs><linearGradient id="ef-aco" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e9eef4"/><stop offset=".45" stop-color="#8795a6"/><stop offset=".55" stop-color="#56657a"/><stop offset="1" stop-color="#2a3546"/></linearGradient><linearGradient id="ef-ouro" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffeeb0"/><stop offset=".5" stop-color="#d69a35"/><stop offset="1" stop-color="#6d430f"/></linearGradient></defs>
     <path fill="url(#ef-ouro)" stroke="#2b1a06" stroke-width="3" d="M100 4c26 18 56 24 90 24 2 92-18 158-90 206C28 186 8 120 10 28c34 0 64-6 90-24z"/><path fill="url(#ef-aco)" stroke="#2b1a06" stroke-width="2" d="M100 24c22 13 46 19 73 20-1 74-19 126-73 166C46 170 28 118 27 44c27-1 51-7 73-20z"/><path fill="#fff" opacity=".22" d="M100 24c-22 13-46 19-73 20 1 74 19 126 73 166z"/>
     <path fill="url(#ef-ouro)" stroke="#2b1a06" stroke-width="2" d="m100 62 11 33 33 11-33 11-11 45-11-45-33-11 33-11z"/>${[[24, 38], [176, 38], [36, 118], [164, 118], [100, 218], [100, 14]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#ffe7a3" stroke="#5a370d"/>`).join("")}</svg>`;
   const folhas = Array.from({ length: 9 }, (_, i) => { const g = (172 - i * 17) * Math.PI / 180, x = 100 + 84 * Math.sin(g), y = 104 - 84 * Math.cos(g), giro = 172 - i * 17 - 90;
     return [-34, 34].map(a => `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(giro + 180 + a).toFixed(1)})" d="M0 0C9-10 22-9 31 0 22 9 9 10 0 0z" fill="url(#ef-louro)" stroke="#5a370d" stroke-width="1.2"/>`).join(""); }).join("");
   const LOURO = `<svg viewBox="-20 -5 240 220" aria-hidden="true"><defs><linearGradient id="ef-louro" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b5"/><stop offset=".6" stop-color="#e0a53b"/><stop offset="1" stop-color="#8a5a17"/></linearGradient></defs><g id="ef-ramo"><path d="M112 187A84 84 0 0 0 158 43" fill="none" stroke="#8a5a17" stroke-width="4"/>${folhas}</g><use href="#ef-ramo" transform="matrix(-1 0 0 1 200 0)"/></svg>`;
-  const DURA = { vencedor: 4200, morte: 4200, bola: 1900, raio: 1700, escudo: 1700, barreira: 1800, esquiva: 1500, arcano: 1900 };
+  const DURA = { vencedor: 4200, morte: 4800, bola: 1900, raio: 1700, escudo: 1700, barreira: 1800, esquiva: 1500, arcano: 1900 };
 
   let caixa, quadro, gl, figura, vez = 0;
   const prontos = {};
@@ -132,9 +139,16 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
 #efeito .varios{display:flex;flex-wrap:wrap;justify-content:center;gap:.8rem;max-width:88vw;margin-bottom:1rem;animation:ef-cresce .7s .25s both}#efeito .varios img{width:88px;height:88px}
 #efeito .texto{max-width:92vw;overflow-wrap:anywhere;animation:ef-sobe .6s .7s both}
 @keyframes ef-cresce{from{transform:scale(0);opacity:0}}@keyframes ef-sobe{from{transform:translateY(24px);opacity:0}}
-#efeito .morre{position:relative;width:min(52vw,230px);aspect-ratio:1}#efeito .morre>*{position:absolute;inset:0;width:100%;height:100%}#efeito .morre img{animation:ef-apaga 4.2s both}#efeito .morre svg{animation:ef-caveira 4.2s both;filter:drop-shadow(0 0 22px #c3160d)}
-@keyframes ef-apaga{0%,12%{opacity:1;filter:none}40%{opacity:1;filter:grayscale(1) brightness(.6)}58%,100%{opacity:0;filter:grayscale(1) brightness(.1)}}@keyframes ef-caveira{0%,36%{opacity:0;transform:scale(1.5)}60%{opacity:1;transform:none}100%{opacity:1;transform:scale(1.05)}}
-#efeito .morte .texto{animation-delay:2.2s;color:#ff8b7c}
+#efeito .morre{position:relative;width:min(40vw,190px);aspect-ratio:1;margin-top:40vh}#efeito .morre img{position:absolute;inset:0;width:100%;height:100%;animation:ef-parte 4.8s both}#efeito .morre img:nth-child(1){clip-path:polygon(0 0,100% 0,100% 30%,0 74%);--x:-16%;--y:-24%;--g:-13deg}#efeito .morre img:nth-child(2){clip-path:polygon(0 74%,100% 30%,100% 100%,0 100%);--x:16%;--y:38%;--g:12deg}
+#efeito .ruinas{animation:ef-ruinas 4.8s both}#efeito .vulto{animation:ef-ataca 4.8s both}
+#efeito .corte{position:absolute;inset:0}#efeito .corte svg{position:absolute;inset:0;width:100%;height:100%}#efeito .corte .risco{animation:ef-risco 4.8s both}#efeito .corte .vidro{animation:ef-vidro 4.8s both}#efeito .corte i{position:absolute;inset:0;background:radial-gradient(#fff,#ff3a5a 45%,#5a0010);animation:ef-clarao 4.8s both}
+@keyframes ef-parte{0%,33%{transform:none;filter:none;opacity:1}38%{filter:grayscale(1) brightness(1.6)}55%{transform:translate(var(--x),var(--y)) rotate(var(--g));filter:grayscale(1) brightness(.6);opacity:1}68%,100%{transform:translate(calc(var(--x)*1.8),calc(var(--y)*3)) rotate(calc(var(--g)*2.5));filter:grayscale(1) brightness(.2);opacity:0}}
+@keyframes ef-ruinas{0%{opacity:.6}4%,32%{opacity:1;transform:none}34%{transform:translate(-14px,9px)}36%{transform:translate(12px,-10px)}38%{transform:translate(-8px,-6px)}40%{transform:translate(6px,5px)}43%{transform:none}100%{opacity:.75}}
+@keyframes ef-ataca{0%{opacity:.7;transform:scale(1.12)}4%{opacity:1;transform:scale(1.12)}22%{opacity:1;transform:translate(5%,-3%) scale(.92) rotate(16deg);animation-timing-function:cubic-bezier(.7,0,1,.6)}35%{opacity:1;transform:translate(-4%,16%) scale(2.3) rotate(-20deg)}44%,100%{opacity:0;transform:translate(-9%,34%) scale(3.6) rotate(-30deg)}}
+@keyframes ef-risco{0%,31%{clip-path:inset(0 0 0 100%);opacity:1}38%{clip-path:inset(0);opacity:1}56%,100%{clip-path:inset(0);opacity:0}}
+@keyframes ef-vidro{0%,35%{opacity:0;transform:scale(.7)}38%,50%{opacity:1;transform:none}62%,90%{opacity:.4;transform:none}100%{opacity:0}}
+@keyframes ef-clarao{0%,33%{opacity:0}36%{opacity:.65}46%,100%{opacity:0}}
+#efeito .morte .texto{position:relative;z-index:1;animation-delay:2.7s;color:#ff8b7c;font-size:2.8rem}
 #efeito .figura{animation:ef-fim var(--dura) both}@keyframes ef-fim{0%,90%{opacity:1}100%{opacity:0}}`;
     document.head.append(estilo);
     caixa = document.createElement("div"); caixa.id = "efeito"; caixa.popover = "manual"; caixa.setAttribute("role", "status");
@@ -168,7 +182,7 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
     if (nome === "escudo") figura.append(svg(ESCUDO));
     if (nome === "esquiva") figura.append(bloco("corpo", foto(o.foto, "redonda"), foto(o.foto, "redonda"), foto(o.foto, "redonda")), bloco("golpe"));
     if (nome === "vencedor") figura.append(o.fotos.length === 1 ? bloco("vence", svg(LOURO), foto(o.fotos[0], "redonda")) : bloco("varios", ...o.fotos.map(f => foto(f, "redonda"))), dizer(o.nome, o.fotos.length === 1 ? "Vencedor" : "Vencedores"));
-    if (nome === "morte") figura.append(bloco("morre", foto(o.foto, "redonda"), svg(caveira("#efe6d2", "#150505"))), dizer(`${o.nome || "O personagem"} morreu`));
+    if (nome === "morte") figura.append(bloco("ceifador", bloco("ruinas")), bloco("morre", foto(o.foto, "redonda"), foto(o.foto, "redonda")), dizer(`${o.nome || "O personagem"} morreu`), bloco("ceifador", bloco("vulto", document.createElement("i"))), bloco("corte", svg(risco()), svg(vidro()), document.createElement("i")));
   }
   // parado: de 0 a 1, desenha só aquele momento (para os testes).
   window.efeito = (nome, o = {}, parado) => new Promise(pronto => {
