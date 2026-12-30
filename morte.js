@@ -15,7 +15,7 @@ const morte = (() => {
   async function tocar(morre, quem) {
     const nome = NOMES[morre ? 0 : 1], v = document.createElement("video"), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
     limpar();
-    v.muted = v.playsInline = true; v.preload = "auto"; v.setAttribute("aria-hidden", "true");
+    v.playsInline = true; v.preload = "auto"; v.setAttribute("aria-hidden", "true");
     v.src = prontos[nome] || `videos/${nome}.mp4`;
     caixa().prepend(v);
     let acabou = false, relogio;
@@ -29,8 +29,8 @@ const morte = (() => {
     if (quieto) { v.currentTime = morre ? 9 : 4; await esperar(5000); } // com "reduzir movimento", só um quadro parado
     else {
       const fim = new Promise(ok => { v.onended = v.onerror = ok; setTimeout(ok, 17000); }); // se a aba for escondida, o navegador pausa
-      v.onplaying = () => { v.onplaying = null; somDe(nome); };
-      v.play().catch(() => {});
+      // O som vai junto com o vídeo, para a voz bater com a boca. Se o aparelho não deixar, o vídeo toca mudo e o som vem à parte.
+      v.play().catch(() => { v.muted = true; v.onplaying = () => { v.onplaying = null; somDe(nome); }; return v.play(); }).catch(() => {});
       await fim; await esperar(400);
     }
     acabou = true; clearInterval(relogio);
