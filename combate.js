@@ -30,7 +30,7 @@ function iniciarCombate() {
     if (turno.estado === "fim") return "O combate acabou.";
     if (turno.pendente) return `Esperando ${turno.esperando} se defender.`;
     const vez = naVez();
-    if (vez && vez.personagem === personagem) return vez.no_chao ? "Está no chão. Abra a espada para tentar levantar." : "";
+    if (vez && vez.personagem === personagem) return vez.sustentar && vez.sustentar.length ? "Abra a espada e responda se a magia continua." : vez.no_chao ? "Está no chão. Abra a espada para tentar levantar." : "";
     return `Agora é a vez de ${vez ? vez.nome : "outro"}.`;
   }
   const combatente = personagem => turno && turno.estado === "andamento" && turno.lista.find(x => x.personagem === personagem) || null;
@@ -362,6 +362,7 @@ function iniciarCombate() {
       if (u && u.levantou != null) textos.push(u.levantou ? `${u.quem} levantou.` : `${u.quem} não conseguiu levantar e perdeu a vez.`);
       else if (u && u.pegou) textos.push(`${u.quem} pegou a arma do chão.`);
       else if (u) textos.push(`${u.quem} usou ${u.nome}${u.quem === u.alvo ? "" : ` em ${u.alvo}`}${u.campo && u.valor != null ? `: +${u.valor} de ${u.campo === "pv" ? "Vida" : "Mana"}` : ""}.`);
+      for (const x of turno.acabaram) textos.push(`${x.nome} de ${x.quem} acabou${x.mana ? ": a Mana não dava para mais um turno" : ""}.`);
       for (const x of turno.lista) {
         if (x.caido && (x.morte || x.morto)) textos.push(`${x.nome}: ${situacao(x).join(". ")}`);
         if (x.rolar_morte) {
@@ -370,8 +371,19 @@ function iniciarCombate() {
         }
       }
       if (turno.pendente) textos.push(`Esperando ${turno.esperando} se defender.`);
-      for (const x of turno.lista) if ((x.meu || supervisando) && x.efeitos) for (const e of x.efeitos) textos.push(`${mestre() ? x.nome + ": " : ""}${e.nome}, ${[personagens.efeito({ ...e, rodadas: 0 }), e.protege && "invulnerável"].filter(Boolean).join(", ")}, ${e.restam > 1000 ? "até o fim do combate" : e.restam > 1 ? `mais ${e.restam} turnos` : "último turno"}.`);
-      if (eu && eu.no_chao) {
+      for (const x of turno.lista) if ((x.meu || supervisando) && x.efeitos) for (const e of x.efeitos) textos.push(`${mestre() ? x.nome + ": " : ""}${e.nome}, ${[personagens.efeito({ ...e, rodadas: 0 }), e.protege && "invulnerável"].filter(Boolean).map(t => t + ", ").join("")}${e.custo ? `gasta ${e.custo} de Mana por turno` : e.restam > 1000 ? "até o fim do combate" : e.restam > 1 ? `mais ${e.restam} turnos` : "último turno"}.`);
+      const manter = eu && eu.sustentar[0], tem = manter && ((ficha(eu.personagem) || { dados: {} }).dados.pm ?? 0);
+      if (manter) { // uma pergunta de cada vez, antes de agir
+        const responder = p_continua => async () => { // sem fechar a janela: a pessoa responde e já escolhe a ação
+          const id = idSala;
+          await pedir(sb.rpc("sustentar", { p_personagem: eu.personagem, p_efeito: manter.id, p_continua }));
+          avisarSala();
+          await personagens.buscar(id); await buscar(id);
+        };
+        textos.push(`Continuar com ${manter.nome}${manter.em ? ` em ${manter.em}` : ""}? Gasta ${manter.custo} de Mana neste turno e ${mestre() ? eu.nome + " tem" : "você tem"} ${tem}. Responder não gasta o turno.`);
+        if (tem >= manter.custo) acoes.push(larga(`Continuar com ${manter.nome}`, "", responder(true)));
+        acoes.push(larga(`Encerrar ${manter.nome}`, "leve", responder(false)));
+      } else if (eu && eu.no_chao) {
         textos.push(`${mestre() ? eu.nome + " está" : "Você está"} no chão. Com 1, 2 ou 3 no dado, levanta e ainda age. Com 4, 5 ou 6, perde a vez.`);
         acoes.push(larga("Tentar levantar", "", () => agir("levantar", { p_personagem: eu.personagem })), larga("Passar a vez", "leve", () => agir("passar_vez", { p_sala: sala.id })));
       } else if (eu) {

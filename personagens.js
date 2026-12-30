@@ -44,7 +44,7 @@ function iniciarPersonagens() {
       for (const [p, c] of Object.entries(envio)) {
         try { await pedir(sb.rpc("salvar_personagem", { p_personagem: p, p_campos: c })); }
         catch (e) {
-          if (/_SALVA/.test(e.message)) { avisar(e); if (idSala === id) setTimeout(() => buscar(id), 0); continue; } // o servidor recusou de vez: volta ao que está salvo
+          if (/_SALVA|SO_MESTRE_ENCHE/.test(e.message)) { avisar(e); if (idSala === id) setTimeout(() => buscar(id), 0); continue; } // o servidor recusou de vez: volta ao que está salvo
           falhou = e;
           if (idSala === id && lista.some(x => x.id === p)) pendentes[p] = { ...c, ...pendentes[p] };
         }
@@ -116,7 +116,7 @@ function iniciarPersonagens() {
     desenharMorte(p);
     porFoto($("ficha-foto"), p.foto); porFoto($("foto-atual"), p.foto);
     porBarra($("ficha-pv"), d, "pv", "Vida"); porBarra($("ficha-pm"), d, "pm", "Mana");
-    for (const b of document.querySelectorAll("[data-barra]")) b.disabled = d[b.dataset.barra + "_max"] == null;
+    for (const b of document.querySelectorAll("[data-barra]")) { b.disabled = d[b.dataset.barra + "_max"] == null; b.hidden = !souMestre && b.dataset.passo > 0; }
     for (const c of campos) { c.readOnly = !posso(p) || travada(p, "ficha"); const v = String(d[c.name] ?? ""); if (c.value !== v) c.value = v; }
     trocarLista($("lista-equipamentos"), [p.id, d.equipamentos], () => (d.equipamentos || []).map((e, i) =>
       linha(e.nome, "", criarBotao("Tirar", "leve", `Tirar ${e.nome}`, async () => tirar(p, "equipamentos", i)))));
@@ -242,7 +242,7 @@ function iniciarPersonagens() {
     for (const e of editor.querySelectorAll("[data-para]")) e.hidden = !e.dataset.para.split(" ").includes(tipo);
     if (livre && !a) c.nd.closest("[data-para]").hidden = true;
     const protege = tipo === "suporte" && c.protege.value && c.protege.value !== "nada";
-    editor.querySelector("[data-dura]").hidden = !livre || !(a || protege) || a === "vida" || a === "mana";
+    editor.querySelector("[data-dura]").hidden = !livre || !(a || protege) || tipo === "suporte" && /sustent[áa]ve/i.test(c.descricao.value) || a === "vida" || a === "mana";
     c.rodadas.min = protege && !a ? 0 : 1; // 0: até o fim do combate
     editor.querySelector("[data-dura]").firstChild.textContent = protege && !a ? "Dura quantas rodadas? 0 é até o fim do combate" : "Dura quantas rodadas?";
     $("editor-numeros").textContent = tipo === "arma" || tipo === "ataque" ? "Dano. Deixe 0 no que não tiver." : livre ? "Quanto. Deixe 0 no que não tiver." : "Defesa. Deixe 0 no que não tiver.";
@@ -282,12 +282,13 @@ function iniciarPersonagens() {
     mostrarCampos();
     $("editor").showModal(); $("editor").scrollTop = 0;
   }
-  editor.elements.tipo.onchange = editor.elements.aumenta.onchange = editor.elements.protege.onchange = mostrarCampos;
+  editor.elements.tipo.onchange = editor.elements.aumenta.onchange = editor.elements.protege.onchange = editor.elements.descricao.oninput = mostrarCampos;
   $("mais-habilidade").onclick = () => porHabilidade().querySelector("input").focus();
   $("nova-magia").onclick = () => editar("magias", -1);
 
   // ---------- Magia do manual ----------
   const QUANTO = { focus: "Quanto de Focus vai usar?", mana: "Quanto de Mana vai gastar?", dados: "Quantos dados?" };
+  const SUSTENTAVEL = "Sustentável: no combate, gasta a Mana de novo a cada turno para continuar.";
   let escolhida = null;
   // Abre a mesma janela de "Nova magia", já preenchida, para o mestre conferir antes de salvar. Com pedido, salvar aprova.
   function usarDoManual(m, pedido) {
@@ -303,13 +304,13 @@ function iniciarPersonagens() {
     $("editor-exige").textContent = `Exige ${m.exige}. Mana: ${m.mana}. ${m.fonte}.`;
     $("editor-falta").hidden = !falta.length;
     $("editor-falta").textContent = `Falta na ficha: ${falta.join(", ")}.`;
-    $("campo-quanto").hidden = !m.conta.pede; $("campo-turnos").hidden = !m.conta.aumenta || m.conta.aumenta === "vida";
+    $("campo-quanto").hidden = !m.conta.pede; $("campo-turnos").hidden = m.sustentavel || !m.conta.aumenta || m.conta.aumenta === "vida";
     $("campo-quanto").firstElementChild.textContent = QUANTO[m.conta.pede] || "";
     c.quanto.min = m.conta.min || (m.conta.pede === "dados" ? 1 : minimo); c.quanto.max = m.conta.max || 10;
     // No pedido de um jogador, já vem com o Focus que a ficha tem.
     c.quanto.value = pedido && m.conta.pede === "focus" && m.caminhos.length ? Math.max(c.quanto.min, Math.min(c.quanto.max, ...m.caminhos.map(g => focusDe(d, g)))) : c.quanto.min; c.turnos.value = 1;
     c.nome.value = m.nome; c.tipo.value = m.conta.tipo; c.soma.value = m.conta.soma || "hab"; c.aumenta.value = m.conta.aumenta || "";
-    c.descricao.value = `${m.resumo}\nExige ${m.exige}. Mana: ${m.mana}. ${m.fonte}.`;
+    c.descricao.value = `${m.resumo}\nExige ${m.exige}. Mana: ${m.mana}. ${m.sustentavel ? SUSTENTAVEL + " " : ""}${m.fonte}.`;
     $("editor-manual").hidden = false;
     contarMagia();
   }
@@ -317,7 +318,7 @@ function iniciarPersonagens() {
     const c = editor.elements, k = escolhida.conta, n = c.quanto.valueAsNumber || +c.quanto.min, dura = Math.max(1, c.turnos.valueAsNumber || 1), conta = v => v ? v[0] * n + v[1] : 0;
     c.nd.value = conta(k.nd); c.fixo.value = conta(k.fixo); c.rodadas.value = dura;
     // No manual, magia cobrada por Focus nunca gasta mais de 5 de Mana.
-    c.pm.value = (k.pede === "focus" ? Math.min(5, conta(k.pm)) : conta(k.pm)) * (k.turno && k.aumenta ? dura : 1);
+    c.pm.value = (k.pede === "focus" ? Math.min(5, conta(k.pm)) : conta(k.pm)) * (k.turno && k.aumenta && !escolhida.sustentavel ? dura : 1);
     mostrarCampos();
   }
   editor.elements.quanto.oninput = editor.elements.turnos.oninput = contarMagia;
@@ -385,19 +386,26 @@ function iniciarPersonagens() {
     for (const j of ["foto", "editor", "ficha", "mochila"]) if ($(j).open) $(j).close();
   }
   for (const b of document.querySelectorAll("[data-fechar]")) b.onclick = () => b.closest("dialog").close();
-  for (const j of ["ficha", "mochila"]) $(j).addEventListener("close", () => { gravar(); if (!$("ficha").open && !$("mochila").open) aberto = null; });
+  for (const j of ["ficha", "mochila"]) $(j).addEventListener("close", () => { if (j === "ficha") completar(oAberto()); gravar(); if (!$("ficha").open && !$("mochila").open) aberto = null; });
   $("abrir-ficha").onclick = ev => executar(ev.currentTarget, () => abrirDoJogador("ficha", eu.id));
   $("abrir-mochila").onclick = ev => executar(ev.currentTarget, () => abrirDoJogador("mochila", eu.id));
 
   // ---------- Ficha ----------
+  const maximo = c => { const texto = c.value.replace(/\D/g, "").slice(0, 4); return texto === "" ? null : Number(texto); };
+  // Quando o jogador termina de escrever o máximo: a barra ainda vazia começa cheia, e a que passou do máximo desce até ele.
+  function completar(p) {
+    if (!p || mestre() || !posso(p) || travada(p, "ficha")) return;
+    for (const b of ["pv", "pm"]) { const max = p.dados[b + "_max"], atual = p.dados[b]; if (max != null && (atual == null || atual > max)) mudar(p, { [b]: max }); }
+  }
+  for (const c of campos) if (/^p[vm]_max$/.test(c.name)) c.addEventListener("change", () => completar(oAberto()));
   for (const c of campos) c.addEventListener("input", () => {
     const p = oAberto();
     if (!p) return;
     const base = (c.name.match(/^(p[vm])_max$/) || [])[1];
+    if (base && !mestre()) return mudar(p, { [c.name]: maximo(c) }); // o jogador só enche a barra na primeira vez, em completar
     if (!base) return mudar(p, { [c.name]: c.value });
     // Máximo: a barra começa cheia e nunca passa dele.
-    const texto = c.value.replace(/\D/g, "").slice(0, 4), max = texto === "" ? null : Number(texto);
-    const antes = p.dados[c.name] ?? null, atual = p.dados[base] ?? null;
+    const max = maximo(c), antes = p.dados[c.name] ?? null, atual = p.dados[base] ?? null;
     mudar(p, { [c.name]: max, [base]: max === null ? null : atual === null || atual === antes ? max : Math.min(atual, max) });
   });
   for (const b of document.querySelectorAll("[data-barra]")) b.onclick = () => {

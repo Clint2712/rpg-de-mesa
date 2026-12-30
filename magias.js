@@ -10,7 +10,7 @@ function iniciarMagias() {
   const mestre = comoMestre;
   const simples = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const podeAprender = (d, m) => (m.cura || m.caminhos.length > 0) && m.caminhos.every(g => focusDe(d, g) >= g.min);
-  const textoDe = m => `${m.exige}. Mana: ${m.mana}.\n${m.resumo}\n${m.fonte}.`;
+  const textoDe = m => `${m.exige}. Mana: ${m.mana}${m.sustentavel ? ", sustentável" : ""}.\n${m.resumo}\n${m.fonte}.`;
 
   async function buscar(id) {
     if (idSala !== id) return;
