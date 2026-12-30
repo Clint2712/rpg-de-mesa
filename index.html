@@ -731,7 +731,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <div id="rolando" popover="manual" hidden>
-  <div class="ceifador" aria-hidden="true"></div>
+  <div class="ceifador" aria-hidden="true"><div class="ruinas"></div><div class="vulto"><i></i></div></div>
   <canvas id="palco" aria-hidden="true"></canvas>
   <p id="resultado" role="status"></p>
 </div>
@@ -1119,7 +1119,7 @@ const esperar = ms => new Promise(ok => setTimeout(ok, ms));
 async function mostrarRolagem(r, meuCanal) {
   if (canal === meuCanal) {
     $("resultado").textContent = "";
-    $("rolando").classList.toggle("da-morte", !!r.morte);
+    $("rolando").className = r.morte ? "da-morte" : "";
     $("rolando").hidden = false;
     if ($("rolando").showPopover) { if ($("rolando").matches(":popover-open")) $("rolando").hidePopover(); $("rolando").showPopover(); } // por cima da ficha aberta
     for (const parte of emPartes(r)) {
@@ -1132,7 +1132,8 @@ async function mostrarRolagem(r, meuCanal) {
       forte.textContent = total(r);
       $("resultado").append(`${r.base === 6 ? "Crítico! " : ""}${r.autor_nome} rolou ${r.morte ? "o dado da morte" : formula(r)}`, forte);
       anotar(r);
-      for (let i = 0; i < 30 && !(naFila > 1 && i > 7); i++) await esperar(100); // com fila, passa mais rápido
+      if (r.morte) $("rolando").classList.add(r.resultados[0] === 6 ? "morre" : "vive"); // no 6 ela fica para atacar; nos outros, vai embora
+      for (let i = 0; i < 30 && !(naFila > 1 && i > (r.morte ? 25 : 7)); i++) await esperar(100); // com fila, passa mais rápido
     }
   }
   naFila--;
