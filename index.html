@@ -223,11 +223,11 @@ body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=24">
+<link rel="stylesheet" href="visual.css?v=25">
 </head>
 <body>
 <header>
-  <strong><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#efb84d" d="M32 2 58 17v30L32 62 6 47V17z"/><path fill="none" stroke="#5d3a10" stroke-width="2.4" stroke-linejoin="round" d="M32 2 58 17v30L32 62 6 47V17zM32 14 48 42H16zM32 2v12M48 42l10 5M16 42 6 47M32 14 6 17M32 14l26 3M16 42l16 20 16-20M16 42 6 17M48 42l10-25"/></svg>Mesa de RPG</strong>
+  <strong><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#4a2c08" stroke-width="1.4" stroke-linejoin="round"><path d="M32 14 48 42H16z" fill="#f5c458"/><path d="M32 2 6 17 32 14z" fill="#ffe08a"/><path d="M32 2 58 17 32 14z" fill="#f5c458"/><path d="M6 17 32 14 16 42z" fill="#ffe08a"/><path d="M58 17 32 14 48 42z" fill="#b97a20"/><path d="M6 17V47L16 42z" fill="#dc9c33"/><path d="M58 17V47L48 42z" fill="#8a5614"/><path d="M6 47 16 42 32 62z" fill="#b97a20"/><path d="M58 47 48 42 32 62z" fill="#8a5614"/><path d="M16 42H48L32 62z" fill="#dc9c33"/></g></svg>Mesa de RPG</strong>
   <div id="conta" hidden><span id="quem"></span><button class="leve" id="sair-conta">Sair da conta</button></div>
 </header>
 <main data-gira>
@@ -292,25 +292,25 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <button id="abrir-pedidos"></button>
     </div>
     <div class="bloco painel atalho">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 10h48v34H30L18 56V44H8zM19 22h26M19 32h17"/></svg>
+      <img src="visual/chat.svg?v=25" alt="">
       <h2>Chat</h2>
       <p class="suave">Todos na sala veem todas as mensagens.</p>
       <button id="abrir-chat">Abrir chat<span class="novas" hidden></span></button>
     </div>
     <div class="bloco painel atalho" id="painel-anotacoes" hidden>
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 8h36v48H14zM8 18h10M8 32h10M8 46h10M26 22h16M26 32h16M26 42h10"/></svg>
+      <img src="visual/anotacoes.svg?v=25" alt="">
       <h2>Anotações do mestre</h2>
       <p class="suave"><span class="sem-supervisao">Só você vê. </span>Os jogadores não veem nem o que está escrito sobre eles.</p>
       <button id="abrir-anotacoes">Abrir anotações</button>
     </div>
     <div class="bloco painel atalho">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 15l17-7 16 7 17-7v41l-17 7-16-7-17 7zM24 8v41M40 15v41"/></svg>
+      <img src="visual/mapa.svg?v=25" alt="">
       <h2>Mapa</h2>
       <p id="texto-mapa" class="suave"></p>
       <button id="abrir-mapa">Abrir mapa</button>
     </div>
     <div class="bloco painel atalho">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M32 16C25 9 16 8 6 9v41c10-1 19 0 26 6 7-6 16-7 26-6V9c-10-1-19 0-26 7zM32 16v40M14 20c4 0 7 1 10 3M14 31c4 0 7 1 10 3M50 20c-4 0-7 1-10 3M50 31c-4 0-7 1-10 3"/></svg>
+      <img src="visual/manuais.svg?v=25" alt="">
       <h2>Manuais</h2>
       <p class="suave">Regras, kits, vantagens e magias para consultar durante o jogo.</p>
       <button id="abrir-manuais">Abrir manuais</button>
@@ -363,7 +363,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <span id="rodape-pm" class="barra pm" role="img"><i></i><span></span></span>
   </button>
   <button id="abrir-mochila">
-    <img id="rodape-mochila" src="visual/mochila.svg?v=18" alt="">
+    <img id="rodape-mochila" src="visual/mochila.svg?v=25" alt="">
     Mochila
   </button>
 </nav>
@@ -751,23 +751,23 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=24"></script>
-<script src="supabase.js?v=24"></script>
-<script src="dados.js?v=24"></script>
-<script src="voz.js?v=24"></script>
-<script src="elementos.js?v=24"></script>
-<script src="sons.js?v=24"></script>
-<script src="efeitos.js?v=24"></script>
-<script src="morte.js?v=24"></script>
-<script src="sofrer.js?v=24"></script>
-<script src="magias.js?v=24"></script>
-<script src="personagens.js?v=24"></script>
-<script src="mapa.js?v=24"></script>
-<script src="manuais.js?v=24"></script>
-<script src="chat.js?v=24"></script>
-<script src="anotacoes.js?v=24"></script>
-<script src="combate.js?v=24"></script>
-<script src="acoes.js?v=24"></script>
+<script src="config.js?v=25"></script>
+<script src="supabase.js?v=25"></script>
+<script src="dados.js?v=25"></script>
+<script src="voz.js?v=25"></script>
+<script src="elementos.js?v=25"></script>
+<script src="sons.js?v=25"></script>
+<script src="efeitos.js?v=25"></script>
+<script src="morte.js?v=25"></script>
+<script src="sofrer.js?v=25"></script>
+<script src="magias.js?v=25"></script>
+<script src="personagens.js?v=25"></script>
+<script src="mapa.js?v=25"></script>
+<script src="manuais.js?v=25"></script>
+<script src="chat.js?v=25"></script>
+<script src="anotacoes.js?v=25"></script>
+<script src="combate.js?v=25"></script>
+<script src="acoes.js?v=25"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -1156,15 +1156,19 @@ const soma = () => somar($("bonus").value);
 function mostrarSoma() { const s = soma(); $("soma").textContent = `Soma no dado: ${s < 0 ? "-" : "+"}${Math.abs(s)}`; }
 $("bonus").oninput = mostrarSoma;
 mostrarSoma();
+// Cada face tem um tom de ouro, da mais clara à mais escura, como se a luz viesse de cima à esquerda.
+const OUROS = ["#ffe08a", "#f5c458", "#dc9c33", "#b97a20", "#8a5614"];
 const FORMAS = {
-  4: ["M32 5 61 57H3z"], 6: ["M8 8h48v48H8z"], 8: ["M32 2 58 32 32 62 6 32z", "M6 32l26 10 26-10M32 42v20"],
-  10: ["M32 3 60 27v10L32 61 4 37V27z", "M32 3 14 36l18 9 18-9zM4 37l10-1M60 37l-10-1M32 45v16"],
-  12: ["M32 2 50 8l11 15v18L50 56l-18 6-18-6L3 41V23L14 8z", "M32 14l17 12-6 20H21l-6-20zM32 2v12M49 26l12-3M43 46l7 10M21 46l-7 10M15 26 3 23"],
-  20: ["M32 2 58 17v30L32 62 6 47V17z", "M32 14l16 28H16zM32 2v12M48 42l10 5M16 42 6 47M32 14 6 17M32 14l26 3M16 42l16 20 16-20M16 42 6 17M48 42l10-25"]
+  4: [["M32 4 4 50 37 61z", 1], ["M32 4 60 50 37 61z", 3]],
+  6: [["M32 3 58 16 32 29 6 16z", 0], ["M6 16 32 29V61L6 47z", 2], ["M58 16 32 29V61L58 47z", 4]],
+  8: [["M32 2 58 32 32 42 6 32z", 1], ["M6 32 32 42V62z", 3], ["M58 32 32 42V62z", 4]],
+  10: [["M32 3 50 36 32 45 14 36z", 1], ["M32 3 4 27V37L14 36z", 0], ["M32 3 60 27V37L50 36z", 3], ["M4 37 14 36 32 45V61z", 2], ["M60 37 50 36 32 45V61z", 4]],
+  12: [["M32 14 49 26 43 46H21L15 26z", 1], ["M32 2 14 8 3 23 15 26 32 14z", 0], ["M32 2 50 8 61 23 49 26 32 14z", 2], ["M3 23V41L14 56 21 46 15 26z", 2], ["M61 23V41L50 56 43 46 49 26z", 4], ["M14 56 32 62 50 56 43 46H21z", 3]],
+  20: [["M32 14 48 42H16z", 1], ["M32 2 6 17 32 14z", 0], ["M32 2 58 17 32 14z", 1], ["M6 17 32 14 16 42z", 0], ["M58 17 32 14 48 42z", 3], ["M6 17V47L16 42z", 2], ["M58 17V47L48 42z", 4], ["M6 47 16 42 32 62z", 3], ["M58 47 48 42 32 62z", 4], ["M16 42H48L32 62z", 2]]
 };
 FORMAS[100] = FORMAS[10];
 function comForma(botao, lados) {
-  botao.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 64 64" aria-hidden="true">${FORMAS[lados].map(d => `<path d="${d}"/>`).join("")}</svg>`);
+  botao.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 64 64" aria-hidden="true">${FORMAS[lados].map(([d, tom]) => `<path d="${d}" fill="${OUROS[tom]}"/>`).join("")}</svg>`);
   return botao;
 }
 $("botoes-dados").append(...[4, 6, 8, 10, 12, 20, 100].map(lados => comForma(criarBotao("d" + lados, "leve", "Rolar d" + lados, async () => {
