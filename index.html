@@ -206,7 +206,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 .alvos [aria-pressed=true] { color: var(--acao); } .alvos [aria-pressed=true] .foto { outline: 3px solid var(--acao); outline-offset: 1px; }
 #combate .arma { gap: .3rem; } .critico { text-align: center; white-space: pre-line; color: var(--acao); font: 700 1.6rem/1.2 Alegreya, Georgia, serif; } .critico:empty { display: none; }
 .rolagem { display: grid; grid-template-columns: 4rem 5.2rem minmax(0, 1fr); gap: .6rem; align-items: end; } .rolagem input, .rolagem select { min-height: 48px; padding: .4rem .6rem; }
-.agressor { display: flex; align-items: center; gap: .8rem; line-height: 1.25; } .agressor .foto { width: 58px; height: 58px; } .agressor p { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.agressor { display: flex; align-items: center; gap: .8rem; line-height: 1.25; } .agressor .foto { width: 58px; height: 58px; } .agressor p { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; } .agressor .foto.amigo { border-color: var(--jogador); }
 .agressor .fa { text-align: center; } .agressor .fa b, .conta b { display: block; font: 700 2.7rem/1 Alegreya, Georgia, serif; font-variant-numeric: lining-nums; } .agressor .fa b { color: var(--acao); }
 .opcao { display: grid; gap: .6rem; padding: .75rem; border: 1px solid var(--borda, var(--linha)); border-radius: 10px; background: var(--mesa); line-height: 1.3; }
 .conta { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: .5rem; text-align: center; } .conta > span { align-self: center; } .conta:empty { display: none; }
@@ -422,6 +422,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <div id="combate-turnos" class="bloco">
       <div id="turnos-ordem" class="ordem"></div>
       <ul id="turnos-lista"></ul>
+      <div id="turnos-liberado" class="agressor" role="status" hidden><img class="foto" alt=""><p></p></div>
       <p id="turnos-texto" class="linhas" role="status"></p>
       <div id="turnos-acoes" class="bloco"></div>
     </div>
@@ -430,6 +431,16 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <ul id="grupos-lista"></ul>
       <button type="button" id="grupos-voltar" class="leve largo">Voltar</button>
     </div>
+    <form id="form-liberar">
+      <div><p class="suave">Quem vai atacar?</p><div id="liberar-quem" class="alvos"></div></div>
+      <div class="dois"><button type="button" data-liberar="oportunidade">Oportunidade</button><button type="button" data-liberar="surpresa">Surpresa</button></div>
+      <p id="liberar-regra" class="suave linhas"></p>
+      <div><p class="suave">Quem vai ser atacado?</p><div id="liberar-alvo" class="alvos"></div></div>
+      <p id="liberar-estado" class="linhas" role="status"></p>
+      <button class="largo">Liberar ataque</button>
+      <button type="button" id="liberar-cancelar" class="leve largo">Cancelar o ataque liberado</button>
+      <button type="button" id="liberar-voltar" class="leve largo">Voltar</button>
+    </form>
     <form id="form-suporte">
       <label><span id="suporte-nome"></span><select name="ref"></select></label>
       <p id="suporte-descricao" class="suave linhas"></p>
@@ -445,7 +456,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <form id="form-atacar">
       <div id="combate-pendentes" class="bloco"></div>
       <div id="combate-quem"><p class="suave">Quem ataca?</p><div id="combate-atacantes" class="alvos"></div></div>
-      <div><p class="suave" id="combate-alvo-titulo">Quem recebe o ataque?</p><div id="combate-alvos" class="alvos"></div></div>
+      <div><p id="atacar-especial" class="linhas" style="margin-bottom: .8rem" hidden></p><p class="suave" id="combate-alvo-titulo">Quem recebe o ataque?</p><div id="combate-alvos" class="alvos"></div></div>
       <div id="combate-npc" class="bloco" hidden><span class="barra pv grande" role="img"><i></i><span></span></span><span class="barra pm grande" role="img"><i></i><span></span></span><button type="button" class="leve">Ver ficha</button></div>
       <div class="dois"><button type="button" data-tipo="normal">Normal</button><button type="button" data-tipo="magia">Magia</button></div>
       <label id="campo-arma">Arma<select name="arma"></select></label>
@@ -837,6 +848,12 @@ const ERROS = [
   ["DEFESA_PENDENTE", "Falta resolver a defesa do último ataque."],
   ["TROCA_GASTA_TURNO", "Trocar de arma, escudo ou armadura gasta o turno. Use o botão Trocar na sua vez."],
   ["ARMA_NO_CHAO", "A arma está no chão. Ataque sem ela, use magia ou gaste o turno para pegá-la."],
+  ["SEM_OPORTUNIDADE", "O mestre não liberou este ataque para você."],
+  ["SO_JOGADOR", "Este ataque é só para jogadores."],
+  ["SO_CORPO_A_CORPO", "O ataque de oportunidade é corpo a corpo, com arma ou desarmado."],
+  ["JA_REAGIU", "Este jogador já fez um ataque de oportunidade. Pode fazer outro a partir do próximo turno dele."],
+  ["JA_AGIU", "A surpresa só vale até o fim do primeiro turno do alvo."],
+  ["CONGELADO", "Quem está congelado não pode atacar."],
   ["NO_CHAO", "O personagem está no chão. Primeiro tente levantar."],
   ["ALVO_SEM_VIDA", "Esse personagem está com 0 de Vida e não pode mais ser atacado."],
   ["SEM_VIDA", "Com 0 de Vida não dá para agir."],
