@@ -2,11 +2,13 @@
 window.criarVoz = ({ canal, meuId, chave, aoMudar }) => {
   const ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
   const pares = new Map(); // chave da outra pessoa -> { pc, som, espera, id }
-  let microfone = null, mudo = false, silenciados = new Set();
+  let microfone = null, mudo = false, silenciados = new Set(), conhecido = false;
 
   const enviar = (para, dados) => canal.send({ type: "broadcast", event: "sinal", payload: { de: chave, id: meuId, para, ...dados } });
-  const anunciar = () => canal.track({ id: meuId, mudo });
+  // Está online quem tem a mesa na tela ou está na voz; "voz" separa os dois casos.
+  const anunciar = () => canal.state !== "joined" ? null : microfone || !document.hidden ? canal.track({ id: meuId, mudo, voz: !!microfone }) : canal.untrack();
   const presentes = () => Object.entries(canal.presenceState()).map(([c, [p]]) => ({ chave: c, ...p }));
+  const naVoz = () => presentes().filter(p => p.voz);
 
   function fechar(c) {
     const p = pares.get(c);
@@ -39,7 +41,7 @@ window.criarVoz = ({ canal, meuId, chave, aoMudar }) => {
   // Dos dois lados, só o de chave menor chama; o outro responde.
   function sincronizar() {
     if (microfone) {
-      const outros = presentes().filter(p => p.chave !== chave);
+      const outros = naVoz().filter(p => p.chave !== chave);
       for (const c of [...pares.keys()]) if (!outros.some(o => o.chave === c)) fechar(c);
       for (const o of outros) if (!pares.has(o.chave) && chave < o.chave) chamar(o.chave, o.id);
     }
@@ -63,7 +65,7 @@ window.criarVoz = ({ canal, meuId, chave, aoMudar }) => {
   }
   const aplicarMicrofone = () => microfone && microfone.getAudioTracks().forEach(t => { t.enabled = !mudo && !silenciados.has(meuId); });
 
-  canal.on("presence", { event: "sync" }, sincronizar);
+  canal.on("presence", { event: "sync" }, () => { conhecido = true; sincronizar(); });
   // Um sinal por vez, na ordem em que chegam.
   let fila = Promise.resolve();
   canal.on("broadcast", { event: "sinal" }, m => { fila = fila.then(() => receber(m.payload)).catch(e => console.warn("voz:", e)); });
@@ -82,7 +84,7 @@ window.criarVoz = ({ canal, meuId, chave, aoMudar }) => {
       microfone.getTracks().forEach(t => t.stop());
       microfone = null;
       [...pares.keys()].forEach(fechar);
-      canal.untrack();
+      anunciar();
       aoMudar();
     },
     alternarMudo() { mudo = !mudo; aplicarMicrofone(); anunciar(); aoMudar(); },
@@ -91,11 +93,14 @@ window.criarVoz = ({ canal, meuId, chave, aoMudar }) => {
       aplicarMicrofone();
       for (const p of pares.values()) p.som.muted = silenciados.has(p.id);
     },
+    anunciar,
     ativa: () => !!microfone,
     mudo: () => mudo,
+    // true ou false; null enquanto não há conexão para saber.
+    online: id => canal.state !== "joined" || !conhecido ? null : id === meuId || presentes().some(p => p.id === id),
     // Texto do estado de voz de uma pessoa, ou "" se ela está fora da voz.
     estado(id) {
-      const p = presentes().find(x => x.id === id);
+      const p = naVoz().find(x => x.id === id);
       if (!p) return "";
       if (silenciados.has(id)) return "silenciado pelo mestre";
       if (microfone && id !== meuId) {

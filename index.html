@@ -62,6 +62,9 @@ button.texto { background: none; border: 0; color: var(--acao); padding: 0; text
 .topo { display: grid; gap: .5rem; justify-items: start; }
 .papel { font-weight: 700; color: var(--jogador); }
 .papel.mestre { color: var(--acao); }
+.presenca { display: block; font-size: .9rem; color: var(--suave); }
+.presenca::before { content: ""; display: inline-block; box-sizing: border-box; width: .7rem; height: .7rem; margin-right: .4rem; border-radius: 50%; border: 2px solid var(--suave); }
+.presenca.online { color: var(--texto); } .presenca.online::before { border: 0; background: #5fdc7e; box-shadow: 0 0 6px #5fdc7e; }
 ul { list-style: none; margin: 0; padding: 0; }
 li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.6rem; padding: .5rem 0; border-top: 1px solid var(--linha); }
 li > span:first-child { overflow-wrap: anywhere; min-width: 0; }
@@ -227,7 +230,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=41">
+<link rel="stylesheet" href="visual.css?v=42">
 </head>
 <body>
 <header>
@@ -822,24 +825,24 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=41"></script>
-<script src="supabase.js?v=41"></script>
-<script src="dados.js?v=41"></script>
-<script src="voz.js?v=41"></script>
-<script src="elementos.js?v=41"></script>
-<script src="sons.js?v=41"></script>
-<script src="efeitos.js?v=41"></script>
-<script src="morte.js?v=41"></script>
-<script src="sofrer.js?v=41"></script>
-<script src="magias.js?v=41"></script>
-<script src="personagens.js?v=41"></script>
-<script src="mapa.js?v=41"></script>
-<script src="manuais.js?v=41"></script>
-<script src="chat.js?v=41"></script>
-<script src="anotacoes.js?v=41"></script>
-<script src="combate.js?v=41"></script>
-<script src="acoes.js?v=41"></script>
-<script src="avisos.js?v=41"></script>
+<script src="config.js?v=42"></script>
+<script src="supabase.js?v=42"></script>
+<script src="dados.js?v=42"></script>
+<script src="voz.js?v=42"></script>
+<script src="elementos.js?v=42"></script>
+<script src="sons.js?v=42"></script>
+<script src="efeitos.js?v=42"></script>
+<script src="morte.js?v=42"></script>
+<script src="sofrer.js?v=42"></script>
+<script src="magias.js?v=42"></script>
+<script src="personagens.js?v=42"></script>
+<script src="mapa.js?v=42"></script>
+<script src="manuais.js?v=42"></script>
+<script src="chat.js?v=42"></script>
+<script src="anotacoes.js?v=42"></script>
+<script src="combate.js?v=42"></script>
+<script src="acoes.js?v=42"></script>
+<script src="avisos.js?v=42"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -1100,11 +1103,19 @@ async function telaSala(id) {
 function desenharMesa() {
   if (!sala) return;
   const mestre = sala.mestre_id === eu.id;
-  const papel = (nome, id) => { const v = voz && voz.estado(id); return v ? `${nome}, ${v}` : nome; };
+  const pessoa = (nome, papel, id, acoes) => {
+    const li = linha(nome, papel, acoes), online = voz ? voz.online(id) : null; // quem supervisiona não entra no canal e não tem como saber
+    if (online === null) return li;
+    const p = document.createElement("span");
+    p.className = "presenca" + (online ? " online" : "");
+    p.textContent = online ? `Online, ${voz.estado(id) || "fora da voz"}` : "Offline";
+    li.firstChild.append(p);
+    return li;
+  };
   $("lista-mesa").replaceChildren(
-    linha(sala.mestre.nome, papel("Mestre", sala.mestre_id)),
+    pessoa(sala.mestre.nome, "Mestre", sala.mestre_id),
     ...sala.sala_jogadores.map(j => {
-      if (!comoMestre()) return linha(j.perfis.nome, papel("Jogador", j.jogador_id));
+      if (!comoMestre()) return pessoa(j.perfis.nome, "Jogador", j.jogador_id);
       const acoes = document.createElement("span");
       acoes.className = "acoes";
       acoes.append(
@@ -1116,7 +1127,7 @@ function desenharMesa() {
           await telaSala(sala.id); avisarSala();
         }),
         criarBotao("Remover", "perigo", `Remover ${j.perfis.nome}`, () => remover(j)));
-      return linha(j.perfis.nome, papel("Jogador", j.jogador_id), acoes);
+      return pessoa(j.perfis.nome, "Jogador", j.jogador_id, acoes);
     }));
   const naVoz = !!voz && voz.ativa();
   $("voz").textContent = naVoz ? "Sair da voz" : "Entrar na voz";
@@ -1165,8 +1176,9 @@ function abrirCanal(id) {
   voz = criarVoz({ canal, meuId: eu.id, chave, aoMudar: desenharMesa });
   canal.on("broadcast", { event: "mudou" }, () => atualizarSala(id));
   mapa.ouvir();
-  canal.subscribe(estado => { if (estado === "SUBSCRIBED") { atualizarSala(id); mapa.pedirVisao(); } });
+  canal.subscribe(estado => { if (estado === "SUBSCRIBED") { voz.anunciar(); atualizarSala(id); mapa.pedirVisao(); } else desenharMesa(); });
 }
+document.addEventListener("visibilitychange", () => { if (voz) voz.anunciar(); });
 function fecharCanal() {
   avisos.sair(); acoes.sair(); magias.sair(); mapa.sair(); personagens.sair(); manuais.sair(); chat.sair(); anotacoes.sair(); combate.sair();
   if (voz) voz.sair();
