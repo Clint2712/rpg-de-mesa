@@ -34,7 +34,7 @@ body:has(#tela-sala:not([hidden])), #dados-mapa {
 }
 
 #pedidos { --mesa: #0f0d0c; --painel: #1c1815; --claro: #2e241c; --linha: #5d4a32; --suave: #c5b8a2; --cor: url("visual/cor-dragao.webp?v=28"); }
-#combate, #acoes, #reforco, #convite, #oferta, #dados-mapa, #confirma {
+#combate, #acoes, #reforco, #convite, #oferta, #dados-mapa, #confirma, #rolando .prazo {
   --mesa: #16070a; --painel: #391014; --claro: #521a1c; --linha: #6f4433; --borda: #a07f4b; --suave: #d6bba8; --cor: url("visual/cor-sangue.webp?v=28");
 }
 
@@ -188,6 +188,9 @@ section { gap: 14px; }
 #rolando.da-morte #palco, #rolando.da-morte #resultado { position: relative; }
 #rolando.sem-dado #palco, #rolando.sem-dado #resultado { visibility: hidden; }
 #rolando .morreu { position: absolute; inset: auto 0 37vh; margin: 0; padding: 0 1rem; font: 700 clamp(2.2rem, 7vw, 4rem)/1.1 Alegreya, Georgia, serif; color: #ff8b7c; text-shadow: 0 2px 14px #000, 0 0 4px #000; overflow-wrap: anywhere; animation: morte-diz .7s both; }
+/* Deu 5: quantos turnos a pessoa ainda tem */
+#rolando .prazo { box-sizing: border-box; width: min(30rem, 100% - 1.5rem); margin: .7rem auto 0; padding: .9rem 1.1rem 1.1rem; border: 1px solid transparent; border-image: url("visual/moldura-folha.webp?v=28") 150 / 42px stretch; background: url("visual/textura.webp?v=28") 0 0 / 160px, linear-gradient(#0000, #0005), var(--cor) 50% 0 / 460px, var(--painel); background-blend-mode: soft-light, normal, normal, normal; box-shadow: 0 0 40px #000c; animation: morte-diz .5s both; }
+.prazo strong { display: block; text-wrap: balance; font: 700 1.6rem/1.15 Alegreya, Georgia, serif; font-variant-numeric: lining-nums; color: #ff8b7c; text-shadow: 0 2px 8px #000; overflow-wrap: anywhere; } .prazo span { display: block; margin-top: .35rem; color: var(--suave); }
 /* Em tela larga, o vídeo cobre tudo e o dado cai no canto, onde fica o dado do vídeo. No 6, o do vídeo assume. */
 @media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) { #rolando video { width: 160dvh; translate: -42% 0; } }
 @media (min-aspect-ratio: 5/4) {
@@ -202,4 +205,4 @@ section { gap: 14px; }
 @keyframes morte-diz { from { opacity: 0; transform: translateY(20px); } }
 @keyframes morte-canto { to { transform: translate(35vw, 6vh); } }
 @keyframes morte-some { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #rolando video, #rolando .morreu, #rolando.da-morte #palco, #rolando.da-morte.morre #palco { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #rolando video, #rolando .morreu, #rolando .prazo, #rolando.da-morte #palco, #rolando.da-morte.morre #palco { animation: none; } }

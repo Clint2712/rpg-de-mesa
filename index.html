@@ -1138,7 +1138,7 @@ function anotar(r) {
 }
 async function buscarRolagens(id) {
   const primeira = ultimaRolagem === null, meuCanal = canal;
-  let q = sb.from("rolagens").select("id, autor_nome, do_mestre, lados, bonus, resultados, secreta, base, extras, morte").eq("sala_id", id).order("id", { ascending: false }).limit(50);
+  let q = sb.from("rolagens").select("id, autor_nome, do_mestre, lados, bonus, resultados, secreta, base, extras, morte, criada_em").eq("sala_id", id).order("id", { ascending: false }).limit(50);
   if (!primeira) q = q.gt("id", ultimaRolagem);
   const novas = (await pedir(q)).reverse();
   if (canal !== meuCanal) return;
@@ -1164,7 +1164,7 @@ async function mostrarRolagem(r, meuCanal) {
     $("rolando").hidden = false;
     if ($("rolando").showPopover) { if ($("rolando").matches(":popover-open")) $("rolando").hidePopover(); $("rolando").showPopover(); } // por cima da ficha aberta
     morte.limpar();
-    const morre = r.resultados[0] === 6, cena = r.morte && morte.dado(morre);
+    const morre = r.resultados[0] === 6, cena = r.morte && morte.dado(morre), turnos = morte.ehDosTurnos(r);
     for (const parte of emPartes(r)) {
       if (canal !== meuCanal) break;
       somDosDados(parte.resultados.length + (parte.base ? 1 : 0) + (parte.extras || []).length);
@@ -1173,9 +1173,10 @@ async function mostrarRolagem(r, meuCanal) {
     if (canal === meuCanal) {
       const forte = document.createElement("strong");
       forte.textContent = total(r);
-      $("resultado").append(`${r.base === 6 ? "Crítico! " : ""}${r.autor_nome} rolou ${r.morte ? "o dado da morte" : formula(r)}`, forte);
+      $("resultado").append(`${r.base === 6 ? "Crítico! " : ""}${r.autor_nome} rolou ${r.morte ? "o dado da morte" : turnos ? "o dado de turnos" : formula(r)}`, forte);
       anotar(r);
       if (cena) await cena; // a Morte ataca no 6 e vai embora nos outros
+      else if (turnos) await morte.prazo(combate.quemMorre(), r.resultados[0]);
       else for (let i = 0; i < 30 && !(naFila > 1 && i > 7); i++) await esperar(100); // com fila, passa mais rápido
     }
   }
