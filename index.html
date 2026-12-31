@@ -194,15 +194,15 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 .novas { background: var(--acao); color: var(--na-acao); border-radius: 1rem; padding: 0 .5rem; font: 700 .9rem/1.4rem "Alegreya Sans", system-ui, sans-serif; }
 #abrir-chat .novas { background: var(--na-acao); color: var(--acao); margin-left: .5rem; }
 #mapa-barra button { position: relative; } #mapa-barra .novas { position: absolute; top: -4px; right: -8px; border: 1px solid #14110d; }
-#acoes, #combate { width: min(34rem, 100vw); max-width: none; max-height: 92dvh; margin: auto auto 0; padding: 1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); border-width: 2px 0 0; border-radius: 16px 16px 0 0; }
-#acoes::backdrop, #combate::backdrop { background: #0006; }
+#acoes, #combate, #reforco { width: min(34rem, 100vw); max-width: none; max-height: 92dvh; margin: auto auto 0; padding: 1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); border-width: 2px 0 0; border-radius: 16px 16px 0 0; }
+#acoes::backdrop, #combate::backdrop, #reforco::backdrop { background: #0006; }
 #acoes .cabeca, #combate .cabeca { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-#combate .largo, #combate .dois button, #combate-npc button { width: 100%; }
+#combate .largo, #reforco .largo, #combate .dois button, #combate-npc button { width: 100%; }
 #acoes-botoes button { width: 100%; } #acoes p:empty, .ofertas:empty { display: none; } .ofertas li { flex-wrap: wrap; } .ofertas small { display: block; color: var(--suave); } .ofertas .cresce { flex: 1 1 100%; }
 #combate-pendentes:empty { display: none; }
 .alvos { display: flex; gap: .4rem; overflow-x: auto; padding: 6px 4px; }
 .alvos button { display: grid; justify-items: center; align-content: start; gap: .2rem; flex: none; width: 5.2rem; padding: 0; background: none; border: 0; box-shadow: none; color: var(--texto); font-size: .95rem; line-height: 1.15; overflow-wrap: anywhere; }
-.alvos .foto { width: 58px; height: 58px; border-color: var(--jogador); } .alvos .inimigo .foto, .agressor .foto { border-color: #ff6f55; }
+.alvos .foto { width: 58px; height: 58px; border-color: var(--jogador); } .alvos .inimigo .foto, .agressor .foto { border-color: #ff6f55; } #reforco .foto { border-color: var(--jogador); }
 .alvos [aria-pressed=true] { color: var(--acao); } .alvos [aria-pressed=true] .foto { outline: 3px solid var(--acao); outline-offset: 1px; }
 #combate .arma { gap: .3rem; } .critico { text-align: center; white-space: pre-line; color: var(--acao); font: 700 1.6rem/1.2 Alegreya, Georgia, serif; } .critico:empty { display: none; }
 .rolagem { display: grid; grid-template-columns: 4rem 5.2rem minmax(0, 1fr); gap: .6rem; align-items: end; } .rolagem input, .rolagem select { min-height: 48px; padding: .4rem .6rem; }
@@ -452,11 +452,13 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <div class="bloco arma"><p class="suave">Dano da arma ou da magia. Deixe 0 se não tiver.</p><div class="rolagem"><label>Quant.<input name="qtd" type="number" inputmode="numeric" min="0" max="10" value="0" required></label><label>Dado<select name="lados"></select></label><label>Valor fixo<input name="fixo" type="number" inputmode="numeric" min="0" max="999" value="0" required></label></div></div>
       <p id="atacar-extras" class="linhas"></p>
       <label><span class="gastar"></span><input name="pm" type="number" inputmode="numeric" min="0" max="9999" value="0" required></label>
+      <p id="atacar-espera" class="linhas" role="status" hidden></p>
       <button class="largo">Rolar ataque</button>
     </form>
     <form id="form-defender">
       <div class="agressor"><img class="foto" alt=""><p></p><div class="fa"><small>FA</small><b></b></div></div>
       <label><span class="gastar"></span><input name="pm" type="number" inputmode="numeric" min="0" max="9999" value="0" required></label>
+      <p id="defender-espera" class="linhas" role="status" hidden></p>
       <div class="opcao">
         <div class="dois"><label>Escudo<select name="escudo"></select></label><label>Armadura<select name="armadura"></select></label></div>
         <div id="defender-habilidades" class="bloco"></div>
@@ -476,6 +478,18 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <button id="combate-desfazer" class="leve largo"></button>
     </div>
   </div>
+</dialog>
+
+<dialog id="reforco" aria-labelledby="reforco-titulo">
+  <form id="form-reforco">
+    <h2 id="reforco-titulo"></h2>
+    <p class="erro aviso-janela" role="alert" hidden></p>
+    <div class="agressor"><img id="reforco-foto" class="foto" alt=""><p id="reforco-texto"></p></div>
+    <label>Magia<select name="ref"></select></label>
+    <p id="reforco-descricao" class="suave linhas"></p>
+    <button class="largo" value="sim"></button>
+    <button class="leve largo" value="nao">Não usar</button>
+  </form>
 </dialog>
 
 <dialog id="acoes" aria-labelledby="acoes-nome">
@@ -802,6 +816,7 @@ const ERROS = [
   ["FALTA_SUSTENTAR", "Primeiro responda se a magia continua."],
   ["SO_MESTRE_ENCHE", "Só o mestre enche Vida e Mana. Você pode usar uma poção ou magia de cura."],
   ["FALTA_INICIATIVA", "O combate só começa quando todos rolarem a iniciativa."],
+  ["REFORCO_PASSOU", "O combate seguiu antes da sua resposta. A magia não foi usada."],
   ["DEFESA_PENDENTE", "Falta resolver a defesa do último ataque."],
   ["TROCA_GASTA_TURNO", "Trocar de arma, escudo ou armadura gasta o turno. Use o botão Trocar na sua vez."],
   ["ARMA_NO_CHAO", "A arma está no chão. Ataque sem ela, use magia ou gaste o turno para pegá-la."],

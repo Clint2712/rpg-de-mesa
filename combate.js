@@ -39,6 +39,75 @@ function iniciarCombate() {
   // Muda a cada vez que chega um turno meu ou uma iniciativa para rolar: abre a janela uma vez só.
   const chaveTurno = () => faltaRolar().length ? `i ${turno.id} ${faltaRolar()[0].iniciativa.length}` : faltaMorte().length ? `m ${turno.id} ${turno.rodada} ${turno.vez}` : minhaVez() ? `v ${turno.id} ${turno.rodada} ${turno.vez}` : null;
 
+  // ---------- Magia de reforço ----------
+  // Ao abrir o ataque ou a defesa de um jogador, quem tem magia que aumenta ataque ou defesa responde se quer ajudar. Quem ajuda perde a próxima vez.
+  const caixa = $("reforco"), ajuda = $("form-reforco");
+  let pedindo = false;            // a pergunta está saindo agora
+  const reforco = () => turno && turno.reforco, esperaReforco = () => pedindo || !!(reforco() && reforco().meu);
+  const faltamAjudar = () => `Esperando ${juntar(reforco().esperando)} responder se ajuda com uma magia.`;
+  async function pedirReforco() {
+    const a = typeof vista === "number" && ataques.find(x => x.id === vista), p = ficha(vista === "atacar" ? atacante : a && esperaDefesa(a) ? a.alvo_id : null);
+    if (mestre() || !p || !combatente(p.id) || (vista === "atacar" && bloqueio(p.id))) return;
+    const id = idSala;
+    pedindo = true; mostrarEspera();
+    try {
+      await pedir(sb.rpc("pedir_reforco", { p_personagem: p.id, p_ataque: a ? a.id : null }));
+      const novo = await pedir(sb.rpc("ver_turnos", { p_sala: id }));
+      if (idSala === id) { turno = novo; refazerConta(); if (reforco()) { avisarSala(); desenharReforco(); } }
+    } finally { pedindo = false; mostrarEspera(); }
+  }
+  // Só refaz quando um efeito mudou, para não apagar o que a pessoa escreveu.
+  let efeitosNaConta = "";
+  const efeitosDe = () => { const a = ataques.find(x => x.id === vista), x = combatente(a ? a.alvo_id : atacante); return JSON.stringify(x ? x.efeitos : []); };
+  function refazerConta() {
+    const a = ataques.find(x => x.id === vista);
+    if (vista !== "atacar" && !(a && esperaDefesa(a)) || efeitosNaConta === efeitosDe()) return;
+    efeitosNaConta = efeitosDe();
+    if (vista === "atacar") preencherSoma(); else somarDefesa();
+  }
+  // Enquanto a resposta não chega, não dá para rolar. A conta é refeita quando a magia passa a valer.
+  function mostrarEspera() {
+    const espera = esperaReforco();
+    for (const [id, f] of [["atacar-espera", atacar], ["defender-espera", defender]]) {
+      $(id).hidden = !espera; $(id).textContent = reforco() && espera ? faltamAjudar() : "";
+      for (const b of f.querySelectorAll("button.largo:not([type=button])")) b.disabled = espera;
+    }
+    if (!espera && typeof vista === "number") { const a = ataques.find(x => x.id === vista); if (a && esperaDefesa(a)) defender.querySelector("[value=esquiva]").disabled = !a.precisa; }
+  }
+  const minhaMagia = () => { const j = reforco() && reforco().ajudar, p = j && ficha(j.personagem); return p ? magias(p, "suporte").filter(e => j.refs.includes(ref(e))) : []; };
+  function desenharReforco() {
+    const lista = minhaMagia();
+    if (!lista.length || supervisando) { if (caixa.open) caixa.close(); return; }
+    const r = reforco(), c = ajuda.elements.ref, antes = c.value, nova = caixa.dataset.chave !== r.chave || !caixa.open;
+    if (nova) { caixa.dataset.chave = r.chave; avisar(null); }
+    const eu = r.meu;
+    $("reforco-titulo").textContent = eu ? "Usar magia para se proteger?" : `Ajudar ${r.para}?`;
+    $("reforco-texto").textContent = `${eu ? "Você foi atacado" : r.momento === "ataque" ? `${r.para} vai atacar` : `${r.para} foi atacado`}. Se usar a magia agora, você perde a sua próxima vez.`;
+    personagens.porFoto($("reforco-foto"), r.foto);
+    c.replaceChildren(...lista.map(e => new Option(e.nome, ref(e))));
+    if (!nova && lista.some(e => ref(e) === antes)) c.value = antes;
+    c.closest("label").hidden = lista.length === 1;
+    descreverReforco();
+    if (!caixa.open) caixa.showModal();
+  }
+  function descreverReforco() {
+    const e = minhaMagia().find(x => ref(x) === ajuda.elements.ref.value), p = e && ficha(reforco().ajudar.personagem);
+    if (!e) return;
+    $("reforco-descricao").textContent = `${personagens.efeito(e)}. Custa ${e.pm || 0} de Mana e você tem ${p.dados.pm ?? 0}.`;
+    ajuda.querySelector("[value=sim]").textContent = `Usar ${e.nome}`;
+  }
+  ajuda.elements.ref.onchange = descreverReforco;
+  caixa.addEventListener("cancel", ev => ev.preventDefault()); // o combate espera a resposta: fecha com Sim ou Não
+  ajuda.addEventListener("submit", ev => {
+    ev.preventDefault();
+    const id = idSala, p = reforco() && reforco().ajudar;
+    if (!p) return caixa.close();
+    executar(ev.submitter, async () => {
+      try { await pedir(sb.rpc("responder_reforco", { p_personagem: p.personagem, p_ref: ev.submitter.value === "sim" ? ajuda.elements.ref.value : null })); }
+      finally { avisarSala(); await personagens.buscar(id); await buscar(id); }
+    });
+  });
+
   // ---------- Quem está sofrendo ----------
   // tipo: como a pessoa está, por que perdeu Vida, o que diz quando resiste e o botão que tira
   const MAL = { corte: ["sangrando", "sangramento", "sangrar", "Estancar o sangue", "estancou o sangue"], veneno: ["envenenado", "veneno", "envenenar"],
@@ -71,11 +140,13 @@ function iniciarCombate() {
     ({ ataques, fichas } = novo); turno = novoTurno;
     if (supervisando) { for (const a of ataques) a.defendo = false; for (const x of turno ? turno.lista : []) x.meu = false; }
     telaDeSofrimento();
+    desenharReforco();
     if (primeira) for (const a of ataques) if (a.estado !== "esperando") vistos.add(chave(a));
     primeira = false;
     const n = ataques.filter(esperaDefesa).length + (chaveTurno() ? 1 : 0), aviso = $("mapa-abrir-combate").querySelector(".novas");
     aviso.textContent = n; aviso.hidden = !n;
     const defesa = ataques.find(x => !vistos.has(chave(x)) && esperaDefesa(x));
+    refazerConta();
     if (typeof vista === "number") desenhar();
     else if (vista && vista !== "atacar" && defesa) abrir(defesa.id);
     else if (vista && vista !== "turnos" && turno && (!agindo() || bloqueio(agindo()))) abrir("turnos"); // a vez passou enquanto a pessoa escolhia
@@ -86,6 +157,7 @@ function iniciarCombate() {
     else if (ataques.some(a => a.id === mostrarDepois)) abrir(mostrarDepois);
     else proximo();
     mostrarDepois = null;
+    mostrarEspera();
   }
   // As animações que a sala toda vê: o golpe ou a defesa, quem morreu e quem venceu. Ao entrar na sala, o que já aconteceu não repete.
   const DESENHO = { perfuracao: "furo", fogo: "bola" };
@@ -112,7 +184,7 @@ function iniciarCombate() {
     if (outra) preencher();
     desenhar();
     if (!janela.open) janela.showModal();
-    if (outra) janela.scrollTop = 0;
+    if (outra) { janela.scrollTop = 0; efeitosNaConta = efeitosDe(); pedirReforco().catch(avisar); }
   }
   janela.addEventListener("close", () => {
     const a = ataques.find(x => x.id === vista);
@@ -359,7 +431,7 @@ function iniciarCombate() {
     $("turnos-ordem").replaceChildren(...turno.lista.map(x => {
       const s = document.createElement("span");
       s.className = [x.npc && "inimigo", x.caido && "caido", x.vez && "vez"].filter(Boolean).join(" ");
-      s.append(foto(x), x.nome + (x.caido ? `, ${situacao(x)[0]}` : x.no_chao ? ", no chão" : x.sem_arma ? ", sem arma" : "") + x.males.map(m => `, ${MAL[m.tipo][0]}`).join(""));
+      s.append(foto(x), x.nome + (x.caido ? `, ${situacao(x)[0]}` : x.no_chao ? ", no chão" : x.sem_arma ? ", sem arma" : "") + (x.pula ? ", perde a próxima vez" : "") + x.males.map(m => `, ${MAL[m.tipo][0]}`).join(""));
       return s;
     }));
     if (rolando) {
@@ -379,7 +451,7 @@ function iniciarCombate() {
       else if (u && u.aliviou) textos.push(`${u.quem} ${MAL[u.aliviou][4]}.`);
       else if (u && u.pegou) textos.push(`${u.quem} pegou a arma do chão.`);
       else if (u) textos.push(`${u.quem} usou ${u.nome}${u.quem === u.alvo ? "" : ` em ${u.alvo}`}${u.campo && u.valor != null ? `: +${u.valor} de ${u.campo === "pv" ? "Vida" : "Mana"}` : ""}.`);
-      for (const x of turno.sofreu) textos.push(x.congelado ? `${x.quem} está congelado e perdeu a vez${x.faltam ? `. ${x.faltam > 1 ? `Faltam ${x.faltam} turnos` : "Falta 1 turno"}` : ""}.` : `${x.quem} perdeu ${x.perde} de Vida: ${juntar(x.males.map(m => MAL[m][1]))}.`);
+      for (const x of turno.sofreu) textos.push(x.reforcou ? `${x.quem} ajudou com uma magia antes e perdeu esta vez.` : x.congelado ? `${x.quem} está congelado e perdeu a vez${x.faltam ? `. ${x.faltam > 1 ? `Faltam ${x.faltam} turnos` : "Falta 1 turno"}` : ""}.` : `${x.quem} perdeu ${x.perde} de Vida: ${juntar(x.males.map(m => MAL[m][1]))}.`);
       for (const x of turno.acabaram) textos.push(`${x.nome} de ${x.quem} acabou${x.mana ? ": a Mana não dava para mais um turno" : ""}.`);
       for (const x of turno.lista) {
         if (x.caido && (x.morte || x.morto)) textos.push(`${x.nome}: ${situacao(x).join(". ")}`);
@@ -387,6 +459,10 @@ function iniciarCombate() {
           textos.push(`${x.nome} chegou a 0 de Vida e precisa rolar o dado da morte.`);
           if (x.meu || manda()) acoes.push(larga(x.meu ? "Rolar o dado da morte" : `Rolar o dado da morte por ${x.nome}`, x.meu ? "" : "leve", () => agir("rolar_morte", { p_combatente: x.id })));
         }
+      }
+      if (reforco()) {
+        textos.push(faltamAjudar());
+        if (manda()) acoes.push(larga("Seguir sem esperar", "leve", () => agir("seguir_sem_reforco", { p_sala: sala.id })));
       }
       if (turno.pendente) textos.push(`Esperando ${turno.esperando} se defender.`);
       for (const x of turno.lista) if ((x.meu || supervisando) && x.efeitos) for (const e of x.efeitos) textos.push(`${mestre() ? x.nome + ": " : ""}${e.nome}, ${[personagens.efeito({ ...e, rodadas: 0 }), e.protege && "invulnerável"].filter(Boolean).map(t => t + ", ").join("")}${e.custo ? `gasta ${e.custo} de Mana por turno` : e.restam > 1000 ? "até o fim do combate" : e.restam > 1 ? `mais ${e.restam} turnos` : "último turno"}.`);
@@ -594,7 +670,7 @@ function iniciarCombate() {
     comecar(qual, personagem, peca) { agente = personagem; alvo = ajudado = peca; abrir(qual); },
     entrar(id) { idSala = id; primeira = true; },
     sair() {
-      idSala = null; sofrer({});
+      idSala = null; sofrer({}); if (caixa.open) caixa.close();
       if (janela.open) janela.close();
       ataques = []; fichas = {}; vistos.clear(); vista = turno = agente = atacante = alvo = mostrarDepois = participantes = null;
     }
