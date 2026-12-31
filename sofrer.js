@@ -123,13 +123,16 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
   }
   function desenhar(ms) {
     if (!gl) return;
-    const fino = Math.max(360, ...Object.keys(FINO).filter(n => agora[n] > .004 && Object.keys(CENAS).every(o => o === n || agora[o] < .004)).map(n => FINO[n]));
+    const fino = window.telaLenta ? 360 : Math.max(360, ...Object.keys(FINO).filter(n => agora[n] > .004 && Object.keys(CENAS).every(o => o === n || agora[o] < .004)).map(n => FINO[n]));
     const k = Math.min(devicePixelRatio || 1, fino / Math.min(caixa.clientWidth, caixa.clientHeight)), w = Math.round(caixa.clientWidth * k), a = Math.round(caixa.clientHeight * k);
     if (quadro.width !== w || quadro.height !== a) { quadro.width = w; quadro.height = a; }
     gl.viewport(0, 0, w, a); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     for (const n in CENAS) { if (agora[n] < .004) continue; const x = programa(n); if (!x) continue; gl.useProgram(x.x); gl.uniform2f(x.tela, w, a); gl.uniform1f(x.t, 20 + ms / 1000 % 600); gl.uniform1f(x.f, agora[n]); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   }
+  let conta = 0, desde = 0;
   function passo(ms) {
+    // Trinta quadros seguidos lentos: os efeitos passam a usar menos pontos.
+    if (!conta++) desde = ms; else if (conta > 30) { if (ms - desde > 30 * 30 && ms - desde < 5000) window.telaLenta = true; conta = 0; }
     const vivos = Object.keys(CENAS).filter(n => alvo[n] || agora[n] > .004), mexe = vivos.some(n => Math.abs(alvo[n] - agora[n]) > .004);
     if (!vivos.length) { for (const n in CENAS) agora[n] = 0; desenhar(ms); rodando = 0; return; }
     const passou = ms - antes, ritmo = mexe ? 30 : Math.max(...vivos.map(n => RITMO[n]));
@@ -146,7 +149,7 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
     for (const n of NOMES) alvo[n] = Math.max(0, Math.min(1, o[n] || 0));
     document.body.classList.toggle("sofrendo", NOMES.some(n => alvo[n])); document.body.classList.toggle("congelado", alvo.gelo > 0);
     aves.classList.toggle("tem", alvo.impacto > 0); for (const p of document.querySelectorAll("[data-gira]")) { p.classList.toggle("tonto", alvo.impacto > 0); p.classList.toggle("zonzo", alvo.escuro > 0); p.style.setProperty("--z", alvo.escuro); }
-    if (!rodando) { antes = performance.now(); rodando = requestAnimationFrame(passo); }
+    if (!rodando) { conta = 0; antes = performance.now(); rodando = requestAnimationFrame(passo); }
   };
   // Para os testes: desenha um instante parado.
   sofrer.parado = o => { if (!caixa) montar(); for (const n of NOMES) alvo[n] = agora[n] = o[n] || 0; desenhar(4000); };
