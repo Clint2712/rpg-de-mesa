@@ -204,6 +204,7 @@ function iniciarPersonagens() {
     $("ficha-xp").hidden = !p.jogador_id;
     if (!p.jogador_id) return;
     porXp($("ficha-xp-barra"), p);
+    $("xp-vaga").hidden = !mestre();
     $("form-xp").hidden = !mestre() || supervisando;
     acoes.naFicha(p.id);
     const minha = p.jogador_id === eu.id && !supervisando, pedido = p.pedido_xp || {}, podem = ATRIBUTOS.filter(([a]) => cabeNoNivel(p, a));

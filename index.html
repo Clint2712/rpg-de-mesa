@@ -222,6 +222,7 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 .item-nome { min-width: 0; } .item-nome small { display: block; white-space: pre-line; color: var(--suave); line-height: 1.25; } .item-nome button { display: block; min-height: 32px; } #editor .dois button { width: 100%; }
 body.supervisao :is(.sem-supervisao, #voz, #mudo, #painel-dados .opcoes, #soma, #campo-secreta, #botoes-dados, #acao-sala, #criar-npc, #form-chat, #form-pergunta, #form-item, #mochila .estado, #novo-mapa, #mapa-abrir-dados, #liberar-ficha, #apagar-npc),
 body:not(.supervisao) .com-supervisao { display: none; }
+.ajuste .vaga { visibility: hidden; } /* só guarda o lugar, para a barra ter o tamanho das outras */
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
@@ -671,7 +672,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <div class="retrato"><img id="ficha-foto" class="foto" alt=""><div class="bloco"><p id="ficha-resumo" class="suave"></p><button class="texto" id="trocar-foto"></button></div></div>
     <div class="ajuste"><button class="leve quadrado" data-barra="pv" data-passo="-1" aria-label="Menos vida">−</button><span id="ficha-pv" class="barra pv grande" role="img"><i></i><span></span></span><button class="leve quadrado" data-barra="pv" data-passo="1" aria-label="Mais vida">+</button></div>
     <div class="ajuste"><button class="leve quadrado" data-barra="pm" data-passo="-1" aria-label="Menos mana">−</button><span id="ficha-pm" class="barra pm grande" role="img"><i></i><span></span></span><button class="leve quadrado" data-barra="pm" data-passo="1" aria-label="Mais mana">+</button></div>
-    <div id="ficha-xp" class="bloco"><span id="ficha-xp-barra" class="barra xp grande" role="img"><i></i><span></span></span>
+    <div id="ficha-xp" class="bloco"><div class="ajuste"><button class="leve quadrado vaga" disabled aria-hidden="true">−</button><span id="ficha-xp-barra" class="barra xp grande" role="img"><i></i><span></span></span><button id="xp-vaga" class="leve quadrado vaga" disabled aria-hidden="true">+</button></div>
       <ul id="ficha-xp-pedido" class="ofertas"></ul><div id="ficha-xp-usar" class="bloco"></div>
       <form id="form-xp"><label>Dar experiência<span class="junto"><input name="quantos" type="number" inputmode="numeric" min="-9999" max="9999" step="1" required><button class="leve">Dar</button></span></label></form></div>
     <div id="ficha-morte" class="opcao bloco" hidden></div>
