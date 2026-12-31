@@ -194,15 +194,15 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 .novas { background: var(--acao); color: var(--na-acao); border-radius: 1rem; padding: 0 .5rem; font: 700 .9rem/1.4rem "Alegreya Sans", system-ui, sans-serif; }
 #abrir-chat .novas { background: var(--na-acao); color: var(--acao); margin-left: .5rem; }
 #mapa-barra button { position: relative; } #mapa-barra .novas { position: absolute; top: -4px; right: -8px; border: 1px solid #14110d; }
-#acoes, #combate, #reforco { width: min(34rem, 100vw); max-width: none; max-height: 92dvh; margin: auto auto 0; padding: 1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); border-width: 2px 0 0; border-radius: 16px 16px 0 0; }
-#acoes::backdrop, #combate::backdrop, #reforco::backdrop { background: #0006; }
+#acoes, #combate, #reforco, #convite { width: min(34rem, 100vw); max-width: none; max-height: 92dvh; margin: auto auto 0; padding: 1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); border-width: 2px 0 0; border-radius: 16px 16px 0 0; }
+#acoes::backdrop, #combate::backdrop, #reforco::backdrop, #convite::backdrop { background: #0006; }
 #acoes .cabeca, #combate .cabeca { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-#combate .largo, #reforco .largo, #combate .dois button, #combate-npc button { width: 100%; }
+#combate .largo, #reforco .largo, #convite .largo, #combate .dois button, #combate-npc button { width: 100%; }
 #acoes-botoes button { width: 100%; } #acoes p:empty, .ofertas:empty { display: none; } .ofertas li { flex-wrap: wrap; } .ofertas small { display: block; color: var(--suave); } .ofertas .cresce { flex: 1 1 100%; }
 #combate-pendentes:empty { display: none; }
 .alvos { display: flex; gap: .4rem; overflow-x: auto; padding: 6px 4px; }
 .alvos button { display: grid; justify-items: center; align-content: start; gap: .2rem; flex: none; width: 5.2rem; padding: 0; background: none; border: 0; box-shadow: none; color: var(--texto); font-size: .95rem; line-height: 1.15; overflow-wrap: anywhere; }
-.alvos .foto { width: 58px; height: 58px; border-color: var(--jogador); } .alvos .inimigo .foto, .agressor .foto { border-color: #ff6f55; } #reforco .foto { border-color: var(--jogador); }
+.alvos .foto { width: 58px; height: 58px; border-color: var(--jogador); } .alvos .inimigo .foto, .agressor .foto { border-color: #ff6f55; } :is(#reforco, #convite) .foto { border-color: var(--jogador); } #grupos-lista li { justify-content: flex-start; gap: .7rem; } #grupos-lista .foto { width: 48px; height: 48px; } #grupos-lista .cresce { flex: 1; min-width: 0; overflow-wrap: anywhere; } #grupos-lista select { width: auto; }
 .alvos [aria-pressed=true] { color: var(--acao); } .alvos [aria-pressed=true] .foto { outline: 3px solid var(--acao); outline-offset: 1px; }
 #combate .arma { gap: .3rem; } .critico { text-align: center; white-space: pre-line; color: var(--acao); font: 700 1.6rem/1.2 Alegreya, Georgia, serif; } .critico:empty { display: none; }
 .rolagem { display: grid; grid-template-columns: 4rem 5.2rem minmax(0, 1fr); gap: .6rem; align-items: end; } .rolagem input, .rolagem select { min-height: 48px; padding: .4rem .6rem; }
@@ -223,7 +223,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=26">
+<link rel="stylesheet" href="visual.css?v=27">
 </head>
 <body>
 <header>
@@ -292,25 +292,25 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <button id="abrir-pedidos"></button>
     </div>
     <div class="bloco painel atalho">
-      <img src="visual/chat.webp?v=26" alt="">
+      <img src="visual/chat.webp?v=27" alt="">
       <h2>Chat</h2>
       <p class="suave">Todos na sala veem todas as mensagens.</p>
       <button id="abrir-chat">Abrir chat<span class="novas" hidden></span></button>
     </div>
     <div class="bloco painel atalho" id="painel-anotacoes" hidden>
-      <img src="visual/anotacoes.webp?v=26" alt="">
+      <img src="visual/anotacoes.webp?v=27" alt="">
       <h2>Anotações do mestre</h2>
       <p class="suave"><span class="sem-supervisao">Só você vê. </span>Os jogadores não veem nem o que está escrito sobre eles.</p>
       <button id="abrir-anotacoes">Abrir anotações</button>
     </div>
     <div class="bloco painel atalho">
-      <img src="visual/mapa.webp?v=26" alt="">
+      <img src="visual/mapa.webp?v=27" alt="">
       <h2>Mapa</h2>
       <p id="texto-mapa" class="suave"></p>
       <button id="abrir-mapa">Abrir mapa</button>
     </div>
     <div class="bloco painel atalho">
-      <img src="visual/manuais.webp?v=26" alt="">
+      <img src="visual/manuais.webp?v=27" alt="">
       <h2>Manuais</h2>
       <p class="suave">Regras, kits, vantagens e magias para consultar durante o jogo.</p>
       <button id="abrir-manuais">Abrir manuais</button>
@@ -363,7 +363,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <span id="rodape-pm" class="barra pm" role="img"><i></i><span></span></span>
   </button>
   <button id="abrir-mochila">
-    <img id="rodape-mochila" src="visual/mochila.webp?v=26" alt="">
+    <img id="rodape-mochila" src="visual/mochila.webp?v=27" alt="">
     Mochila
   </button>
 </nav>
@@ -424,6 +424,11 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <ul id="turnos-lista"></ul>
       <p id="turnos-texto" class="linhas" role="status"></p>
       <div id="turnos-acoes" class="bloco"></div>
+    </div>
+    <div id="combate-grupos" class="bloco" hidden>
+      <p id="grupos-texto" class="suave linhas"></p>
+      <ul id="grupos-lista"></ul>
+      <button type="button" id="grupos-voltar" class="leve largo">Voltar</button>
     </div>
     <form id="form-suporte">
       <label><span id="suporte-nome"></span><select name="ref"></select></label>
@@ -489,6 +494,16 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <p id="reforco-descricao" class="suave linhas"></p>
     <button class="largo" value="sim"></button>
     <button class="leve largo" value="nao">Não usar</button>
+  </form>
+</dialog>
+
+<dialog id="convite" aria-labelledby="convite-titulo">
+  <form id="form-convite">
+    <h2 id="convite-titulo">Convite para o grupo</h2>
+    <p class="erro aviso-janela" role="alert" hidden></p>
+    <div class="agressor"><img id="convite-foto" class="foto" alt=""><p id="convite-texto"></p></div>
+    <button class="largo" value="sim">Aceitar</button>
+    <button class="leve largo" value="nao">Recusar</button>
   </form>
 </dialog>
 
@@ -765,23 +780,23 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=26"></script>
-<script src="supabase.js?v=26"></script>
-<script src="dados.js?v=26"></script>
-<script src="voz.js?v=26"></script>
-<script src="elementos.js?v=26"></script>
-<script src="sons.js?v=26"></script>
-<script src="efeitos.js?v=26"></script>
-<script src="morte.js?v=26"></script>
-<script src="sofrer.js?v=26"></script>
-<script src="magias.js?v=26"></script>
-<script src="personagens.js?v=26"></script>
-<script src="mapa.js?v=26"></script>
-<script src="manuais.js?v=26"></script>
-<script src="chat.js?v=26"></script>
-<script src="anotacoes.js?v=26"></script>
-<script src="combate.js?v=26"></script>
-<script src="acoes.js?v=26"></script>
+<script src="config.js?v=27"></script>
+<script src="supabase.js?v=27"></script>
+<script src="dados.js?v=27"></script>
+<script src="voz.js?v=27"></script>
+<script src="elementos.js?v=27"></script>
+<script src="sons.js?v=27"></script>
+<script src="efeitos.js?v=27"></script>
+<script src="morte.js?v=27"></script>
+<script src="sofrer.js?v=27"></script>
+<script src="magias.js?v=27"></script>
+<script src="personagens.js?v=27"></script>
+<script src="mapa.js?v=27"></script>
+<script src="manuais.js?v=27"></script>
+<script src="chat.js?v=27"></script>
+<script src="anotacoes.js?v=27"></script>
+<script src="combate.js?v=27"></script>
+<script src="acoes.js?v=27"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -816,6 +831,8 @@ const ERROS = [
   ["FALTA_SUSTENTAR", "Primeiro responda se a magia continua."],
   ["SO_MESTRE_ENCHE", "Só o mestre enche Vida e Mana. Você pode usar uma poção ou magia de cura."],
   ["FALTA_INICIATIVA", "O combate só começa quando todos rolarem a iniciativa."],
+  ["JA_NO_GRUPO", "Vocês já estão no mesmo grupo."],
+  ["GRUPO_INVALIDO", "Escolha um grupo de 1 a 6."],
   ["REFORCO_PASSOU", "O combate seguiu antes da sua resposta. A magia não foi usada."],
   ["DEFESA_PENDENTE", "Falta resolver a defesa do último ataque."],
   ["TROCA_GASTA_TURNO", "Trocar de arma, escudo ou armadura gasta o turno. Use o botão Trocar na sua vez."],
@@ -1172,7 +1189,7 @@ function mostrarSoma() { const s = soma(); $("soma").textContent = `Soma no dado
 $("bonus").oninput = mostrarSoma;
 mostrarSoma();
 function comForma(botao, lados) {
-  botao.insertAdjacentHTML("afterbegin", `<img src="visual/d${lados}.webp?v=26" alt="">`);
+  botao.insertAdjacentHTML("afterbegin", `<img src="visual/d${lados}.webp?v=27" alt="">`);
   return botao;
 }
 $("botoes-dados").append(...[4, 6, 8, 10, 12, 20, 100].map(lados => comForma(criarBotao("d" + lados, "leve", "Rolar d" + lados, async () => {
