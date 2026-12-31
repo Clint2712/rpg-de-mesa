@@ -151,7 +151,7 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
     if (!gl.getProgramParameter(x, gl.LINK_STATUS)) return null;
     return prontos[nome] = { x, u: Object.fromEntries(["tela", "t", "p", "cor"].map(n => [n, gl.getUniformLocation(x, n)])) };
   }
-  const foto = (src, classe) => { const i = document.createElement("img"); i.className = classe; i.alt = ""; if (src) src(i); else i.src = "visual/jogador.webp?v=27"; return i; };
+  const foto = (src, classe) => { const i = document.createElement("img"); i.className = classe; i.alt = ""; if (src) src(i); else i.src = "visual/jogador.webp?v=28"; return i; };
   const dizer = (texto, menor) => { const d = document.createElement("div"); d.className = "texto"; if (menor) { const s = document.createElement("small"); s.textContent = menor; d.append(s); } d.append(texto); return d; };
   function porFigura(nome, o) {
     figura.className = "figura " + nome; figura.replaceChildren();
