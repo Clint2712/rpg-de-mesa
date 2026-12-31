@@ -39,6 +39,61 @@ function iniciarCombate() {
   // Muda a cada vez que chega um turno meu ou uma iniciativa para rolar: abre a janela uma vez só.
   const chaveTurno = () => faltaRolar().length ? `i ${turno.id} ${faltaRolar()[0].iniciativa.length}` : faltaMorte().length ? `m ${turno.id} ${turno.rodada} ${turno.vez}` : minhaVez() ? `v ${turno.id} ${turno.rodada} ${turno.vez}` : null;
 
+  // ---------- Grupos ----------
+  // Sem ninguém marcado, os jogadores são o grupo 1 e os NPCs o grupo 2. A ajuda vale dentro do grupo e o combate acaba quando sobra um.
+  const convite = $("convite"), respondidos = new Set(), chaveConvite = c => `${turno.id} ${c.de} ${c.para}`;
+  let convidando = null;
+  async function noGrupo(funcao, dados) { // sem fechar a janela
+    const id = idSala;
+    try { await pedir(sb.rpc(funcao, dados)); } finally { avisarSala(); await buscar(id); }
+  }
+  function desenharGrupos() {
+    const lista = turno ? turno.lista.filter(x => x.vejo) : [], eu = !mestre() && lista.find(x => x.meu), ul = $("grupos-lista");
+    $("combate-titulo").textContent = "Grupos";
+    $("grupos-texto").textContent = manda() ? "Quem está no mesmo grupo pode se ajudar com magias. O combate acaba quando sobrar um grupo de pé. Os grupos continuam no próximo combate."
+      : "Quem está no mesmo grupo pode se ajudar com magias. Chame quem você quer no seu. Pelos NPCs, o mestre responde.";
+    const chave = JSON.stringify([lista.map(x => [x.id, x.nome, x.foto, x.grupo]), turno && turno.convites, manda()]);
+    if (ul.dataset.chave === chave) return; // só troca quando mudou, para a lista não fechar debaixo do dedo
+    ul.dataset.chave = chave;
+    ul.replaceChildren(...lista.map(x => {
+      const li = document.createElement("li"), i = document.createElement("img"), n = document.createElement("span");
+      i.className = "foto"; i.alt = ""; personagens.porFoto(i, x.foto);
+      n.className = "cresce"; n.textContent = x.nome; li.append(i, n);
+      if (manda()) {
+        const s = document.createElement("select");
+        s.setAttribute("aria-label", `Grupo de ${x.nome}`);
+        s.append(...[1, 2, 3, 4, 5, 6].map(g => new Option(`Grupo ${g}`, g, g === x.grupo, g === x.grupo)));
+        s.onchange = () => executar(s, () => noGrupo("marcar_grupo", { p_personagem: x.personagem, p_grupo: +s.value }));
+        li.append(s);
+        return li;
+      }
+      const g = document.createElement("small"), foi = turno.convites.some(c => c.combatente === x.id && !c.recebo);
+      g.className = "suave"; g.textContent = `Grupo ${x.grupo}${x === eu ? ", você" : ""}`; n.append(document.createElement("br"), g);
+      if (eu && x.grupo !== eu.grupo) li.append(foi ? "Esperando" : criarBotao("Chamar", "leve", `Chamar ${x.nome} para o grupo`, () => noGrupo("chamar_para_grupo", { p_personagem: eu.personagem, p_combatente: x.id })));
+      return li;
+    }));
+  }
+  $("grupos-voltar").onclick = () => abrir("turnos");
+  // Um convite de cada vez, por cima do que estiver aberto. A caixinha da magia vem antes, porque o combate espera por ela.
+  function desenharConvite() {
+    const c = !supervisando && turno && !caixa.open && turno.convites.find(x => x.recebo && !respondidos.has(chaveConvite(x)));
+    if (!c) { if (convite.open) convite.close(); return; }
+    convidando = c;
+    personagens.porFoto($("convite-foto"), c.foto);
+    $("convite-texto").textContent = `${c.quem} chama ${mestre() ? c.chamado : "você"} para o mesmo grupo. ${mestre() ? "Se aceitar, os dois passam a poder se ajudar." : "Se aceitar, vocês passam a poder se ajudar."}`;
+    if (!convite.open) { avisar(null); convite.showModal(); }
+  }
+  convite.addEventListener("cancel", ev => ev.preventDefault());
+  $("form-convite").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const c = convidando, k = chaveConvite(c);
+    executar(ev.submitter, async () => {
+      respondidos.add(k);
+      try { await noGrupo("responder_convite", { p_de: c.de, p_para: c.para, p_aceita: ev.submitter.value === "sim" }); }
+      finally { respondidos.delete(k); }
+    });
+  });
+
   // ---------- Magia de reforço ----------
   // Ao abrir o ataque ou a defesa de um jogador, quem tem magia que aumenta ataque ou defesa responde se quer ajudar. Quem ajuda perde a próxima vez.
   const caixa = $("reforco"), ajuda = $("form-reforco");
@@ -47,7 +102,7 @@ function iniciarCombate() {
   const faltamAjudar = () => `Esperando ${juntar(reforco().esperando)} responder se ajuda com uma magia.`;
   async function pedirReforco() {
     const a = typeof vista === "number" && ataques.find(x => x.id === vista), p = ficha(vista === "atacar" ? atacante : a && esperaDefesa(a) ? a.alvo_id : null);
-    if (mestre() || !p || !combatente(p.id) || (vista === "atacar" && bloqueio(p.id))) return;
+    if (supervisando || !p || !combatente(p.id) || (vista === "atacar" && bloqueio(p.id))) return;
     const id = idSala;
     pedindo = true; mostrarEspera();
     try {
@@ -80,9 +135,9 @@ function iniciarCombate() {
     if (!lista.length || supervisando) { if (caixa.open) caixa.close(); return; }
     const r = reforco(), c = ajuda.elements.ref, antes = c.value, nova = caixa.dataset.chave !== r.chave || !caixa.open;
     if (nova) { caixa.dataset.chave = r.chave; avisar(null); }
-    const eu = r.meu;
-    $("reforco-titulo").textContent = eu ? "Usar magia para se proteger?" : `Ajudar ${r.para}?`;
-    $("reforco-texto").textContent = `${eu ? "Você foi atacado" : r.momento === "ataque" ? `${r.para} vai atacar` : `${r.para} foi atacado`}. Se usar a magia agora, você perde a sua próxima vez.`;
+    const eu = r.ajudar.eu, npc = r.ajudar.npc;
+    $("reforco-titulo").textContent = npc ? eu ? `${npc}: usar magia para se proteger?` : `${npc}: ajudar ${r.para}?` : eu ? "Usar magia para se proteger?" : `Ajudar ${r.para}?`;
+    $("reforco-texto").textContent = `${eu && !npc ? "Você foi atacado" : r.momento === "ataque" ? `${r.para} vai atacar` : `${r.para} foi atacado`}. Se usar a magia agora, ${npc || "você"} perde a ${npc ? "" : "sua "}próxima vez.`;
     personagens.porFoto($("reforco-foto"), r.foto);
     c.replaceChildren(...lista.map(e => new Option(e.nome, ref(e))));
     if (!nova && lista.some(e => ref(e) === antes)) c.value = antes;
@@ -93,7 +148,7 @@ function iniciarCombate() {
   function descreverReforco() {
     const e = minhaMagia().find(x => ref(x) === ajuda.elements.ref.value), p = e && ficha(reforco().ajudar.personagem);
     if (!e) return;
-    $("reforco-descricao").textContent = `${personagens.efeito(e)}. Custa ${e.pm || 0} de Mana e você tem ${p.dados.pm ?? 0}.`;
+    $("reforco-descricao").textContent = `${personagens.efeito(e)}. Custa ${e.pm || 0} de Mana e ${reforco().ajudar.npc || "você"} tem ${p.dados.pm ?? 0}.`;
     ajuda.querySelector("[value=sim]").textContent = `Usar ${e.nome}`;
   }
   ajuda.elements.ref.onchange = descreverReforco;
@@ -140,7 +195,7 @@ function iniciarCombate() {
     ({ ataques, fichas } = novo); turno = novoTurno;
     if (supervisando) { for (const a of ataques) a.defendo = false; for (const x of turno ? turno.lista : []) x.meu = false; }
     telaDeSofrimento();
-    desenharReforco();
+    desenharReforco(); desenharConvite();
     if (primeira) for (const a of ataques) if (a.estado !== "esperando") vistos.add(chave(a));
     primeira = false;
     const n = ataques.filter(esperaDefesa).length + (chaveTurno() ? 1 : 0), aviso = $("mapa-abrir-combate").querySelector(".novas");
@@ -149,6 +204,7 @@ function iniciarCombate() {
     refazerConta();
     if (typeof vista === "number") desenhar();
     else if (vista && vista !== "atacar" && defesa) abrir(defesa.id);
+    else if (vista === "grupos") { if (turno) desenhar(); else janela.close(); }
     else if (vista && vista !== "turnos" && turno && (!agindo() || bloqueio(agindo()))) abrir("turnos"); // a vez passou enquanto a pessoa escolhia
     else if (vista === "turnos" && !turno && !manda()) janela.close();
     else if (vista === "atacar") desenharPendentes();
@@ -490,6 +546,7 @@ function iniciarCombate() {
       } else if (vez && manda() && !turno.pendente) acoes.push(larga(`Passar a vez de ${vez.nome}`, "leve", () => agir("passar_vez", { p_sala: sala.id })));
     }
     for (const a of ataques.filter(x => x.estado === "esperando")) if (a.defendo || mestre()) acoes.unshift(larga(a.defendo ? `Defender ${a.alvo} do ataque de ${a.atacante}` : `Ver o ataque de ${a.atacante}`, a.defendo ? "" : "leve", async () => abrir(a.id)));
+    if (!supervisando && turno.lista.length > 1) acoes.push(larga(manda() ? "Marcar os grupos" : "Grupos", "leve", async () => abrir("grupos")));
     const ultimo = ataques.findLast(a => a.estado === "resolvido");
     if (vez && ultimo) acoes.push(larga("Ver o último resultado", "leve", async () => abrir(ultimo.id)));
     if (manda()) acoes.push(larga("Encerrar combate", "perigo", async () => {
@@ -594,9 +651,9 @@ function iniciarCombate() {
     const a = typeof vista === "number" && ataques.find(x => x.id === vista), defesa = !!a && esperaDefesa(a);
     if (typeof vista === "number" && !a) { janela.close(); return; } // a ficha foi apagada
     iniciar.hidden = $("combate-turnos").hidden = true; $("combate-morrendo").replaceChildren();
-    suporte.hidden = !SUPORTE[vista]; trocar.hidden = vista !== "trocar";
+    suporte.hidden = !SUPORTE[vista]; trocar.hidden = vista !== "trocar"; $("combate-grupos").hidden = vista !== "grupos";
     atacar.hidden = vista !== "atacar"; defender.hidden = !defesa; $("combate-resultado").hidden = !a || defesa;
-    if (vista === "turnos") desenharTurnos(); else if (!suporte.hidden) desenharSuporte(); else if (!trocar.hidden) $("combate-titulo").textContent = "Trocar"; else if (!a) desenharAtacar(); else if (defesa) desenharDefesa(a); else desenharResultado(a);
+    if (vista === "turnos") desenharTurnos(); else if (vista === "grupos") desenharGrupos(); else if (!suporte.hidden) desenharSuporte(); else if (!trocar.hidden) $("combate-titulo").textContent = "Trocar"; else if (!a) desenharAtacar(); else if (defesa) desenharDefesa(a); else desenharResultado(a);
   }
 
   // ---------- Ações ----------
@@ -670,7 +727,7 @@ function iniciarCombate() {
     comecar(qual, personagem, peca) { agente = personagem; alvo = ajudado = peca; abrir(qual); },
     entrar(id) { idSala = id; primeira = true; },
     sair() {
-      idSala = null; sofrer({}); if (caixa.open) caixa.close();
+      idSala = null; sofrer({}); if (caixa.open) caixa.close(); if (convite.open) convite.close();
       if (janela.open) janela.close();
       ataques = []; fichas = {}; vistos.clear(); vista = turno = agente = atacante = alvo = mostrarDepois = participantes = null;
     }
