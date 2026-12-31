@@ -8,6 +8,8 @@ function iniciarCombate() {
   let recebido = null;            // o que acabou de chegar do servidor e ainda espera o dado parar
   let vista = null;               // "turnos", "atacar", "magia", "item", "trocar" ou o número do ataque que está na tela
   let mostrarDepois = null;       // o ataque que acabei de fazer, para voltar à tela quando o dado parar
+  let premiados = [];             // jogadores do combate que acabou, até o mestre dar a experiência
+  const premio = $("premio");
   let golpe = null, fim = null, mortos = new Set(); // o que já virou animação
   const vistos = new Set();       // o que já foi mostrado, por ataque e estado
   const armas = new Map();        // o que cada personagem usou por último no ataque e na defesa, para não digitar de novo
@@ -245,6 +247,11 @@ function iniciarCombate() {
       await filaRolagens;
       if (idSala !== id || pedido !== meu) return;
     }
+    // Os jogadores venceram o combate que estava valendo: o mestre dá a experiência a quem lutou.
+    if (manda() && turno && novo.fim && novo.fim.id === turno.id) {
+      const jogadores = turno.lista.filter(x => !x.npc);
+      if (novo.fim.vencedores.some(v => jogadores.some(j => j.nome === v.nome && j.foto === v.foto))) premiados = jogadores;
+    }
     ({ ataques, fichas } = novo); turno = novoTurno;
     if (supervisando) { for (const a of ataques) a.defendo = false; for (const x of turno ? turno.lista : []) x.meu = false; }
     telaDeSofrimento();
@@ -268,6 +275,7 @@ function iniciarCombate() {
     else proximo();
     mostrarDepois = null;
     mostrarEspera();
+    premiar();
   }
   // As animações que a sala toda vê: o golpe ou a defesa, quem morreu e quem venceu. Ao entrar na sala, o que já aconteceu não repete.
   const DESENHO = { perfuracao: "furo", fogo: "bola" };
@@ -282,11 +290,38 @@ function iniciarCombate() {
     golpe = g ? g.id : golpe; fim = n.fim && n.fim.id; mortos = new Set(n.mortos.map(m => m.id));
     return l;
   }
+  // Só aparece depois do último resultado e não interrompe outra janela.
+  function premiar() {
+    if (!premiados.length || premio.open || vista && vista !== "turnos" || [...document.querySelectorAll("dialog[open]")].some(d => d.id !== "mapa" && d !== janela)) return;
+    $("premio-lista").replaceChildren(...premiados.map(x => {
+      const l = document.createElement("label"), img = document.createElement("img"), nome = document.createElement("span"), n = document.createElement("input");
+      img.className = "foto"; img.alt = ""; personagens.porFoto(img, x.foto);
+      nome.className = "cresce"; nome.textContent = x.nome;
+      Object.assign(n, { type: "number", name: x.personagem, min: 0, max: 9999, step: 1, inputMode: "numeric", placeholder: "0" });
+      l.append(img, nome, n);
+      return l;
+    }));
+    avisar(null);
+    premio.showModal();
+  }
+  premio.addEventListener("close", () => { premiados = []; });
+  $("form-premio").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const id = idSala, campos = [...$("premio-lista").querySelectorAll("input")];
+    executar(ev.submitter || ev.target.querySelector("button"), async () => {
+      try {
+        // Limpa cada campo ao salvar: se um falhar, tentar de novo não dá duas vezes aos outros.
+        for (const c of campos) if (c.valueAsNumber > 0) { await pedir(sb.rpc("dar_experiencia", { p_personagem: c.name, p_quantidade: c.valueAsNumber })); c.value = ""; }
+        premio.close();
+      } finally { avisarSala(); await personagens.buscar(id); }
+    });
+  });
   // Mostra sozinho o ataque que espera a minha defesa ou o resultado que acabou de sair.
   function proximo() {
     const a = ataques.find(x => !vistos.has(chave(x)) && esperaDefesa(x)) || ataques.find(x => !vistos.has(chave(x)) && x.estado === "resolvido");
     if (a) abrir(a.id);
     else if (chaveTurno() && !vistos.has(chaveTurno())) abrir("turnos");
+    else premiar();
   }
   function abrir(qual) {
     const outra = vista !== qual;
@@ -804,7 +839,7 @@ function iniciarCombate() {
     comecar(qual, personagem, peca) { agente = personagem; alvo = ajudado = peca; abrir(qual); },
     entrar(id) { idSala = id; primeira = true; },
     sair() {
-      idSala = null; sofrer({}); if (caixa.open) caixa.close(); if (convite.open) convite.close();
+      idSala = null; sofrer({}); if (caixa.open) caixa.close(); if (convite.open) convite.close(); if (premio.open) premio.close(); premiados = [];
       if (janela.open) janela.close();
       ataques = []; fichas = {}; vistos.clear(); vista = turno = recebido = agente = atacante = alvo = mostrarDepois = participantes = null;
     }
