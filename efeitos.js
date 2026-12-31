@@ -140,9 +140,9 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
       float fa=max(fagulha(u,12.,1.1,.16),fagulha(u,21.,1.9,.14));c+=vec3(1.,.72,.30)*fa;return vec4(c,.93*f);}`
   };
   const CORES = { fogo: [1, .36, .08], agua: [.12, .55, .95], ar: [.62, .92, .95], terra: [.62, .44, .2], luz: [1, .82, .3], trevas: [.55, .16, .85], arcano: [.45, .4, 1] };
-  const ESCUDO = `<img src="visual/escudo.webp?v=32" alt="">`, LOURO = `<img class="louro" src="visual/louro.webp?v=32" alt="">`;
+  const ESCUDO = `<img src="visual/escudo.webp?v=33" alt="">`, LOURO = `<img class="louro" src="visual/louro.webp?v=33" alt="">`;
   // O escudo e o louro já ficam guardados antes do primeiro combate.
-  addEventListener("load", () => setTimeout(() => { for (const n of ["escudo", "louro"]) new Image().src = `visual/${n}.webp?v=32`; }, 3000));
+  addEventListener("load", () => setTimeout(() => { for (const n of ["escudo", "louro"]) new Image().src = `visual/${n}.webp?v=33`; }, 3000));
   const DURA = { vencedor: 4200, bola: 1900, raio: 1700, escudo: 1700, barreira: 1800, esquiva: 1500, arcano: 1900 };
 
   let caixa, quadro, gl, figura, vez = 0;
@@ -152,7 +152,7 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
     estilo.textContent = `#efeito{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;color:#fff;overflow:hidden;pointer-events:none}
 #efeito canvas{position:absolute;inset:0;width:100%;height:100%}
 #efeito .figura{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;font:700 2.2rem/1.1 Alegreya,Georgia,serif;text-shadow:0 2px 10px #000,0 0 3px #000}
-#efeito .figura small{display:flex;align-items:center;justify-content:center;gap:.6rem;font-size:1.25rem;color:#ffd98c}#efeito .figura small::before,#efeito .figura small::after{content:"";width:46px;aspect-ratio:168/62;background:url("visual/floreio.webp?v=32") center/contain no-repeat}#efeito .figura small::after{scale:-1 1}
+#efeito .figura small{display:flex;align-items:center;justify-content:center;gap:.6rem;font-size:1.25rem;color:#ffd98c}#efeito .figura small::before,#efeito .figura small::after{content:"";width:46px;aspect-ratio:168/62;background:url("visual/floreio.webp?v=33") center/contain no-repeat}#efeito .figura small::after{scale:-1 1}
 #efeito .redonda{border-radius:50%;object-fit:cover;border:4px solid #c79446;box-shadow:0 0 0 2px #2b1a06,inset 0 0 0 1px #ffe9ac,0 0 0 4px #8a5f24,0 0 0 5px #1c1006,0 10px 30px #000c;background:#28453c}
 #efeito .escudo img{width:min(58vw,40vh,300px);filter:drop-shadow(0 14px 22px #000c);animation:ef-escudo 1.7s both}
 @keyframes ef-escudo{0%{transform:translateY(60%) scale(.5) rotate(-14deg);opacity:0}18%{transform:none;opacity:1}29%{transform:none}33%{transform:scale(.9) rotate(3deg);filter:brightness(1.9) drop-shadow(0 14px 22px #000c)}48%,76%{transform:none;opacity:1}100%{transform:scale(1.06);opacity:0}}
@@ -194,7 +194,7 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
     quadro.width = innerWidth * escala; quadro.height = innerHeight * escala;
     gl.viewport(0, 0, quadro.width, quadro.height); gl.uniform2f(x.u.tela, quadro.width, quadro.height);
   }
-  const foto = (src, classe) => { const i = document.createElement("img"); i.className = classe; i.alt = ""; if (src) src(i); else i.src = "visual/jogador.webp?v=32"; return i; };
+  const foto = (src, classe) => { const i = document.createElement("img"); i.className = classe; i.alt = ""; if (src) src(i); else i.src = "visual/jogador.webp?v=33"; return i; };
   const dizer = (texto, menor) => { const d = document.createElement("div"); d.className = "texto"; if (menor) { const s = document.createElement("small"); s.textContent = menor; d.append(s); } d.append(texto); return d; };
   function porFigura(nome, o) {
     figura.className = "figura " + nome; figura.replaceChildren();

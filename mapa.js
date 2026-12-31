@@ -9,6 +9,7 @@ function iniciarMapa() {
   let traco = null, medida = null, casas = null;
   const dedos = new Map();
   let gesto = null;
+  let combinada = null, espera = null, quadro = 0; // combinada: parte do mapa que o mestre mostra a todos
   const mestre = comoMestre; // quem supervisiona vê o mesmo, sem os botões que mudam algo
   const aberto = () => $("mapa").open;
   const naTela = el => el.getBoundingClientRect();
@@ -24,11 +25,10 @@ function iniciarMapa() {
     if (novo && m && novo.marca === m.marca) return;
     const outro = !novo || !m || novo.id !== m.id;
     const outraGrade = !outro && ["colunas", "dx", "dy"].some(c => novo[c] !== m[c]);
-    const tinhaPeca = !!m && m.pecas.some(p => p.minha);
     m = novo;
     if (outro || outraGrade) { selecionada = medida = null; largar(); }
     if (m && !m.pecas.some(p => p.id === selecionada)) selecionada = null;
-    if (m && (outro || (!mestre() && !tinhaPeca && m.pecas.some(p => p.minha)))) enquadrar(); // o jogador é levado até a peça dele
+    if (m && outro) enquadrar();
     desenhar();
   }
   // Aplica já na tela, manda ao servidor e avisa os outros.
@@ -58,12 +58,11 @@ function iniciarMapa() {
   const alto = () => m.altura / m.largura;
   function menorLargura() { const r = naTela(area); return Math.min(r.width - 56, r.height / alto()); }
   function enquadrar() {
-    const r = naTela(area), cabe = menorLargura(), minha = !mestre() && m.pecas.find(p => p.minha);
+    if (!mestre() || (combinada && combinada.mapa === m.id)) { cancelAnimationFrame(quadro); visao = visaoDoMestre(); return; }
+    const r = naTela(area), cabe = menorLargura();
     visao.l = m.tipo === "mundo" ? cabe : Math.max(cabe, Math.min(m.colunas * 56, r.height / alto()));
-    const x = minha ? (minha.x + .5 - m.dx) / m.colunas : .5, y = minha ? (minha.y + .5 - m.dy) / m.colunas : alto() / 2;
-    visao.x = visao.l <= r.width - 56 ? 52 + (r.width - 56 - visao.l) / 2 : r.width / 2 - x * visao.l;
-    visao.y = r.height / 2 - y * visao.l;
-    if (visao.l * alto() <= r.height) visao.y = (r.height - visao.l * alto()) / 2;
+    visao.x = visao.l <= r.width - 56 ? 52 + (r.width - 56 - visao.l) / 2 : (r.width - visao.l) / 2;
+    visao.y = (r.height - visao.l * alto()) / 2;
     limitar();
   }
   // Nunca deixa o mapa sair da tela.
@@ -80,6 +79,44 @@ function iniciarMapa() {
     const l = Math.max(menorLargura() * .9, Math.min(m.colunas * 130, visao.l * fator)), f = l / visao.l;
     visao.x = cx - (cx - visao.x) * f; visao.y = cy - (cy - visao.y) * f; visao.l = l;
   }
+  // ---------- O zoom do mestre vale para todos ----------
+  // O mestre manda a parte do mapa que está vendo, em frações da imagem; cada tela mostra essa parte inteira.
+  function compartilhar() {
+    if (espera || supervisando || !mestre() || !aberto() || !m || !m.mostrado) return;
+    const r = naTela(area), fracao = v => Math.round(Math.max(0, Math.min(1, v)) * 10000) / 10000, h = visao.l * alto();
+    const nova = { mapa: m.id, x: fracao((52 - visao.x) / visao.l), y: fracao(-visao.y / h), ateX: fracao((r.width - visao.x) / visao.l), ateY: fracao((r.height - visao.y) / h) };
+    if (JSON.stringify(nova) === JSON.stringify(combinada)) return;
+    combinada = nova;
+    enviarVisao();
+    espera = setTimeout(() => { espera = null; compartilhar(); }, 150);
+  }
+  function enviarVisao() { if (canal && combinada) canal.send({ type: "broadcast", event: "visao", payload: combinada }); }
+  function pedirVisao() { if (canal && !mestre() && aberto()) canal.send({ type: "broadcast", event: "pedir-visao", payload: {} }); }
+  function visaoDoMestre() {
+    const v = combinada && combinada.mapa === m.id ? combinada : { x: 0, y: 0, ateX: 1, ateY: 1 }; // sem o mestre, o mapa inteiro
+    const r = naTela(area), livre = r.width - 52, antes = visao;
+    const l = Math.min(livre / Math.max(.01, v.ateX - v.x), r.height / (Math.max(.01, v.ateY - v.y) * alto()));
+    visao = { l, x: 52 + livre / 2 - (v.x + v.ateX) / 2 * l, y: r.height / 2 - (v.y + v.ateY) / 2 * l * alto() };
+    limitar();
+    const alvo = visao;
+    visao = antes;
+    return alvo;
+  }
+  function receberVisao(v) {
+    if (mestre()) return;
+    combinada = v;
+    if (!m || !aberto() || v.mapa !== m.id) return;
+    cancelAnimationFrame(quadro);
+    const de = visao, alvo = visaoDoMestre(), inicio = performance.now();
+    const passo = agora => {
+      const t = Math.max(0, Math.min(1, (agora - inicio) / 180)), entre = c => de[c] + (alvo[c] - de[c]) * t;
+      if (!m || !aberto()) return;
+      visao = { x: entre("x"), y: entre("y"), l: entre("l") };
+      posicionar();
+      if (t < 1) quadro = requestAnimationFrame(passo);
+    };
+    quadro = requestAnimationFrame(passo);
+  }
   const noMapa = p => ({ x: (p.x - visao.x) / casa() + m.dx, y: (p.y - visao.y) / casa() + m.dy }); // em quadrados
   const dentro = c => c.x >= m.dx && c.y >= m.dy && c.x <= m.colunas + m.dx && c.y <= m.colunas * alto() + m.dy;
 
@@ -89,6 +126,7 @@ function iniciarMapa() {
     cena.style.width = visao.l + "px"; cena.style.height = visao.l * alto() + "px";
     cena.style.setProperty("--casa", casa() + "px");
     if (medida) desenharMedida();
+    compartilhar();
   }
   function desenhar() {
     if (!sala || !aberto()) return;
@@ -234,6 +272,7 @@ function iniciarMapa() {
     if (!antes || !m) return;
     const p = ponto(ev);
     if (gesto === "pinca") {
+      if (!mestre()) return; // só o mestre mexe no mapa
       const outro = [...dedos].find(([id]) => id !== ev.pointerId);
       dedos.set(ev.pointerId, p);
       if (!outro) return;
@@ -248,7 +287,7 @@ function iniciarMapa() {
     gesto.andou = true;
     dedos.set(ev.pointerId, p);
     const c = noMapa(p);
-    if (ferramenta === "mover") { visao.x += p.x - antes.x; visao.y += p.y - antes.y; limitar(); posicionar(); }
+    if (ferramenta === "mover") { if (!mestre()) return; visao.x += p.x - antes.x; visao.y += p.y - antes.y; limitar(); posicionar(); }
     else if (ferramenta === "regua" && medida && dentro(c)) { medida.ate = c; desenharMedida(); }
     else if (ferramenta === "desenhar" && traco) riscarAte(c);
     else if (ferramenta === "nevoa" && casas) { // preenche o caminho, mesmo com o dedo rápido
@@ -279,13 +318,15 @@ function iniciarMapa() {
   area.addEventListener("wheel", ev => {
     if (!m || ev.target.closest("#mapa-tira, #mapa-barra")) return;
     ev.preventDefault();
+    if (!mestre()) return;
     const p = ponto(ev);
     aproximar(Math.exp(-ev.deltaY / 400), p.x, p.y); limitar(); posicionar();
   }, { passive: false });
   let tamanho = null;
   new ResizeObserver(() => { // ao girar o celular, o meio da tela continua no meio
     const r = naTela(area);
-    if (m && aberto()) { if (tamanho) { visao.x += (r.width - tamanho.width) / 2; visao.y += (r.height - tamanho.height) / 2; } limitar(); posicionar(); }
+    if (m && aberto() && !mestre()) { enquadrar(); posicionar(); }
+    else if (m && aberto()) { if (tamanho) { visao.x += (r.width - tamanho.width) / 2; visao.y += (r.height - tamanho.height) / 2; } limitar(); posicionar(); }
     tamanho = r;
   }).observe(area);
 
@@ -342,6 +383,7 @@ function iniciarMapa() {
     ferramenta = "mover"; m = null; imagemDe = null;
     $("mapa").showModal();
     desenhar();
+    pedirVisao();
     await buscar(idSala);
   }
   $("mapa").addEventListener("close", () => {
@@ -538,6 +580,11 @@ function iniciarMapa() {
     esconder: p => mudar("esconder_peca", { p_peca: p.id, p_oculta: !p.oculta }),
     tirar: p => mudar("tirar_peca", { p_peca: p.id }),
     entrar(id) { idSala = id; },
-    sair() { if (aberto()) $("mapa").close(); idSala = escolhido = null; }
+    ouvir() {
+      canal.on("broadcast", { event: "visao" }, ev => receberVisao(ev.payload));
+      canal.on("broadcast", { event: "pedir-visao" }, () => { if (mestre()) enviarVisao(); });
+    },
+    pedirVisao,
+    sair() { if (aberto()) $("mapa").close(); clearTimeout(espera); idSala = escolhido = combinada = espera = null; }
   };
 }
