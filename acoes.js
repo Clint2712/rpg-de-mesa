@@ -4,19 +4,20 @@ function iniciarAcoes() {
   const janela = $("acoes"), oferta = $("oferta");
   let idSala = null, ofertas = [], peca = null, pedido = 0;
   const vistas = new Set(); // ofertas que já apareceram na tela
+  const chave = t => t.id + (t.autorizo ? " mestre" : "");
   const mestre = comoMestre;
 
   async function buscar(id) {
     if (idSala !== id) return;
     const meu = ++pedido, novas = await pedir(sb.rpc("ver_transferencias", { p_sala: id }));
     if (idSala !== id || pedido !== meu) return;
-    ofertas = supervisando ? novas.map(t => ({ ...t, recebo: false })) : novas;
+    ofertas = supervisando ? novas.map(t => ({ ...t, recebo: false, autorizo: false })) : novas;
     personagens.desenhar(); // a mochila aberta mostra as ofertas
     if (janela.open) desenhar();
-    const n = ofertas.find(t => t.recebo && !vistas.has(t.id));
-    // Não interrompe quem está no meio de outra janela: aparece quando ela fechar.
+    const n = ofertas.find(t => (t.recebo || t.autorizo) && !vistas.has(chave(t)));
+    // Não interrompe quem está no meio de outra janela, a não ser a ordem de turnos: aparece quando ela fechar.
     if (oferta.open) desenharOferta();
-    else if (n && [...document.querySelectorAll("dialog[open]")].every(d => d.id === "mapa")) { desenharOferta(); oferta.showModal(); }
+    else if (n && [...document.querySelectorAll("dialog[open]")].every(d => d.id === "mapa" || d.id === "combate" && !$("combate-turnos").hidden)) { desenharOferta(); oferta.showModal(); }
   }
 
   // ---------- Ofertas ----------
@@ -29,9 +30,11 @@ function iniciarAcoes() {
     };
     s.className = "cresce"; b.textContent = `${t.item.nome} (${t.qtd})`;
     n.textContent = [personagens.resumo(t.item), t.item.descricao].filter(Boolean).join(". ");
-    if (t.recebo) s.append(`${t.de_nome} oferece ${mestre() ? `a ${t.para_nome} ` : ""}`, b, n);
-    else s.append(b, ` para ${t.para_nome}, esperando a resposta`);
-    li.append(s, ...t.recebo ? [criarBotao("Aceitar", "", `Aceitar ${t.item.nome}`, responder(true)), criarBotao("Recusar", "leve", `Recusar ${t.item.nome}`, responder(false))]
+    if (t.autorizo) s.append(`${t.de_nome} quer entregar a ${t.para_nome} `, b, n);
+    else if (t.recebo) s.append(`${t.de_nome} oferece ${mestre() ? `a ${t.para_nome} ` : ""}`, b, n);
+    else s.append(b, ` para ${t.para_nome}, esperando ${t.falta_mestre ? "o mestre autorizar" : "a resposta"}`);
+    li.append(s, ...t.autorizo ? [criarBotao("Autorizar", "", `Autorizar a entrega de ${t.item.nome}`, responder(true)), criarBotao("Não autorizar", "leve", `Não autorizar a entrega de ${t.item.nome}`, responder(false))]
+      : t.recebo ? [criarBotao("Aceitar", "", `Aceitar ${t.item.nome}`, responder(true)), criarBotao("Recusar", "leve", `Recusar ${t.item.nome}`, responder(false))]
       : supervisando ? [] : [criarBotao("Desistir", "leve", `Desistir de entregar ${t.item.nome}`, responder(false))]);
     return li;
   }
@@ -43,8 +46,9 @@ function iniciarAcoes() {
     ul.replaceChildren(...lista.map(linha));
   }
   function desenharOferta() {
-    const lista = ofertas.filter(t => t.recebo);
-    for (const t of lista) vistas.add(t.id);
+    const lista = ofertas.filter(t => t.recebo || t.autorizo);
+    for (const t of lista) vistas.add(chave(t));
+    $("oferta-titulo").textContent = lista.length && lista.every(t => t.autorizo) ? "Autorizar a troca" : "Item oferecido";
     trocar($("oferta-lista"), lista);
     if (!lista.length && oferta.open) oferta.close();
   }

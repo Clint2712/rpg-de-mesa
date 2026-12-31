@@ -3,7 +3,7 @@
 :root {
   --mesa: #08161a; --painel: #11262c; --claro: #1b3b44; --linha: #6a5a3e; --borda: #9a7c4a; --texto: #f3e8d0; --ouro: #e9bd72; --suave: #b5c0b6;
   --acao: #ecb75a; --na-acao: #2c1503; --jogador: #84c8f4; --perigo: #ffa08c;
-  --cena: url("visual/lua.webp?v=35"); --cor: url("visual/cor-lua.webp?v=35"); --lugar: 42% 40% / cover; --moldura: url("visual/moldura-lua.webp?v=35"); --tom: none;
+  --cena: url("visual/lua.webp?v=37"); --cor: url("visual/cor-lua.webp?v=37"); --lugar: 42% 40% / cover; --moldura: url("visual/moldura-lua.webp?v=37"); --tom: none;
   --relevo-ouro: inset 0 1.5px 0 #fff3c4, inset 0 -3px 3px #7a470a99, 0 1px 0 #000, 0 4px 5px #0009, 0 7px 14px #0006;
   --friso: inset 0 -1px 0 #1c0f03, inset 0 -2px 0 #6b430f, inset 0 -4px 0 #d39b3f, inset 0 -5px 0 #ffe9ad, inset 0 -6px 0 #2b1704, 0 6px 10px #000b;
   --friso-cima: inset 0 1px 0 #2b1704, inset 0 2px 0 #ffe9ad, inset 0 4px 0 #c98f34, inset 0 5px 0 #6b430f, inset 0 6px 0 #1c0f03, inset 0 14px 12px -6px #000a, 0 -8px 16px #0008;
@@ -11,31 +11,31 @@
 }
 body:has(#tela-sala:not([hidden])), #dados-mapa {
   --mesa: #0f0d0c; --painel: #1c1815; --claro: #2e241c; --linha: #5d4a32; --borda: #9a7c4a; --suave: #c5b8a2;
-  --cena: url("visual/dragao.webp?v=35"); --cor: url("visual/cor-dragao.webp?v=35"); --lugar: 50% 12% / cover; --moldura: url("visual/moldura-dragao.webp?v=35"); --tom: grayscale(.8) brightness(.45);
+  --cena: url("visual/dragao.webp?v=37"); --cor: url("visual/cor-dragao.webp?v=37"); --lugar: 50% 12% / cover; --moldura: url("visual/moldura-dragao.webp?v=37"); --tom: grayscale(.8) brightness(.45);
 }
 #mapa {
-  --mesa: #08161a; --painel: #0e2b2c; --claro: #17464a; --linha: #6a5a3e; --borda: #9a7c4a; --suave: #b5c0b6; --cena: url("visual/lua.webp?v=35"); --cor: url("visual/cor-lua.webp?v=35"); --lugar: 42% 40% / cover;
+  --mesa: #08161a; --painel: #0e2b2c; --claro: #17464a; --linha: #6a5a3e; --borda: #9a7c4a; --suave: #b5c0b6; --cena: url("visual/lua.webp?v=37"); --cor: url("visual/cor-lua.webp?v=37"); --lugar: 42% 40% / cover;
 }
 #manuais, #leitor, #anotacoes {
-  --mesa: #070d1b; --painel: #122039; --claro: #1c3050; --linha: #5f5540; --borda: #9a7c4a; --suave: #b7c0cf; --cena: url("visual/mago.webp?v=35"); --cor: url("visual/cor-mago.webp?v=35"); --lugar: 50% 22% / cover;
+  --mesa: #070d1b; --painel: #122039; --claro: #1c3050; --linha: #5f5540; --borda: #9a7c4a; --suave: #b7c0cf; --cena: url("visual/mago.webp?v=37"); --cor: url("visual/cor-mago.webp?v=37"); --lugar: 50% 22% / cover;
 }
 #chat {
-  --mesa: #15100b; --painel: #2a2119; --claro: #3f3124; --linha: #6a563a; --borda: #9a7c4a; --suave: #cdbda2; --cena: url("visual/duende.webp?v=35"); --cor: url("visual/cor-duende.webp?v=35"); --lugar: 50% 14% / cover;
+  --mesa: #15100b; --painel: #2a2119; --claro: #3f3124; --linha: #6a563a; --borda: #9a7c4a; --suave: #cdbda2; --cena: url("visual/duende.webp?v=37"); --cor: url("visual/cor-duende.webp?v=37"); --lugar: 50% 14% / cover;
 }
 #ficha, #foto {
-  --mesa: #0d1517; --painel: #1a262a; --claro: #29393e; --linha: #6a5a3e; --borda: #9a7c4a; --suave: #bfc0b3; --cena: url("visual/orc.webp?v=35"); --cor: url("visual/cor-orc.webp?v=35"); --lugar: 50% 20% / cover;
+  --mesa: #0d1517; --painel: #1a262a; --claro: #29393e; --linha: #6a5a3e; --borda: #9a7c4a; --suave: #bfc0b3; --cena: url("visual/orc.webp?v=37"); --cor: url("visual/cor-orc.webp?v=37"); --lugar: 50% 20% / cover;
 }
 #mochila, #editor, #pecas, #mapas, #mapa-form {
-  --mesa: #09140d; --painel: #15271c; --claro: #254029; --linha: #5f5a38; --borda: #9a7c4a; --suave: #bccab0; --cena: url("visual/elfa.webp?v=35"); --cor: url("visual/cor-elfa.webp?v=35"); --lugar: 50% 12% / cover;
+  --mesa: #09140d; --painel: #15271c; --claro: #254029; --linha: #5f5a38; --borda: #9a7c4a; --suave: #bccab0; --cena: url("visual/elfa.webp?v=37"); --cor: url("visual/cor-elfa.webp?v=37"); --lugar: 50% 12% / cover;
 }
 
 #magias, #pedidos {
-  --mesa: #08101a; --painel: #14212e; --claro: #213547; --linha: #5f5540; --borda: #9a7c4a; --suave: #b9c4cc; --cena: url("visual/coruja.webp?v=35"); --cor: url("visual/cor-coruja.webp?v=35"); --lugar: 50% 42% / cover;
+  --mesa: #08101a; --painel: #14212e; --claro: #213547; --linha: #5f5540; --borda: #9a7c4a; --suave: #b9c4cc; --cena: url("visual/coruja.webp?v=37"); --cor: url("visual/cor-coruja.webp?v=37"); --lugar: 50% 42% / cover;
 }
 
-#pedidos { --mesa: #0f0d0c; --painel: #1c1815; --claro: #2e241c; --linha: #5d4a32; --suave: #c5b8a2; --cor: url("visual/cor-dragao.webp?v=35"); }
+#pedidos { --mesa: #0f0d0c; --painel: #1c1815; --claro: #2e241c; --linha: #5d4a32; --suave: #c5b8a2; --cor: url("visual/cor-dragao.webp?v=37"); }
 #combate, #acoes, #reforco, #convite, #oferta, #dados-mapa, #confirma, #rolando .prazo {
-  --mesa: #16070a; --painel: #391014; --claro: #521a1c; --linha: #6f4433; --borda: #a07f4b; --suave: #d6bba8; --cor: url("visual/cor-sangue.webp?v=35");
+  --mesa: #16070a; --painel: #391014; --claro: #521a1c; --linha: #6f4433; --borda: #a07f4b; --suave: #d6bba8; --cor: url("visual/cor-sangue.webp?v=37");
 }
 
 /* Base */
@@ -43,10 +43,10 @@ body { background: linear-gradient(color-mix(in srgb, var(--mesa) 45%, transpare
 dialog { color: var(--texto); border-color: var(--acao); }
 h1 { text-shadow: 0 2px 8px #000, 0 0 2px #000; }
 /* Botões de metal e pedra, com luz em cima, sombra embaixo e o afundar do toque */
-button, .arquivo { background: none; border: 1px solid transparent; border-image: url("visual/botao-ouro.webp?v=35") 40 fill / 12px stretch; border-radius: 6px; font-family: Alegreya, Georgia, serif; font-size: 1.08rem; text-shadow: 0 1px 0 #ffe2a080; box-shadow: 0 4px 7px #0009; }
-button.leve, button.perigo { border-image: url("visual/botao-pedra.webp?v=35") 60 fill / 17px stretch; color: var(--texto); text-shadow: 0 1px 2px #000; }
+button, .arquivo { background: none; border: 1px solid transparent; border-image: url("visual/botao-ouro.webp?v=37") 40 fill / 12px stretch; border-radius: 6px; font-family: Alegreya, Georgia, serif; font-size: 1.08rem; text-shadow: 0 1px 0 #ffe2a080; box-shadow: 0 4px 7px #0009; }
+button.leve, button.perigo { border-image: url("visual/botao-pedra.webp?v=37") 60 fill / 17px stretch; color: var(--texto); text-shadow: 0 1px 2px #000; }
 button.perigo { color: var(--perigo); }
-#lista-salas button.leve { border-image: url("visual/botao-ouro.webp?v=35") 40 fill / 12px stretch; color: var(--na-acao); text-shadow: 0 1px 0 #ffe2a080; }
+#lista-salas button.leve { border-image: url("visual/botao-ouro.webp?v=37") 40 fill / 12px stretch; color: var(--na-acao); text-shadow: 0 1px 0 #ffe2a080; }
 :is(button.texto, #rodape button, .alvos button, .elementos button, #botoes-dados button, .atalho button, #mapa-barra button, button.cor) { border-image: none; }
 button.texto, #rodape button { background: none; box-shadow: none; text-shadow: 0 1px 3px #000; }
 :is(.elementos, .alvos, #botoes-dados) button { text-shadow: 0 1px 3px #000; }
@@ -56,7 +56,7 @@ input:not([type=checkbox], [type=radio], [type=file]), textarea, select { backgr
 .atributos input { color: var(--ouro); background-image: radial-gradient(#c98f3c2e, transparent 75%); box-shadow: inset 0 0 0 3px #0009, inset 0 0 0 4px color-mix(in srgb, var(--borda) 45%, transparent), 0 2px 4px #0008; }
 .caixa, #previa, #mensagens .tipo { border-color: var(--borda); }
 .foto { background: var(--claro); border-color: #b08a4e; box-shadow: 0 0 0 1.5px #1c1006, 0 0 0 3px #7c5d30, 0 0 0 4px #1c1006, 0 4px 9px 3px #000a; }
-.retrato { position: relative; } .retrato::before { content: ""; position: absolute; left: 0; top: 50%; translate: 0 -50%; width: 124px; height: 124px; background: url("visual/aro.webp?v=35") center / cover; filter: drop-shadow(0 4px 5px #000a); pointer-events: none; }
+.retrato { position: relative; } .retrato::before { content: ""; position: absolute; left: 0; top: 50%; translate: 0 -50%; width: 124px; height: 124px; background: url("visual/aro.webp?v=37") center / cover; filter: drop-shadow(0 4px 5px #000a); pointer-events: none; }
 .retrato .foto { width: 90px; height: 90px; margin: 17px; border: 0; box-shadow: none; }
 .barra { background: linear-gradient(#000, #1b1b1b); box-shadow: 0 0 0 1.5px #a5834d, 0 0 0 2.5px #1c1006, 0 3px 5px #000a; }
 .barra::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(#ffffff73, #ffffff1f 42%, transparent 46%); box-shadow: inset 0 -3px 4px #0008; }
@@ -65,19 +65,19 @@ input:not([type=checkbox], [type=radio], [type=file]), textarea, select { backgr
 .barra.pm i { background: linear-gradient(#fff3, transparent 45%, #0004), linear-gradient(90deg, #1b3f96, #2a78cf 60%, #41bdec); }
 
 /* Topo e fundo da página */
-body::before { content: ""; position: fixed; inset: auto 0 0; height: 420px; z-index: -2; background: linear-gradient(var(--mesa), color-mix(in srgb, var(--mesa) 45%, transparent)), url("visual/vale.webp?v=35") 50% / cover; filter: var(--tom); mask-image: linear-gradient(transparent, #000 45%); }
+body::before { content: ""; position: fixed; inset: auto 0 0; height: 420px; z-index: -2; background: linear-gradient(var(--mesa), color-mix(in srgb, var(--mesa) 45%, transparent)), url("visual/vale.webp?v=37") 50% / cover; filter: var(--tom); mask-image: linear-gradient(transparent, #000 45%); }
 body::after { content: ""; position: absolute; inset: 50px 0 auto; height: 260px; z-index: -1; background: linear-gradient(transparent 40%, color-mix(in srgb, var(--mesa) 80%, transparent) 74%, var(--mesa)), var(--cena) var(--lugar) no-repeat; mask-image: linear-gradient(#000 68%, transparent); }
 @media (min-width: 761px) { body::after { width: min(56rem, 100%); background-size: auto, cover; background-position: 0 0, 50% 30%; margin: 0 auto; mask-image: linear-gradient(90deg, transparent, #000 25% 75%, transparent), linear-gradient(#000 68%, transparent); mask-composite: intersect; } }
 /* Computador: Minhas salas em couro verde com esmeraldas; a sala com o vale das lanternas atrás */
 @media (min-width: 761px) {
-  body:has(#tela-salas:not([hidden])) { --painel: #0f3a31; --claro: #1a5a4c; --borda: #b98f45; --cor: url("visual/cor-esmeralda.webp?v=35"); --moldura: url("visual/moldura-esmeralda.webp?v=35"); }
+  body:has(#tela-salas:not([hidden])) { --painel: #0f3a31; --claro: #1a5a4c; --borda: #b98f45; --cor: url("visual/cor-esmeralda.webp?v=37"); --moldura: url("visual/moldura-esmeralda.webp?v=37"); }
   #tela-salas :is(.duas > *, #lista-salas li)::before { border-image: var(--moldura) 112 / 56px stretch; }
-  body:has(#tela-sala:not([hidden])) { --mesa: #081314; --painel: #132b2b; --claro: #1f4443; --linha: #4f5a48; --borda: #a5834d; --suave: #b9c4b8; --cor: url("visual/cor-sala-larga.webp?v=35"); --moldura: url("visual/moldura-lua.webp?v=35"); --tom: brightness(.6); }
-  body:has(#tela-sala:not([hidden]))::after { inset: 60px 0 auto; width: min(1280px, 100%); height: 740px; background: url("visual/sala-larga.webp?v=35") 50% 0 / 1280px 740px no-repeat; mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent), linear-gradient(#000 70%, transparent); }
+  body:has(#tela-sala:not([hidden])) { --mesa: #081314; --painel: #132b2b; --claro: #1f4443; --linha: #4f5a48; --borda: #a5834d; --suave: #b9c4b8; --cor: url("visual/cor-sala-larga.webp?v=37"); --moldura: url("visual/moldura-lua.webp?v=37"); --tom: brightness(.6); }
+  body:has(#tela-sala:not([hidden]))::after { inset: 60px 0 auto; width: min(1280px, 100%); height: 740px; background: url("visual/sala-larga.webp?v=37") 50% 0 / 1280px 740px no-repeat; mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent), linear-gradient(#000 70%, transparent); }
 }
 @media (min-width: 761px) and (max-width: 1280px) { body:has(#tela-sala:not([hidden]))::after { mask-image: linear-gradient(#000 70%, transparent); } }
 header { position: relative; min-height: 60px; padding: .4rem .9rem; border: 0; background: var(--mesa); }
-header::after { filter: drop-shadow(0 2px 2px #000); content: ""; position: absolute; left: 0; right: 0; bottom: -15px; height: 30px; background: url("visual/fio.svg?v=35") center / auto 30px no-repeat; pointer-events: none; }
+header::after { filter: drop-shadow(0 2px 2px #000); content: ""; position: absolute; left: 0; right: 0; bottom: -15px; height: 30px; background: url("visual/fio.svg?v=37") center / auto 30px no-repeat; pointer-events: none; }
 header strong { display: flex; align-items: center; gap: .5rem; flex: none; font-size: 1.15rem; }
 header strong svg { width: 34px; height: 34px; }
 header .leve { flex: none; min-height: 44px; padding: .3rem .8rem; }
@@ -91,7 +91,7 @@ section { gap: 14px; }
 /* Cartões com moldura */
 .duas > *, .painel, #lista-salas li, #form-entrar { position: relative; isolation: isolate; background: none; border: 0; padding: 1.1rem 1.15rem; }
 :is(.duas > *, .painel, #lista-salas li, #form-entrar)::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 32px solid transparent; border-image: var(--moldura) 150 / 42px stretch; filter: drop-shadow(0 2px 2px #000c); pointer-events: none; }
-:is(.duas > *, .painel, #lista-salas li, #form-entrar)::after { content: ""; position: absolute; inset: 3px; z-index: -2; border-radius: 12px; background: url("visual/brilho.webp?v=35") 0 0 / 320px, url("visual/textura.webp?v=35") 0 0 / 160px, radial-gradient(120% 11rem at 22% 0, color-mix(in srgb, var(--borda) 15%, transparent), transparent), linear-gradient(color-mix(in srgb, var(--claro) 40%, transparent), color-mix(in srgb, var(--painel) 25%, transparent) 45%, color-mix(in srgb, var(--mesa) 55%, transparent)), var(--cor) 30% 20% / 460px; background-blend-mode: color-dodge, soft-light, normal, normal, normal; box-shadow: inset 0 0 26px 2px #0008, 0 5px 6px #0008, 0 12px 22px #0007; pointer-events: none; }
+:is(.duas > *, .painel, #lista-salas li, #form-entrar)::after { content: ""; position: absolute; inset: 3px; z-index: -2; border-radius: 12px; background: url("visual/brilho.webp?v=37") 0 0 / 320px, url("visual/textura.webp?v=37") 0 0 / 160px, radial-gradient(120% 11rem at 22% 0, color-mix(in srgb, var(--borda) 15%, transparent), transparent), linear-gradient(color-mix(in srgb, var(--claro) 40%, transparent), color-mix(in srgb, var(--painel) 25%, transparent) 45%, color-mix(in srgb, var(--mesa) 55%, transparent)), var(--cor) 30% 20% / 460px; background-blend-mode: color-dodge, soft-light, normal, normal, normal; box-shadow: inset 0 0 26px 2px #0008, 0 5px 6px #0008, 0 12px 22px #0007; pointer-events: none; }
 #lista-salas li { margin-bottom: 14px; }
 #lista-salas li > span:first-child { font-size: 1.15rem; }
 
@@ -118,17 +118,17 @@ section { gap: 14px; }
 #resultado { background: var(--mesa); border-color: var(--acao); }
 
 /* Rodapé */
-#rodape { background: url("visual/brilho.webp?v=35") 0 0 / 320px, url("visual/textura.webp?v=35") 0 0 / 160px, radial-gradient(75% 100% at 30% 0, color-mix(in srgb, var(--borda) 28%, transparent), transparent), linear-gradient(transparent, color-mix(in srgb, var(--mesa) 70%, transparent)), var(--cor) 70% 40% / 460px; background-blend-mode: color-dodge, soft-light, normal, normal, normal; border-top: 1px solid #b08a4e; box-shadow: 0 -8px 16px #0009; }
-.congelado #rodape::after { content: ""; position: absolute; inset: -9px 0 0; border: solid transparent; border-width: 34px 100px; border-image: url("visual/gelo-rodape.webp?v=35") 68 200 / 34px 100px stretch; pointer-events: none; }
+#rodape { background: url("visual/brilho.webp?v=37") 0 0 / 320px, url("visual/textura.webp?v=37") 0 0 / 160px, radial-gradient(75% 100% at 30% 0, color-mix(in srgb, var(--borda) 28%, transparent), transparent), linear-gradient(transparent, color-mix(in srgb, var(--mesa) 70%, transparent)), var(--cor) 70% 40% / 460px; background-blend-mode: color-dodge, soft-light, normal, normal, normal; border-top: 1px solid #b08a4e; box-shadow: 0 -8px 16px #0009; }
+.congelado #rodape::after { content: ""; position: absolute; inset: -9px 0 0; border: solid transparent; border-width: 34px 100px; border-image: url("visual/gelo-rodape.webp?v=37") 68 200 / 34px 100px stretch; pointer-events: none; }
 .congelado #mapa-rodape #rodape { position: relative; }
 #rodape-mochila { filter: drop-shadow(0 4px 4px #000b); }
 #rodape-mochila { width: 68px; height: 68px; }
 #mapa-rodape #rodape-mochila { width: 50px; height: 50px; }
 
 /* Janelas: o personagem fica no topo */
-.cheia, #leitor { background: url("visual/brilho.webp?v=35") 0 0 / 320px, url("visual/textura.webp?v=35") 0 0 / 160px, radial-gradient(95% 25rem at 24% 11rem, color-mix(in srgb, var(--borda) 20%, transparent), transparent), linear-gradient(color-mix(in srgb, var(--mesa) 15%, transparent), color-mix(in srgb, var(--mesa) 58%, transparent) 24rem), var(--cor) 50% 0 / 560px; background-blend-mode: color-dodge, soft-light, normal, normal, normal; }
+.cheia, #leitor { background: url("visual/brilho.webp?v=37") 0 0 / 320px, url("visual/textura.webp?v=37") 0 0 / 160px, radial-gradient(95% 25rem at 24% 11rem, color-mix(in srgb, var(--borda) 20%, transparent), transparent), linear-gradient(color-mix(in srgb, var(--mesa) 15%, transparent), color-mix(in srgb, var(--mesa) 58%, transparent) 24rem), var(--cor) 50% 0 / 560px; background-blend-mode: color-dodge, soft-light, normal, normal, normal; }
 .cheia .cabeca, .cheia .bloco > .cabeca { align-items: flex-end; margin: -1.25rem -1.25rem 0; position: relative; min-height: 190px; padding: .9rem 1.25rem .8rem; border-bottom: 1px solid #b08a4e; box-shadow: 0 6px 12px #000a; background: linear-gradient(transparent 50%, color-mix(in srgb, var(--mesa) 85%, transparent) 92%), var(--cena) var(--lugar); }
-.cheia .cabeca::after { content: ""; position: absolute; left: 0; right: 0; bottom: -15px; height: 30px; background: url("visual/fio.svg?v=35") center / auto 30px no-repeat; pointer-events: none; }
+.cheia .cabeca::after { content: ""; position: absolute; left: 0; right: 0; bottom: -15px; height: 30px; background: url("visual/fio.svg?v=37") center / auto 30px no-repeat; pointer-events: none; }
 .cheia .bloco > .cabeca + * { margin-top: .6rem; }
 .cheia .cabeca [data-fechar] { align-self: flex-start; flex: none; }
 .cheia h1 { font-size: 2.1rem; }
@@ -142,13 +142,13 @@ section { gap: 14px; }
 #mensagens li { box-shadow: inset 0 1px 0 #ffffff1f, inset 0 -2px 3px #0006, 0 3px 6px #0009; }
 #mensagens li.minha { background: var(--claro); }
 /* Janelas sobre o mapa: couro vinho com a moldura das telas de referência */
-#combate, #acoes, #reforco, #convite, #dados-mapa, #oferta, #pedidos, #confirma { background: url("visual/brilho.webp?v=35") 0 0 / 320px, url("visual/textura.webp?v=35") 0 0 / 160px, linear-gradient(#0000, #0005), var(--cor) 50% 0 / 460px, var(--painel); background-blend-mode: color-dodge, soft-light, normal, normal, normal; box-shadow: 0 0 40px #000c; }
-#combate, #acoes, #reforco, #convite, #dados-mapa { border: 1px solid transparent; border-image: url("visual/moldura-folha.webp?v=35") 150 / 42px stretch; padding: 1.35rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom)); }
+#combate, #acoes, #reforco, #convite, #dados-mapa, #oferta, #pedidos, #confirma { background: url("visual/brilho.webp?v=37") 0 0 / 320px, url("visual/textura.webp?v=37") 0 0 / 160px, linear-gradient(#0000, #0005), var(--cor) 50% 0 / 460px, var(--painel); background-blend-mode: color-dodge, soft-light, normal, normal, normal; box-shadow: 0 0 40px #000c; }
+#combate, #acoes, #reforco, #convite, #dados-mapa { border: 1px solid transparent; border-image: url("visual/moldura-folha.webp?v=37") 150 / 42px stretch; padding: 1.35rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom)); }
 #dados-mapa { border-radius: 16px; }
 :is(#combate, #acoes, #reforco, #convite) .bloco { grid-template-columns: minmax(0, 1fr); }
-#oferta, #pedidos, #confirma { border: 1px solid transparent; border-radius: 0; border-image: url("visual/moldura-janela.webp?v=35") 215 / 58px stretch; padding: 2.1rem 1.9rem; }
+#oferta, #pedidos, #confirma { border: 1px solid transparent; border-radius: 0; border-image: url("visual/moldura-janela.webp?v=37") 215 / 58px stretch; padding: 2.1rem 1.9rem; }
 :is(#oferta, #pedidos, #confirma) h2 { display: flex; align-items: center; justify-content: center; gap: .6rem; text-align: center; }
-:is(#oferta, #pedidos, #confirma) h2::before, :is(#oferta, #pedidos, #confirma) h2::after { content: ""; flex: 0 1 46px; aspect-ratio: 168 / 62; background: url("visual/floreio.webp?v=35") center / contain no-repeat; }
+:is(#oferta, #pedidos, #confirma) h2::before, :is(#oferta, #pedidos, #confirma) h2::after { content: ""; flex: 0 1 46px; aspect-ratio: 168 / 62; background: url("visual/floreio.webp?v=37") center / contain no-repeat; }
 :is(#oferta, #pedidos, #confirma) h2::after { scale: -1 1; }
 #dados-mapa #painel-dados { padding: 0; }
 #dados-mapa .cabeca { position: relative; z-index: 1; }
@@ -167,7 +167,7 @@ section { gap: 14px; }
 @media (prefers-reduced-motion: reduce) { .elementos img { transition: none; } }
 
 /* Mapa: barra da lua, com a elfa atrás da imagem */
-#mapa-area { background: linear-gradient(#0a1a0c73, #0a1a0c73), url("visual/elfa.webp?v=35") 47% 50% / cover; }
+#mapa-area { background: linear-gradient(#0a1a0c73, #0a1a0c73), url("visual/elfa.webp?v=37") 47% 50% / cover; }
 #mapa-barra { padding-left: 6px; gap: 5px; }
 #mapa-barra button { background: linear-gradient(color-mix(in srgb, var(--claro) 88%, #fff), var(--mesa)); color: var(--acao); border: 1.5px solid #a5834d; border-radius: 10px; box-shadow: var(--relevo-pedra); }
 #mapa-barra button svg { filter: drop-shadow(0 1.5px 1px #000); }
@@ -189,7 +189,7 @@ section { gap: 14px; }
 #rolando.sem-dado #palco, #rolando.sem-dado #resultado { visibility: hidden; }
 #rolando .morreu { position: absolute; inset: auto 0 37vh; margin: 0; padding: 0 1rem; font: 700 clamp(2.2rem, 7vw, 4rem)/1.1 Alegreya, Georgia, serif; color: #ff8b7c; text-shadow: 0 2px 14px #000, 0 0 4px #000; overflow-wrap: anywhere; animation: morte-diz .7s both; }
 /* Deu 5: quantos turnos a pessoa ainda tem */
-#rolando .prazo { box-sizing: border-box; width: min(30rem, 100% - 1.5rem); margin: .7rem auto 0; padding: .9rem 1.1rem 1.1rem; border: 1px solid transparent; border-image: url("visual/moldura-folha.webp?v=35") 150 / 42px stretch; background: url("visual/textura.webp?v=35") 0 0 / 160px, linear-gradient(#0000, #0005), var(--cor) 50% 0 / 460px, var(--painel); background-blend-mode: soft-light, normal, normal, normal; box-shadow: 0 0 40px #000c; animation: morte-diz .5s both; }
+#rolando .prazo { box-sizing: border-box; width: min(30rem, 100% - 1.5rem); margin: .7rem auto 0; padding: .9rem 1.1rem 1.1rem; border: 1px solid transparent; border-image: url("visual/moldura-folha.webp?v=37") 150 / 42px stretch; background: url("visual/textura.webp?v=37") 0 0 / 160px, linear-gradient(#0000, #0005), var(--cor) 50% 0 / 460px, var(--painel); background-blend-mode: soft-light, normal, normal, normal; box-shadow: 0 0 40px #000c; animation: morte-diz .5s both; }
 .prazo strong { display: block; text-wrap: balance; font: 700 1.6rem/1.15 Alegreya, Georgia, serif; font-variant-numeric: lining-nums; color: #ff8b7c; text-shadow: 0 2px 8px #000; overflow-wrap: anywhere; } .prazo span { display: block; margin-top: .35rem; color: var(--suave); }
 /* Em tela larga, o vídeo cobre tudo e o dado cai no canto, onde fica o dado do vídeo. No 6, o do vídeo assume. */
 @media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) { #rolando video { width: 160dvh; translate: -42% 0; } }

@@ -84,8 +84,8 @@ function iniciarCombate() {
   // ---------- Ataque de oportunidade e ataque surpresa ----------
   // O mestre toca no jogador, escolhe o ataque e quem vai ser atacado. O jogador não pede.
   const liberar = $("form-liberar"), REGRA = {
-    oportunidade: "Na hora, mesmo fora da vez, e sem gastar a vez. É corpo a corpo, uma vez por rodada. O alvo não se defende e perde a força do ataque inteira.",
-    surpresa: "Na vez do jogador, e gasta a vez. O alvo não se defende, perde a força do ataque inteira e também perde o primeiro turno."
+    oportunidade: "Na hora, mesmo fora da vez, e sem gastar a vez. É corpo a corpo, uma vez por rodada. O alvo faz um teste de Habilidade: se passar, pode se defender ou esquivar; se falhar, perde a força do ataque inteira.",
+    surpresa: "Na vez do jogador, e gasta a vez. O alvo faz um teste de Habilidade: se passar, pode se defender ou esquivar; se falhar, perde a força do ataque inteira. Ele também perde o primeiro turno."
   };
   function trocarLista(caixa, chave, criar) { // só troca quando mudou, para o botão não sumir debaixo do dedo
     chave = JSON.stringify(chave);
@@ -294,7 +294,10 @@ function iniciarCombate() {
     vista = qual;
     if (outra) preencher();
     desenhar();
-    if (!janela.open) janela.showModal();
+    if (!janela.open) {
+      janela.showModal();
+      if ($("oferta").open) { $("oferta").close(); $("oferta").showModal(); } // a pergunta da troca fica por cima
+    }
     if (outra) { janela.scrollTop = 0; efeitosNaConta = efeitosDe(); pedirReforco().catch(avisar); }
   }
   janela.addEventListener("close", () => {
@@ -495,7 +498,7 @@ function iniciarCombate() {
   }
   function desenharAtacar() {
     $("combate-titulo").textContent = especial ? NOME[especial][0].toUpperCase() + NOME[especial].slice(1) : "Atacar";
-    $("atacar-especial").hidden = !especial; $("atacar-especial").textContent = especial ? `O alvo não se defende e perde a força do ataque inteira. ${especial === "surpresa" ? "Este ataque gasta a sua vez." : "Este ataque é corpo a corpo e não gasta a sua vez."}` : "";
+    $("atacar-especial").hidden = !especial; $("atacar-especial").textContent = especial ? `O alvo faz um teste de Habilidade: se falhar, não se defende e perde a força do ataque inteira. ${especial === "surpresa" ? "Este ataque gasta a sua vez." : "Este ataque é corpo a corpo e não gasta a sua vez."}` : "";
     const corpo = especial === "oportunidade"; // sem magia e sem PdF
     if (corpo && (tipo !== "normal" || modo === "pdf")) { tipo = "normal"; modo = "for"; preencherAtaque(); }
     desenharPendentes();
@@ -555,7 +558,7 @@ function iniciarCombate() {
     if (l) {
       const surpresa = l.tipo === "surpresa", preso = surpresa ? rolando || !eu : turno.pendente || meu.no_chao || meu.males.some(m => m.tipo === "gelo");
       personagens.porFoto(bloco.children[0], l.foto); bloco.children[0].classList.toggle("amigo", !l.npc);
-      bloco.children[1].textContent = `O mestre liberou um ${NOME[l.tipo]} para você contra ${l.alvo}. ${surpresa ? eu ? "É a sua vez: ataque sem que o alvo se defenda." : "Use na sua vez. O alvo não vai se defender." : "Ataque agora: o alvo não se defende e você não gasta a sua vez."}`
+      bloco.children[1].textContent = `O mestre liberou um ${NOME[l.tipo]} para você contra ${l.alvo}. ${surpresa ? eu ? "É a sua vez: ataque. O alvo só se defende se passar num teste de Habilidade." : "Use na sua vez. O alvo só se defende se passar num teste de Habilidade." : "Ataque agora, sem gastar a sua vez. O alvo só se defende se passar num teste de Habilidade."}`
         + (!surpresa && meu.no_chao ? " Primeiro você precisa levantar." : !surpresa && preso && !turno.pendente ? " Congelado, você ainda não consegue atacar." : "");
       if (!preso && !(surpresa && (eu.no_chao || eu.sustentar[0]))) acoes.push(larga(`${surpresa ? "Ataque surpresa" : "Ataque de oportunidade"} contra ${l.alvo}`, "", async () => { especial = l.tipo; abrir("atacar"); }));
     }
@@ -674,14 +677,16 @@ function iniciarCombate() {
     $("suporte-alvos").hidden = !!emMim;
     const lista = ajudaveis();
     $("suporte-alvos").replaceChildren(...lista.length ? lista.map(p => escolha({ nome: p.nome, foto: p.foto, inimigo: !p.jogador }, p.id === ajudado, () => { ajudado = p.id; avisar(null); desenharSuporte(); })) : ["Ninguém à vista no mapa."]);
-    $("suporte-aviso").textContent = [transferir && "O item sai da mochila quando a outra pessoa aceitar.", turno && "Gasta o turno."].filter(Boolean).join(" ");
+    $("suporte-aviso").textContent = [transferir && (mestre() ? "O item sai da mochila quando a outra pessoa aceitar." : "O item sai da mochila quando o mestre autorizar e a outra pessoa aceitar."), turno && "Gasta o turno."].filter(Boolean).join(" ");
   }
 
+  const testou = a => a.teste ? `Teste de Habilidade: ${a.teste.saiu ? `tirou ${a.teste.saiu}, precisava de ${a.teste.precisa ? `1${a.teste.precisa > 1 ? ` a ${a.teste.precisa}` : ""}` : "Habilidade 1 ou mais"}. ` : ""}${a.alvo} ${a.teste.passou ? "percebeu o ataque" : "não percebeu o ataque"}.` : "";
   function desenharDefesa(a) {
     $("combate-titulo").textContent = `Defesa de ${a.alvo}`;
     personagens.porFoto(defender.querySelector("img"), a.atacante_foto);
     defender.querySelector(".agressor p").textContent = `${a.atacante} atacou${a.fa_critico ? ". Acerto crítico!" : ""}${a.fa_conta ? "\n" + a.fa_conta : ""}`;
     defender.querySelector(".fa b").textContent = a.fa;
+    $("defender-teste").hidden = !a.teste; $("defender-teste").textContent = `${testou(a)} Defenda ou esquive.`;
     $("combate-esquiva").textContent = a.precisa
       ? `Esquiva se tirar ${a.precisa === 1 ? "1" : a.precisa === 2 ? "1 ou 2" : `de 1 a ${a.precisa}`} no d6. Se falhar, perde ${Math.max(0, a.fa)} de Vida.`
       : "Para esquivar, as duas fichas precisam ter um número em Hab.";
@@ -712,6 +717,7 @@ function iniciarCombate() {
       : semVida ? "A Vida não está preenchida na ficha, então nada foi descontado." : `Só tinha ${a.pv_tirado} de Vida. Parou em 0.`;
     if (a.derrubou && a.estado === "resolvido") nota.textContent = [nota.textContent, `${a.alvo} caiu no chão.`].filter(Boolean).join(" ");
     if (a.mal && a.estado === "resolvido") nota.textContent = [nota.textContent, `${a.mal.saiu ? `Teste de Resistência: tirou ${a.mal.saiu}, precisava de ${a.mal.precisa ? `1${a.mal.precisa > 1 ? ` a ${a.mal.precisa}` : ""}` : "Resistência 1 ou mais"}. ` : ""}${a.alvo} ${a.mal.pegou ? `está ${MAL[a.mal.tipo][0]}${a.mal.tipo === "gelo" ? ` por ${a.mal.turnos} ${a.mal.turnos > 1 ? "turnos" : "turno"} (1d6)` : ""}` : `resistiu a ${MAL[a.mal.tipo][2]}`}.`].filter(Boolean).join(" ");
+    if (a.teste && a.estado !== "desfeito") nota.textContent = [testou(a), nota.textContent].filter(Boolean).join("\n");
     vida.hidden = !p || semVida || esperando;
     if (p) personagens.porBarra(vida, p.dados, "pv", "Vida");
     desfazer.hidden = !manda() || a.estado === "desfeito" || (!esperando && !a.pv_tirado && !a.pm);
