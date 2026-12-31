@@ -5,6 +5,7 @@ function iniciarCombate() {
   const janela = $("combate"), atacar = $("form-atacar"), defender = $("form-defender"), iniciar = $("form-iniciar"), suporte = $("form-suporte"), trocar = $("form-trocar");
   let idSala = null, ataques = [], fichas = {}, primeira = true, pedido = 0;
   let turno = null;               // o combate em andamento, com a ordem e de quem é a vez
+  let recebido = null;            // o que acabou de chegar do servidor e ainda espera o dado parar
   let vista = null;               // "turnos", "atacar", "magia", "item", "trocar" ou o número do ataque que está na tela
   let mostrarDepois = null;       // o ataque que acabei de fazer, para voltar à tela quando o dado parar
   let golpe = null, fim = null, mortos = new Set(); // o que já virou animação
@@ -177,11 +178,21 @@ function iniciarCombate() {
     sofrer(Object.fromEntries(males.map(m => [m.tipo, m.tipo === "gelo" || m.tipo === "impacto" ? 1 : .3 + .7 * cai])));
   }
 
+  // De quem é o dado de turnos que está rolando. A lista na tela ainda é a de antes do dado; com mais de um caído, a que acabou de chegar desempata.
+  function quemMorre() {
+    const cinco = l => l.filter(x => x.morte === 5 && !x.morto), antes = turno ? turno.lista : [], agora = recebido ? recebido.lista : [];
+    let l = antes.filter(x => x.rolar_morte);
+    if (l.length > 1) l = l.filter(x => cinco(agora).some(y => y.id === x.id));
+    if (!l.length) l = cinco(antes);
+    return l.length === 1 ? l[0].nome : "O personagem";
+  }
+
   // ---------- Buscar ----------
   async function buscar(id) {
     if (idSala !== id) return;
     const meu = ++pedido;
     const [novo, novoTurno] = await Promise.all([pedir(sb.rpc("ver_combate", { p_sala: id })), pedir(sb.rpc("ver_turnos", { p_sala: id }))]);
+    recebido = novoTurno;
     if (!primeira) morte.avisar(novo.mortos.filter(m => !mortos.has(m.id))); // a cena do dado diz quem morreu
     await filaRolagens; // o resultado só aparece depois que o dado para
     if (idSala !== id || pedido !== meu) return;
@@ -722,14 +733,14 @@ function iniciarCombate() {
   });
 
   return {
-    buscar, bloqueio, garantirFicha, caida, situacao: n => (MORTE[n] || ["fora", ""]).join(". "), participa: id => !!combatente(id),
+    buscar, bloqueio, quemMorre, garantirFicha, caida, situacao: n => (MORTE[n] || ["fora", ""]).join(". "), participa: id => !!combatente(id),
     // Aberto pelo toque em uma peça: já vem com quem age e, se houver, com quem recebe.
     comecar(qual, personagem, peca) { agente = personagem; alvo = ajudado = peca; abrir(qual); },
     entrar(id) { idSala = id; primeira = true; },
     sair() {
       idSala = null; sofrer({}); if (caixa.open) caixa.close(); if (convite.open) convite.close();
       if (janela.open) janela.close();
-      ataques = []; fichas = {}; vistos.clear(); vista = turno = agente = atacante = alvo = mostrarDepois = participantes = null;
+      ataques = []; fichas = {}; vistos.clear(); vista = turno = recebido = agente = atacante = alvo = mostrarDepois = participantes = null;
     }
   };
 }

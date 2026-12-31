@@ -1,7 +1,7 @@
 // A cena do dado da morte, com os vídeos de Clinto: no 6 a Morte ataca; de 1 a 5 ela vai embora. Aparece dentro de #rolando.
 const morte = (() => {
   const NOMES = ["morte-ataca", "morte-vai-embora"], prontos = {}, mostrados = new Set();
-  let novos = [], devendo = 0, pedido;
+  let novos = [], devendo = 0, pedido, cinco = null;
   const esperar = ms => new Promise(ok => setTimeout(ok, ms)), caixa = () => document.getElementById("rolando");
   // Baixa os dois vídeos (5 MB) depois de entrar na sala; se a cena vier antes, o navegador toca enquanto baixa.
   const carregar = () => pedido ??= (async () => {
@@ -35,7 +35,7 @@ const morte = (() => {
     }
     acabou = true; clearInterval(relogio);
   }
-  function limpar() { for (const x of caixa().querySelectorAll("video, .morreu")) x.remove(); }
+  function limpar() { for (const x of caixa().querySelectorAll("video, .morreu, .prazo")) x.remove(); }
   return {
     carregar, limpar,
     // O dado: a cena começa junto com ele.
@@ -48,6 +48,21 @@ const morte = (() => {
         return `${novos.map(m => m.nome || "O personagem").join(" e ")} ${novos.length > 1 ? "morreram" : "morreu"}`;
       });
       if (morre && !disse) devendo = Date.now();
+    },
+    // No 5, o servidor rola em seguida o dado de turnos, no mesmo instante.
+    ehDosTurnos(r) {
+      const sim = !r.morte && cinco !== null && r.criada_em === cinco;
+      cinco = r.morte && r.resultados[0] === 5 ? r.criada_em : null;
+      return sim;
+    },
+    async prazo(nome, turnos) {
+      const caixinha = document.createElement("div"), forte = document.createElement("strong"), resto = document.createElement("span");
+      caixinha.className = "prazo"; caixinha.setAttribute("role", "status");
+      forte.textContent = turnos === 1 ? `${nome} só tem 1 turno antes de morrer` : `${nome} só tem ${turnos} turnos antes de morrer`;
+      resto.textContent = "Só a cura antes disso salva.";
+      caixinha.append(forte, resto); caixa().append(caixinha);
+      await esperar(7000);
+      caixinha.remove();
     },
     // O combate avisa quem acabou de morrer, antes de o dado parar.
     avisar(lista) { novos = lista; },
