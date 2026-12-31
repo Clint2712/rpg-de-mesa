@@ -136,7 +136,7 @@ function iniciarPersonagens() {
     acoes.naMochila(p.id);
   }
   // Botão Salvar do jogador; para o mestre, o botão que libera. NPC não tem.
-  const PARTES = { mochila: ["Salvar mochila", "Salvar a mochila?", "A quantidade e os itens não mudam mais pela sua mão. Usar, oferecer e receber itens continua funcionando. Só o mestre pode liberar."],
+  const PARTES = { mochila: ["Salvar mochila", "Salvar a mochila?", "A quantidade e os itens não mudam mais pela sua mão. Usar, oferecer, receber e descartar itens continua funcionando. Só o mestre pode liberar."],
     ficha: ["Salvar ficha", "Salvar a ficha?", "Atributos, Vida, Mana, textos e foto não mudam mais pela sua mão. O combate continua descontando sozinho. Só o mestre pode liberar."] };
   function desenharSalvar(p, parte) {
     const salva = p[parte + "_salva"], [texto, titulo, aviso] = PARTES[parte], minha = p.jogador_id === eu.id && !supervisando, manda = mestre() && !supervisando && p.jogador_id;
