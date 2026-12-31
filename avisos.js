@@ -34,7 +34,7 @@ function iniciarAvisos() {
   // Com a mesa aberta, as notificações dela já não servem.
   async function limpar() {
     const r = funciona && await navigator.serviceWorker.getRegistration();
-    if (r) for (const n of await r.getNotifications({ tag: idSala })) n.close();
+    if (r) for (const n of await r.getNotifications()) if (n.data === idSala) n.close();
   }
 
   // ---------- Ligar e desligar ----------
@@ -69,7 +69,7 @@ function iniciarAvisos() {
     ligar.hidden = !funciona || bloqueado;
     texto.textContent = !funciona ? "No iPhone, abra este site no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois entre pelo ícone novo e ligue os avisos aqui."
       : bloqueado ? "Os avisos estão bloqueados neste navegador. Libere as notificações deste site nas configurações e abra a sala de novo."
-      : "Receba uma notificação quando a mesa estiver esperando você e o site estiver fechado.";
+      : "Com o site fechado, receba uma notificação quando a mesa esperar você, alguém falar no chat ou rolar um dado fora do combate.";
   }
   // O endereço do aparelho pode mudar com o tempo: confirma ao abrir o site.
   const conferir = () => { if (ligado()) guardar().catch(e => console.warn("Avisos não conferidos", e)); };
