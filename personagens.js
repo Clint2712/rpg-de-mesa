@@ -19,7 +19,7 @@ function iniciarPersonagens() {
     if (Object.keys(pendentes).length) gravar(); // tenta de novo o que não foi salvo
     await gravando;
     const antes = versao;
-    const novos = await pedir(sb.from("personagens").select("id, jogador_id, liberado, dados, mochila_salva, ficha_salva, morte, morre_em, nivel, xp, pedido_xp, fotos(id)").eq("sala_id", id).order("criado_em"));
+    const novos = await pedir(sb.from("personagens").select("id, jogador_id, liberado, dados, moedas, mochila_salva, ficha_salva, morte, morre_em, nivel, xp, pedido_xp, fotos(id)").eq("sala_id", id).order("criado_em"));
     if (idSala !== id || versao !== antes) return; // saiu da sala ou mexeu na ficha enquanto a busca vinha
     lista = novos.map(p => ({ ...p, foto: p.fotos ? p.fotos.id : null, dados: { ...p.dados, ...pendentes[p.id] } }));
     desenhar();
@@ -134,6 +134,12 @@ function iniciarPersonagens() {
     $("magias-esperando").textContent = esperando.length ? `Esperando o mestre aprovar: ${esperando.join(", ")}.` : "";
     $("magias-esperando").hidden = !esperando.length;
     porPeso($("mochila-peso"), p);
+    trocarLista($("mochila-moedas"), [p.id, p.moedas, posso(p)], () => MOEDAS.map(([m, nome]) => {
+      const b = criarBotao(p.moedas[m].toLocaleString("pt-BR"), "moeda " + m, `Moedas de ${nome.toLowerCase()}: ${p.moedas[m]}`, async () => abrirMoeda(m)), n = document.createElement("small");
+      n.textContent = nome; b.prepend(n); b.disabled = !posso(p);
+      return b;
+    }));
+    if ($("moedas").open) desenharMoeda();
     $("mochila-dono").textContent = p.jogador_id === eu.id ? "" : nomeDe(p);
     acoes.naMochila(p.id);
   }
@@ -235,6 +241,34 @@ function iniciarPersonagens() {
       await atualizar();
     });
   });
+  // ---------- Moedas ----------
+  const MOEDAS = [["ouro", "Ouro", 100], ["prata", "Prata", 10], ["bronze", "Bronze", 1]]; // quanto vale em bronze
+  const quantas = $("form-moedas").elements.quantas;
+  let moeda = null;
+  function abrirMoeda(m) { moeda = m; quantas.value = 1; avisar(null); desenharMoeda(); $("moedas").showModal(); }
+  function desenharMoeda() {
+    const p = oAberto(), n = quantas.valueAsNumber, [, nome, vale] = MOEDAS.find(([m]) => m === moeda), tem = p.moedas[moeda], certo = Number.isInteger(n) && n > 0;
+    $("moedas-titulo").textContent = nome;
+    $("moedas-tem").textContent = `Na mochila: ${tem.toLocaleString("pt-BR")}\n1 de ouro vale 10 de prata ou 100 de bronze.`;
+    $("moedas-por").hidden = travada(p, "mochila");
+    $("moedas-por").disabled = !certo; $("moedas-gastar").disabled = !certo || n > tem;
+    $("moedas-trocas").replaceChildren(...MOEDAS.filter(([m]) => m !== moeda).map(([m, outra, v]) => {
+      const da = n * vale / v, inteiro = certo && Number.isInteger(da);
+      const b = criarBotao(inteiro ? `Trocar ${n.toLocaleString("pt-BR")} por ${da.toLocaleString("pt-BR")} de ${outra.toLowerCase()}` : `Trocar por ${outra.toLowerCase()}: de ${v / vale} em ${v / vale}`, "leve", `Trocar por ${outra.toLowerCase()}`,
+        () => mexer("trocar_moedas", { p_de: moeda, p_para: m, p_quantas: n }));
+      b.disabled = !inteiro || n > tem;
+      return b;
+    }));
+  }
+  async function mexer(funcao, valores) {
+    await pedir(sb.rpc(funcao, { p_personagem: aberto, ...valores }));
+    $("moedas").close();
+    await atualizar();
+  }
+  quantas.oninput = desenharMoeda;
+  $("form-moedas").addEventListener("submit", ev => ev.preventDefault());
+  for (const [id, sinal] of [["moedas-por", 1], ["moedas-gastar", -1]]) $(id).onclick = ev => executar(ev.currentTarget, () => mexer("mudar_moedas", { p_moeda: moeda, p_quanto: sinal * quantas.valueAsNumber }));
+
   // ---------- Peso ----------
   // A mesma conta de privado.limite_de_peso. NPC não tem limite.
   const CARGA = [10, 15, 25, 35, 50, 65], CLASSE = { guerreiro: 5, mago: -2, clerigo: 3 };
@@ -474,7 +508,7 @@ function iniciarPersonagens() {
   }
   function fechar() {
     aberto = null;
-    for (const j of ["foto", "editor", "ficha", "mochila"]) if ($(j).open) $(j).close();
+    for (const j of ["foto", "editor", "moedas", "ficha", "mochila"]) if ($(j).open) $(j).close();
   }
   for (const b of document.querySelectorAll("[data-fechar]")) b.onclick = () => b.closest("dialog").close();
   for (const j of ["ficha", "mochila"]) $(j).addEventListener("close", () => { if (j === "ficha") completar(oAberto()); gravar(); if (!$("ficha").open && !$("mochila").open) aberto = null; });
