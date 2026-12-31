@@ -385,6 +385,7 @@ function iniciarPersonagens() {
   function editar(campo, i, nome, p = oAberto()) {
     const e = (p.dados[campo] || [])[i], c = editor.elements;
     editando = { p: p.id, campo, original: e };
+    $("editor-preco").hidden = true; c.preco.required = false;
     editor.reset();
     $("editor-manual").hidden = true; $("editor-salvar").textContent = "Salvar";
     $("editor-titulo").textContent = campo === "itens" ? e ? "Item" : "Novo item" : e ? "Magia" : "Nova magia";
@@ -401,6 +402,15 @@ function iniciarPersonagens() {
     $("editor-apagar").hidden = !e;
     mostrarCampos();
     $("editor").showModal(); $("editor").scrollTop = 0;
+  }
+  // Item da loja: a mesma tela, com preço e sem quantidade. "fora" faz o papel de dono do item.
+  function editarDaLoja(l, nome) {
+    const fora = { id: null, dados: { itens: l ? [{ ...l.item, id: l.id, qtd: 1 }] : [] } }, c = editor.elements;
+    editar("itens", l ? 0 : -1, nome, fora);
+    editando.loja = { id: l ? l.id : null, fora };
+    $("editor-titulo").textContent = l ? "Item da loja" : "Novo item da loja";
+    $("editor-qtd").hidden = true; $("editor-preco").hidden = false; c.preco.required = true;
+    c.preco.value = l ? l.preco : ""; c.moeda.value = l ? l.moeda : "ouro";
   }
   editor.elements.tipo.onchange = editor.elements.aumenta.onchange = editor.elements.protege.onchange = editor.elements.descricao.oninput = mostrarCampos;
   $("mais-habilidade").onclick = () => porHabilidade().querySelector("input").focus();
@@ -450,7 +460,7 @@ function iniciarPersonagens() {
   }
   editor.addEventListener("submit", ev => {
     ev.preventDefault();
-    const p = lista.find(x => x.id === editando.p), c = editor.elements, nome = c.nome.value.trim();
+    const p = editando.loja ? editando.loja.fora : lista.find(x => x.id === editando.p), c = editor.elements, nome = c.nome.value.trim();
     if (!p || !nome) return;
     const n = campo => campo.closest("[hidden]") ? 0 : campo.valueAsNumber || 0, tipo = c.tipo.value, livre = tipo === "item" || tipo === "suporte";
     const k = achar(p), atual = p.dados[editando.campo] || [], antes = atual[k];
@@ -465,6 +475,7 @@ function iniciarPersonagens() {
     if (livre) { novo.aumenta = c.aumenta.value; novo.rodadas = n(c.rodadas); }
     else if (editando.campo === "itens") novo.habilidades = [...$("editor-habilidades").children].map(d =>
       Object.fromEntries(CAMPOS_HAB.filter(h => !d.querySelector(`[name=h-${h}]`).closest("[hidden]")).map(h => { const v = d.querySelector(`[name=h-${h}]`).value; return [h, TEXTOS.includes(h) ? v.trim() : +v || 0]; }))).filter(h => h.nome);
+    if (editando.loja) return executar($("editor-salvar"), async () => { await loja.guardar(editando.loja.id, novo, c.preco.valueAsNumber, c.moeda.value); $("editor").close(); });
     if (editando.pedido) return executar($("editor-salvar"), async () => { await magias.aprovar(editando.pedido, novo); $("editor").close(); });
     const nova = k < 0 ? [...atual, novo] : atual.map((x, i) => i === k ? novo : x);
     executar($("editor-salvar"), async () => {
@@ -474,6 +485,11 @@ function iniciarPersonagens() {
     });
   });
   $("editor-apagar").onclick = async () => {
+    if (editando.loja) {
+      const { id } = editando.loja;
+      if (await confirmar(`Tirar ${editando.original.nome} da loja?`, "Quem já comprou continua com o item.", "Tirar")) await executar($("editor-apagar"), async () => { await loja.tirar(id); $("editor").close(); });
+      return;
+    }
     const p = lista.find(x => x.id === editando.p), nome = editando.original.nome;
     if (!p || !await confirmar(`Tirar ${nome}?`, editando.campo === "itens" ? "O item sai da mochila, com a descrição e as habilidades." : "A magia sai da ficha.", "Tirar")) return;
     const k = achar(p);
@@ -656,7 +672,7 @@ function iniciarPersonagens() {
   window.addEventListener("beforeunload", ev => { if (enviando || Object.keys(pendentes).length) { gravar(); ev.preventDefault(); } });
 
   return {
-    buscar, salvar: gravar, aberta: oAberto, usarDoManual, abrir, abrirDoJogador, mostrarImagem, desenhar, numeros, efeito, resumo, barrado, kg, porFoto, porBarra, blocoDaMorte, reduzir, abrirLink,
+    buscar, salvar: gravar, aberta: oAberto, usarDoManual, abrir, abrirDoJogador, mostrarImagem, desenhar, numeros, efeito, resumo, tudo, editarDaLoja, barrado, kg, porFoto, porBarra, blocoDaMorte, reduzir, abrirLink,
     lista: () => lista,
     entrar(id) { idSala = id; },
     sair() {
