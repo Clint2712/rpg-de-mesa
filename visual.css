@@ -25,7 +25,7 @@ body:has(#tela-sala:not([hidden])), #dados-mapa {
 #ficha, #foto {
   --mesa: #0d1517; --painel: #1a262a; --claro: #29393e; --linha: #6a5a3e; --borda: #9a7c4a; --suave: #bfc0b3; --cena: url("visual/orc.webp?v=38"); --cor: url("visual/cor-orc.webp?v=38"); --lugar: 50% 20% / cover;
 }
-#mochila, #editor, #pecas, #mapas, #mapa-form {
+#mochila, #loja, #editor, #pecas, #mapas, #mapa-form {
   --mesa: #09140d; --painel: #15271c; --claro: #254029; --linha: #5f5a38; --borda: #9a7c4a; --suave: #bccab0; --cena: url("visual/elfa.webp?v=38"); --cor: url("visual/cor-elfa.webp?v=38"); --lugar: 50% 12% / cover;
 }
 
@@ -34,7 +34,7 @@ body:has(#tela-sala:not([hidden])), #dados-mapa {
 }
 
 #pedidos { --mesa: #0f0d0c; --painel: #1c1815; --claro: #2e241c; --linha: #5d4a32; --suave: #c5b8a2; --cor: url("visual/cor-dragao.webp?v=38"); }
-#combate, #acoes, #reforco, #convite, #oferta, #moedas, #premio, #dados-mapa, #confirma, #rolando .prazo {
+#combate, #acoes, #reforco, #convite, #oferta, #moedas, #comprar, #premio, #dados-mapa, #confirma, #rolando .prazo {
   --mesa: #16070a; --painel: #391014; --claro: #521a1c; --linha: #6f4433; --borda: #a07f4b; --suave: #d6bba8; --cor: url("visual/cor-sangue.webp?v=38");
 }
 
@@ -152,14 +152,14 @@ section { gap: 14px; }
 #mensagens li { box-shadow: inset 0 1px 0 #ffffff1f, inset 0 -2px 3px #0006, 0 3px 6px #0009; }
 #mensagens li.minha { background: var(--claro); }
 /* Janelas sobre o mapa: couro vinho com a moldura das telas de referência */
-#combate, #acoes, #reforco, #convite, #dados-mapa, #oferta, #moedas, #premio, #pedidos, #confirma { background: url("visual/brilho.webp?v=38") 0 0 / 320px, url("visual/textura.webp?v=38") 0 0 / 160px, linear-gradient(#0000, #0005), var(--cor) 50% 0 / 460px, var(--painel); background-blend-mode: color-dodge, soft-light, normal, normal, normal; box-shadow: 0 0 40px #000c; }
+#combate, #acoes, #reforco, #convite, #dados-mapa, #oferta, #moedas, #comprar, #premio, #pedidos, #confirma { background: url("visual/brilho.webp?v=38") 0 0 / 320px, url("visual/textura.webp?v=38") 0 0 / 160px, linear-gradient(#0000, #0005), var(--cor) 50% 0 / 460px, var(--painel); background-blend-mode: color-dodge, soft-light, normal, normal, normal; box-shadow: 0 0 40px #000c; }
 #combate, #acoes, #reforco, #convite, #dados-mapa { border: 1px solid transparent; border-image: url("visual/moldura-folha.webp?v=38") 150 / 42px stretch; padding: 1.35rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom)); }
 #dados-mapa { border-radius: 16px; }
 :is(#combate, #acoes, #reforco, #convite) .bloco { grid-template-columns: minmax(0, 1fr); }
-#oferta, #moedas, #premio, #pedidos, #confirma { border: 1px solid transparent; border-radius: 0; border-image: url("visual/moldura-janela.webp?v=38") 215 / 58px stretch; padding: 2.1rem 1.9rem; }
-:is(#oferta, #moedas, #premio, #pedidos, #confirma) h2 { display: flex; align-items: center; justify-content: center; gap: .6rem; text-align: center; }
-:is(#oferta, #moedas, #premio, #pedidos, #confirma) h2::before, :is(#oferta, #moedas, #premio, #pedidos, #confirma) h2::after { content: ""; flex: 0 1 46px; aspect-ratio: 168 / 62; background: url("visual/floreio.webp?v=38") center / contain no-repeat; }
-:is(#oferta, #moedas, #premio, #pedidos, #confirma) h2::after { scale: -1 1; }
+#oferta, #moedas, #comprar, #premio, #pedidos, #confirma { border: 1px solid transparent; border-radius: 0; border-image: url("visual/moldura-janela.webp?v=38") 215 / 58px stretch; padding: 2.1rem 1.9rem; }
+:is(#oferta, #moedas, #comprar, #premio, #pedidos, #confirma) h2 { display: flex; align-items: center; justify-content: center; gap: .6rem; text-align: center; }
+:is(#oferta, #moedas, #comprar, #premio, #pedidos, #confirma) h2::before, :is(#oferta, #moedas, #comprar, #premio, #pedidos, #confirma) h2::after { content: ""; flex: 0 1 46px; aspect-ratio: 168 / 62; background: url("visual/floreio.webp?v=38") center / contain no-repeat; }
+:is(#oferta, #moedas, #comprar, #premio, #pedidos, #confirma) h2::after { scale: -1 1; }
 #dados-mapa #painel-dados { padding: 0; }
 #dados-mapa .cabeca { position: relative; z-index: 1; }
 #dados-mapa #painel-dados::before { content: none; }

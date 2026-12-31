@@ -85,6 +85,7 @@ textarea { font: inherit; color: inherit; background: var(--mesa); border: 1px s
 .barra span { position: relative; }
 #mochila-moedas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
 #moedas-tem { white-space: pre-line; }
+#loja-itens li { flex-wrap: wrap; } #loja-itens .cresce { flex: 1 1 100%; } #loja-itens .preco { display: block; color: var(--acao); } #loja-itens .escondido .item-nome { opacity: .55; }
 .moeda { width: 100%; display: grid; justify-items: center; gap: .3rem; padding: .7rem .3rem; border: 1px solid var(--linha); border-image: none; border-radius: 10px; background: #0005; box-shadow: none; color: var(--texto); font-variant-numeric: lining-nums; overflow-wrap: anywhere; }
 .moeda:disabled { opacity: 1; }
 .moeda small { color: var(--suave); }
@@ -237,7 +238,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=43">
+<link rel="stylesheet" href="visual.css?v=44">
 </head>
 <body>
 <header>
@@ -370,6 +371,11 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <p class="suave sem-supervisao">Só você vê esta lista. "Mostrar aos jogadores" abre só a imagem na tela deles.</p>
       <ul id="lista-npcs"></ul>
       <button id="criar-npc">Criar personagem</button>
+    </div>
+    <div class="bloco painel" id="painel-loja" hidden>
+      <h2>Loja</h2>
+      <p class="suave">Itens que os jogadores compram com as moedas. Só aparece para quem o mestre escolher.</p>
+      <button id="abrir-loja-mestre">Abrir loja</button>
     </div>
     <button id="desligar-avisos" class="leve" hidden>Desligar avisos neste aparelho</button>
     <button id="acao-sala"></button>
@@ -751,10 +757,33 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <span id="mochila-peso" class="barra peso grande" role="img"><i></i><span></span></span>
     <h2>Moedas</h2>
     <div id="mochila-moedas"></div>
+    <button id="abrir-loja" class="leve" hidden>Loja do mestre</button>
     <div id="salvar-mochila" class="bloco"></div>
     <form id="form-item"><div class="junto"><input name="nome" maxlength="80" autocomplete="off" aria-label="Novo item" placeholder="Novo item"><button>Adicionar</button></div></form>
     <p class="estado suave" role="status"></p>
   </div>
+</dialog>
+
+<dialog id="loja" class="cheia" aria-labelledby="loja-titulo">
+  <div class="bloco">
+    <div class="cabeca"><h1 id="loja-titulo">Loja</h1><button class="leve" data-fechar>Fechar</button></div>
+    <p class="erro aviso-janela" role="alert" hidden></p>
+    <div id="loja-clientes" class="bloco"><h2>Quem vê a loja</h2><div id="loja-jogadores" class="bloco"></div><h2>Itens</h2></div>
+    <p id="loja-vazia" class="suave">Nenhum item na loja.</p>
+    <ul id="loja-itens"></ul>
+    <form id="form-loja"><div class="junto"><input name="nome" maxlength="80" autocomplete="off" aria-label="Novo item da loja" placeholder="Novo item"><button>Adicionar</button></div></form>
+  </div>
+</dialog>
+
+<dialog id="comprar" aria-labelledby="comprar-titulo">
+  <form id="form-comprar" class="bloco">
+    <h2 id="comprar-titulo"></h2>
+    <p class="erro aviso-janela" role="alert" hidden></p>
+    <label>Quantidade<input name="quantos" type="number" inputmode="numeric" min="1" max="9999" value="1" required></label>
+    <p id="comprar-total"></p>
+    <p id="comprar-tem" class="suave"></p>
+    <div class="acoes"><button id="comprar-sim">Comprar</button><button type="button" class="leve" data-fechar>Fechar</button></div>
+  </form>
 </dialog>
 
 <dialog id="moedas" aria-labelledby="moedas-titulo">
@@ -790,6 +819,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <label>Nome<input name="nome" maxlength="80" required autocomplete="off"></label>
       <label>Tipo<select name="tipo"></select></label>
       <div id="editor-qtd"><label for="editor-quantos">Quantidade</label><div class="junto"><button type="button" class="leve quadrado" data-passo="-1" aria-label="Diminuir a quantidade">−</button><input id="editor-quantos" name="quantos" type="number" inputmode="numeric" min="1" max="9999" value="1" required><button type="button" class="leve quadrado" data-passo="1" aria-label="Aumentar a quantidade">+</button></div></div>
+      <div id="editor-preco" class="dois" hidden><label>Preço de cada um<input name="preco" type="number" inputmode="numeric" min="0" max="9999999"></label><label>Moeda<select name="moeda"><option value="ouro">Ouro</option><option value="prata">Prata</option><option value="bronze">Bronze</option></select></label></div>
       <label id="editor-peso">Peso de cada um, em kg<input name="peso" type="number" inputmode="decimal" min="0" max="9999" step="0.01"></label>
       <label data-para="ataque">Soma com<select name="soma"><option value="pdf">PdF + Hab</option><option value="for">Força + Hab</option><option value="escolher">Força ou PdF, escolher na hora</option><option value="hab">Só Hab</option></select></label>
       <label data-para="item suporte">Efeito em quem recebe<select name="aumenta"></select></label>
@@ -846,24 +876,25 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=43"></script>
-<script src="supabase.js?v=43"></script>
-<script src="dados.js?v=43"></script>
-<script src="voz.js?v=43"></script>
-<script src="elementos.js?v=43"></script>
-<script src="sons.js?v=43"></script>
-<script src="efeitos.js?v=43"></script>
-<script src="morte.js?v=43"></script>
-<script src="sofrer.js?v=43"></script>
-<script src="magias.js?v=43"></script>
-<script src="personagens.js?v=43"></script>
-<script src="mapa.js?v=43"></script>
-<script src="manuais.js?v=43"></script>
-<script src="chat.js?v=43"></script>
-<script src="anotacoes.js?v=43"></script>
-<script src="combate.js?v=43"></script>
-<script src="acoes.js?v=43"></script>
-<script src="avisos.js?v=43"></script>
+<script src="config.js?v=44"></script>
+<script src="supabase.js?v=44"></script>
+<script src="dados.js?v=44"></script>
+<script src="voz.js?v=44"></script>
+<script src="elementos.js?v=44"></script>
+<script src="sons.js?v=44"></script>
+<script src="efeitos.js?v=44"></script>
+<script src="morte.js?v=44"></script>
+<script src="sofrer.js?v=44"></script>
+<script src="magias.js?v=44"></script>
+<script src="personagens.js?v=44"></script>
+<script src="mapa.js?v=44"></script>
+<script src="manuais.js?v=44"></script>
+<script src="chat.js?v=44"></script>
+<script src="anotacoes.js?v=44"></script>
+<script src="combate.js?v=44"></script>
+<script src="acoes.js?v=44"></script>
+<script src="loja.js?v=44"></script>
+<script src="avisos.js?v=44"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -919,6 +950,10 @@ const ERROS = [
   ["NIVEL_BAIXO", "O atributo não passa do nível. É preciso subir de nível antes."],
   ["ATRIBUTO_SEM_NUMERO", "Esse atributo precisa ter só um número na ficha."],
   ["QUANTIDADE_XP", "Digite uma quantidade de experiência entre -9999 e 9999."],
+  ["FORA_DA_LOJA", "Esse item não está mais na loja."],
+  ["LOJA_CHEIA", "A loja já tem 300 itens. Tire algum para colocar outro."],
+  ["PRECO_INVALIDO", "Confira o preço do item."],
+  ["QUANTIDADE_COMPRA", "Confira a quantidade que quer comprar."],
   ["MOEDA_SO_MESTRE", "A mochila está salva. Só o mestre pode dar moedas."],
   ["MOEDAS_FALTAM", "Não há moedas suficientes."],
   ["TROCA_QUEBRADA", "Essa quantidade não dá uma troca exata."],
@@ -1185,7 +1220,7 @@ $("copiar").onclick = async ev => {
 $("voltar").onclick = () => { location.hash = ""; };
 
 // ---------- Ao vivo: canal da sala, dados e voz ----------
-const magias = iniciarMagias(), personagens = iniciarPersonagens(), mapa = iniciarMapa(), manuais = iniciarManuais(), chat = iniciarChat(), anotacoes = iniciarAnotacoes(), combate = iniciarCombate(), acoes = iniciarAcoes(), avisos = iniciarAvisos();
+const magias = iniciarMagias(), personagens = iniciarPersonagens(), mapa = iniciarMapa(), manuais = iniciarManuais(), chat = iniciarChat(), anotacoes = iniciarAnotacoes(), combate = iniciarCombate(), acoes = iniciarAcoes(), loja = iniciarLoja(), avisos = iniciarAvisos();
 let canal = null, voz = null, ultimaRolagem = null, filaRolagens = Promise.resolve(), naFila = 0;
 
 // O aviso não leva dados: quem recebe busca no servidor só o que tem permissão de ver.
@@ -1193,7 +1228,7 @@ function avisarSala() { if (canal) canal.send({ type: "broadcast", event: "mudou
 
 function abrirCanal(id) {
   fecharCanal();
-  personagens.entrar(id); magias.entrar(id); mapa.entrar(id); combate.entrar(id); acoes.entrar(id); avisos.entrar(id);
+  personagens.entrar(id); magias.entrar(id); mapa.entrar(id); combate.entrar(id); acoes.entrar(id); loja.entrar(id); avisos.entrar(id);
   // Quem supervisiona não entra no canal ao vivo: não aparece para ninguém e se atualiza sozinho pelo relógio.
   if (supervisando) { canal = { send() {} }; return; }
   const chave = crypto.randomUUID();
@@ -1205,14 +1240,14 @@ function abrirCanal(id) {
 }
 document.addEventListener("visibilitychange", () => { if (voz) voz.anunciar(); });
 function fecharCanal() {
-  avisos.sair(); acoes.sair(); magias.sair(); mapa.sair(); personagens.sair(); manuais.sair(); chat.sair(); anotacoes.sair(); combate.sair();
+  avisos.sair(); loja.sair(); acoes.sair(); magias.sair(); mapa.sair(); personagens.sair(); manuais.sair(); chat.sair(); anotacoes.sair(); combate.sair();
   if (voz) voz.sair();
   if (canal && voz) sb.removeChannel(canal);
   canal = voz = ultimaRolagem = sala = null;
   $("historico").replaceChildren();
   $("sem-rolagens").hidden = false;
 }
-const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), magias.buscar(id), mapa.buscar(id), manuais.buscar(id), anotacoes.buscar(id), acoes.buscar(id)])), buscarRolagens(id).then(() => combate.buscar(id)), chat.buscar(id)]).catch(() => {});
+const atualizarSala = id => Promise.all([telaSala(id).then(() => Promise.all([personagens.buscar(id), magias.buscar(id), mapa.buscar(id), manuais.buscar(id), anotacoes.buscar(id), acoes.buscar(id), loja.buscar(id)])), buscarRolagens(id).then(() => combate.buscar(id)), chat.buscar(id)]).catch(() => {});
 
 // "base" é o d6 do combate, que decide o crítico.
 // "extras" são dados de outro tipo na mesma rolagem.
