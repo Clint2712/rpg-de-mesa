@@ -225,7 +225,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=34">
+<link rel="stylesheet" href="visual.css?v=35">
 </head>
 <body>
 <header>
@@ -299,25 +299,25 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <button id="abrir-pedidos"></button>
     </div>
     <div class="bloco painel atalho">
-      <img src="visual/chat.webp?v=34" alt="">
+      <img src="visual/chat.webp?v=35" alt="">
       <h2>Chat</h2>
       <p class="suave">Todos na sala veem todas as mensagens.</p>
       <button id="abrir-chat">Abrir chat<span class="novas" hidden></span></button>
     </div>
     <div class="bloco painel atalho" id="painel-anotacoes" hidden>
-      <img src="visual/anotacoes.webp?v=34" alt="">
+      <img src="visual/anotacoes.webp?v=35" alt="">
       <h2>Anotações do mestre</h2>
       <p class="suave"><span class="sem-supervisao">Só você vê. </span>Os jogadores não veem nem o que está escrito sobre eles.</p>
       <button id="abrir-anotacoes">Abrir anotações</button>
     </div>
     <div class="bloco painel atalho">
-      <img src="visual/mapa.webp?v=34" alt="">
+      <img src="visual/mapa.webp?v=35" alt="">
       <h2>Mapa</h2>
       <p id="texto-mapa" class="suave"></p>
       <button id="abrir-mapa">Abrir mapa</button>
     </div>
     <div class="bloco painel atalho">
-      <img src="visual/manuais.webp?v=34" alt="">
+      <img src="visual/manuais.webp?v=35" alt="">
       <h2>Manuais</h2>
       <p class="suave">Regras, kits, vantagens e magias para consultar durante o jogo.</p>
       <button id="abrir-manuais">Abrir manuais</button>
@@ -371,7 +371,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <span id="rodape-pm" class="barra pm" role="img"><i></i><span></span></span>
   </button>
   <button id="abrir-mochila">
-    <img id="rodape-mochila" src="visual/mochila.webp?v=34" alt="">
+    <img id="rodape-mochila" src="visual/mochila.webp?v=35" alt="">
     Mochila
   </button>
 </nav>
@@ -799,24 +799,24 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=34"></script>
-<script src="supabase.js?v=34"></script>
-<script src="dados.js?v=34"></script>
-<script src="voz.js?v=34"></script>
-<script src="elementos.js?v=34"></script>
-<script src="sons.js?v=34"></script>
-<script src="efeitos.js?v=34"></script>
-<script src="morte.js?v=34"></script>
-<script src="sofrer.js?v=34"></script>
-<script src="magias.js?v=34"></script>
-<script src="personagens.js?v=34"></script>
-<script src="mapa.js?v=34"></script>
-<script src="manuais.js?v=34"></script>
-<script src="chat.js?v=34"></script>
-<script src="anotacoes.js?v=34"></script>
-<script src="combate.js?v=34"></script>
-<script src="acoes.js?v=34"></script>
-<script src="avisos.js?v=34"></script>
+<script src="config.js?v=35"></script>
+<script src="supabase.js?v=35"></script>
+<script src="dados.js?v=35"></script>
+<script src="voz.js?v=35"></script>
+<script src="elementos.js?v=35"></script>
+<script src="sons.js?v=35"></script>
+<script src="efeitos.js?v=35"></script>
+<script src="morte.js?v=35"></script>
+<script src="sofrer.js?v=35"></script>
+<script src="magias.js?v=35"></script>
+<script src="personagens.js?v=35"></script>
+<script src="mapa.js?v=35"></script>
+<script src="manuais.js?v=35"></script>
+<script src="chat.js?v=35"></script>
+<script src="anotacoes.js?v=35"></script>
+<script src="combate.js?v=35"></script>
+<script src="acoes.js?v=35"></script>
+<script src="avisos.js?v=35"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -1218,7 +1218,7 @@ function mostrarSoma() { const s = soma(); $("soma").textContent = `Soma no dado
 $("bonus").oninput = mostrarSoma;
 mostrarSoma();
 function comForma(botao, lados) {
-  botao.insertAdjacentHTML("afterbegin", `<img src="visual/d${lados}.webp?v=34" alt="">`);
+  botao.insertAdjacentHTML("afterbegin", `<img src="visual/d${lados}.webp?v=35" alt="">`);
   return botao;
 }
 $("botoes-dados").append(...[4, 6, 8, 10, 12, 20, 100].map(lados => comForma(criarBotao("d" + lados, "leve", "Rolar d" + lados, async () => {
