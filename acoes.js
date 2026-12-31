@@ -37,6 +37,7 @@ function iniciarAcoes() {
       li.append(s, criarBotao("Entendi", "", `Entendi, ${t.para_nome}`, async () => { await pedir(sb.rpc("ciente_do_peso", { p_personagem: t.personagem })); await buscar(idSala); }));
       return li;
     }
+    if (t.xp) return linhaXp(t);
     b.textContent = `${t.item.nome} (${t.qtd})`;
     n.textContent = [personagens.resumo(t.item), t.item.descricao].filter(Boolean).join(". ");
     if (t.autorizo) s.append(`${t.de_nome} quer entregar a ${t.para_nome} `, b, n);
@@ -47,6 +48,18 @@ function iniciarAcoes() {
       : supervisando ? [] : [criarBotao("Desistir", "leve", `Desistir de entregar ${t.item.nome}`, responder(false))]);
     return li;
   }
+  // O jogador quer subir de nível ou trocar experiência por ponto.
+  const PONTO = { for: "Força", hab: "Habilidade", res: "Resistência", arm: "Armadura", pdf: "PdF" };
+  function linhaXp(t) {
+    const li = document.createElement("li"), s = document.createElement("span"), quer = t.quer === "nivel" ? `subir para o nível ${t.nivel + 1}` : `trocar 10 de experiência por 1 ponto em ${PONTO[t.quer]}`;
+    const mandar = (funcao, dados) => async () => { try { await personagens.salvar(); await pedir(sb.rpc(funcao, { p_personagem: t.personagem, ...dados })); } finally { await mudou(); } };
+    s.className = "cresce";
+    s.textContent = t.autorizo ? `${t.nome} quer ${quer}. Está no nível ${t.nivel}, com ${t.tem} de experiência.` : `Esperando o mestre: ${quer}.`;
+    li.append(s, ...t.autorizo ? [criarBotao("Autorizar", "", `Autorizar ${t.nome} a ${quer}`, mandar("responder_xp", { p_quer: t.quer, p_aceita: true })), criarBotao("Não autorizar", "leve", `Não autorizar ${t.nome} a ${quer}`, mandar("responder_xp", { p_quer: t.quer, p_aceita: false }))]
+      : supervisando ? [] : [criarBotao("Desistir", "leve", `Desistir de ${quer}`, mandar("pedir_xp", {}))]);
+    return li;
+  }
+  async function mudou() { const id = idSala; avisarSala(); await personagens.buscar(id); await buscar(id); }
   // Só troca quando mudou, para o botão não sumir debaixo do dedo.
   function trocar(ul, lista) {
     const chave = JSON.stringify(lista);
@@ -57,11 +70,12 @@ function iniciarAcoes() {
   function desenharOferta() {
     const lista = ofertas.filter(decidir);
     for (const t of lista) vistas.add(chave(t));
-    $("oferta-titulo").textContent = lista.length && lista.every(t => t.peso) ? "Peso demais" : lista.length && lista.every(t => t.autorizo) ? "Autorizar a troca" : "Item oferecido";
+    $("oferta-titulo").textContent = lista.length && lista.every(t => t.xp) ? "Usar experiência" : lista.length && lista.every(t => t.peso) ? "Peso demais" : lista.length && lista.every(t => t.autorizo && !t.xp) ? "Autorizar a troca" : lista.some(t => t.xp) ? "Esperando você" : "Item oferecido";
     trocar($("oferta-lista"), lista);
     if (!lista.length && oferta.open) oferta.close();
   }
   function naMochila(personagem) { trocar($("mochila-ofertas"), ofertas.filter(t => t.de === personagem || t.para === personagem)); }
+  function naFicha(personagem) { trocar($("ficha-xp-pedido"), ofertas.filter(t => t.xp && t.personagem === personagem)); }
 
   // ---------- Peça tocada ----------
   // A janela abre ao soltar o dedo na peça: esse mesmo toque não pode apertar um botão dela.
@@ -111,7 +125,7 @@ function iniciarAcoes() {
   janela.addEventListener("close", () => { peca = null; });
 
   return {
-    buscar, abrir, naMochila,
+    buscar, abrir, naMochila, naFicha, mudou,
     entrar(id) { idSala = id; },
     sair() {
       idSala = null; ofertas = []; vistas.clear();
