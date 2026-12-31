@@ -51,7 +51,11 @@ function iniciarAcoes() {
   function naMochila(personagem) { trocar($("mochila-ofertas"), ofertas.filter(t => t.de === personagem || t.para === personagem)); }
 
   // ---------- Peça tocada ----------
-  function abrir(id) { peca = id; avisar(null); desenhar(); if (peca) janela.showModal(); }
+  // A janela abre ao soltar o dedo na peça: esse mesmo toque não pode apertar um botão dela.
+  let tocou = false;
+  janela.addEventListener("pointerdown", () => { tocou = true; });
+  janela.addEventListener("click", ev => { if (ev.detail && !tocou) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+  function abrir(id) { peca = id; avisar(null); desenhar(); tocou = false; if (peca) janela.showModal(); }
   function desenhar() {
     const p = mapa.pecas().find(x => x.id === peca);
     if (!p) { peca = null; if (janela.open) janela.close(); return; }

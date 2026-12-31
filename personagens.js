@@ -4,7 +4,7 @@ function iniciarPersonagens() {
   let lista = [], idSala = null, aberto = null, versao = 0, relogio, gravando = Promise.resolve();
   let enviando = 0, pendentes = {}; // { id do personagem: { campo: valor } } ainda não salvos
   const imagens = new Map(); // id da foto: link ou imagem
-  const SEM_FOTO = "visual/jogador.svg?v=12";
+  const SEM_FOTO = "visual/jogador.webp?v=25";
   const mestre = comoMestre; // quem supervisiona vê o mesmo, sem os botões que mudam algo
   const doJogador = id => lista.find(p => p.jogador_id === id);
   const posso = p => !supervisando && (mestre() || p.jogador_id === eu.id); // a ficha de NPC que o mestre liberou é só para ler

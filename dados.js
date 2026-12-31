@@ -101,9 +101,12 @@
       ctx.beginPath();
       for (const p of f.pontos) { const q = aplicar(m, p); ctx.lineTo(x + q[0] * r, y - q[1] * r); }
       ctx.closePath();
-      ctx.fillStyle = `hsl(${cores.h} ${cores.s}% ${cores.l * claro}%)`;
-      ctx.strokeStyle = cores.morte ? "#0b0708" : `hsl(${cores.h} ${cores.s}% ${cores.l * .35}%)`;
-      ctx.lineWidth = r * .025;
+      if (cores.morte) { ctx.fillStyle = `hsl(${cores.h} ${cores.s}% ${cores.l * claro}%)`; ctx.strokeStyle = "#0b0708"; ctx.lineWidth = r * .025; }
+      else { // âmbar: a luz atravessa o dado e as bordas são de ouro
+        const q = aplicar(m, f.centro), g = ctx.createRadialGradient(x + q[0] * r - r * .1, y - q[1] * r + r * .25, r * .05, x + q[0] * r, y - q[1] * r, r * .95);
+        g.addColorStop(0, `hsl(${cores.h + 8} ${cores.s}% ${cores.l * claro * 1.25}%)`); g.addColorStop(.5, `hsl(${cores.h} ${cores.s}% ${cores.l * claro * .72}%)`); g.addColorStop(1, `hsl(${cores.h - 8} ${cores.s}% ${cores.l * claro * .34}%)`);
+        ctx.fillStyle = g; ctx.strokeStyle = `hsl(42 78% ${74 * claro}%)`; ctx.lineWidth = r * .05;
+      }
       ctx.fill(); ctx.stroke();
       const c = aplicar(m, f.centro), a = aplicar(m, f.dir), b = aplicar(m, f.cima);
       ctx.save();
@@ -119,7 +122,8 @@
       ctx.font = `700 ${r * f.interno * (texto.length > 1 ? .95 : 1.2)}px Alegreya, Georgia, serif`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.globalAlpha = t === 1 && i !== d.alvo ? .35 : 1;
-      ctx.fillStyle = cores.morte ? "#ff5a3c" : "#14100a";
+      ctx.fillStyle = cores.morte ? "#ff5a3c" : "#ffe9ac";
+      if (!cores.morte) { ctx.shadowColor = "#1a0a00"; ctx.shadowBlur = r * .08; ctx.shadowOffsetY = r * .02; }
       ctx.fillText(texto, 0, r * f.interno * .06);
       ctx.restore();
     });
@@ -135,7 +139,7 @@
     canvas.width = largura * dpr; canvas.height = altura * dpr;
     canvas.style.height = altura + "px";
     const ctx = canvas.getContext("2d");
-    const cores = morte ? { ...MORTE, faces: lados === 6 && imagem } : doMestre ? { h: 41, s: 85, l: 66 } : { h: 199, s: 62, l: 76 }, BASE = { h: 356, s: 78, l: 62 };
+    const cores = morte ? { ...MORTE, faces: lados === 6 && imagem } : doMestre ? { h: 46, s: 82, l: 46 } : { h: 27, s: 88, l: 47 }, BASE = { h: 358, s: 78, l: 44 };
     const DURACAO = 1700;
     const quadro = ms => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -152,6 +156,10 @@
           const luz = ctx.createRadialGradient(x, y, r * .3, x, y, r * 1.35);
           luz.addColorStop(0, "#ff2a1470"); luz.addColorStop(1, "#ff2a1400");
           ctx.fillStyle = luz; ctx.fillRect(x - r * 1.4, y - r * 1.4, r * 2.8, r * 2.8);
+        } else {
+          const luz = ctx.createRadialGradient(x, y - pulo, r * .5, x, y - pulo, r * 1.35);
+          luz.addColorStop(0, d.base ? "#ff4a3a66" : "#ffad4266"); luz.addColorStop(1, "#ffad4200");
+          ctx.fillStyle = luz; ctx.fillRect(x - r * 1.4, y - pulo - r * 1.4, r * 2.8, r * 2.8);
         }
         desenhar(ctx, d, x, y - pulo, r, t, d.base ? BASE : cores);
         if (morte) raios(ctx, x, y - pulo, r, .5 + t * .5);

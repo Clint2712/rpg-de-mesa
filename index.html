@@ -292,25 +292,25 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <button id="abrir-pedidos"></button>
     </div>
     <div class="bloco painel atalho">
-      <img src="visual/chat.svg?v=25" alt="">
+      <img src="visual/chat.webp?v=25" alt="">
       <h2>Chat</h2>
       <p class="suave">Todos na sala veem todas as mensagens.</p>
       <button id="abrir-chat">Abrir chat<span class="novas" hidden></span></button>
     </div>
     <div class="bloco painel atalho" id="painel-anotacoes" hidden>
-      <img src="visual/anotacoes.svg?v=25" alt="">
+      <img src="visual/anotacoes.webp?v=25" alt="">
       <h2>Anotações do mestre</h2>
       <p class="suave"><span class="sem-supervisao">Só você vê. </span>Os jogadores não veem nem o que está escrito sobre eles.</p>
       <button id="abrir-anotacoes">Abrir anotações</button>
     </div>
     <div class="bloco painel atalho">
-      <img src="visual/mapa.svg?v=25" alt="">
+      <img src="visual/mapa.webp?v=25" alt="">
       <h2>Mapa</h2>
       <p id="texto-mapa" class="suave"></p>
       <button id="abrir-mapa">Abrir mapa</button>
     </div>
     <div class="bloco painel atalho">
-      <img src="visual/manuais.svg?v=25" alt="">
+      <img src="visual/manuais.webp?v=25" alt="">
       <h2>Manuais</h2>
       <p class="suave">Regras, kits, vantagens e magias para consultar durante o jogo.</p>
       <button id="abrir-manuais">Abrir manuais</button>
@@ -363,7 +363,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <span id="rodape-pm" class="barra pm" role="img"><i></i><span></span></span>
   </button>
   <button id="abrir-mochila">
-    <img id="rodape-mochila" src="visual/mochila.svg?v=25" alt="">
+    <img id="rodape-mochila" src="visual/mochila.webp?v=25" alt="">
     Mochila
   </button>
 </nav>
@@ -1156,19 +1156,8 @@ const soma = () => somar($("bonus").value);
 function mostrarSoma() { const s = soma(); $("soma").textContent = `Soma no dado: ${s < 0 ? "-" : "+"}${Math.abs(s)}`; }
 $("bonus").oninput = mostrarSoma;
 mostrarSoma();
-// Cada face tem um tom de ouro, da mais clara à mais escura, como se a luz viesse de cima à esquerda.
-const OUROS = ["#ffe08a", "#f5c458", "#dc9c33", "#b97a20", "#8a5614"];
-const FORMAS = {
-  4: [["M32 4 4 50 37 61z", 1], ["M32 4 60 50 37 61z", 3]],
-  6: [["M32 3 58 16 32 29 6 16z", 0], ["M6 16 32 29V61L6 47z", 2], ["M58 16 32 29V61L58 47z", 4]],
-  8: [["M32 2 58 32 32 42 6 32z", 1], ["M6 32 32 42V62z", 3], ["M58 32 32 42V62z", 4]],
-  10: [["M32 3 50 36 32 45 14 36z", 1], ["M32 3 4 27V37L14 36z", 0], ["M32 3 60 27V37L50 36z", 3], ["M4 37 14 36 32 45V61z", 2], ["M60 37 50 36 32 45V61z", 4]],
-  12: [["M32 14 49 26 43 46H21L15 26z", 1], ["M32 2 14 8 3 23 15 26 32 14z", 0], ["M32 2 50 8 61 23 49 26 32 14z", 2], ["M3 23V41L14 56 21 46 15 26z", 2], ["M61 23V41L50 56 43 46 49 26z", 4], ["M14 56 32 62 50 56 43 46H21z", 3]],
-  20: [["M32 14 48 42H16z", 1], ["M32 2 6 17 32 14z", 0], ["M32 2 58 17 32 14z", 1], ["M6 17 32 14 16 42z", 0], ["M58 17 32 14 48 42z", 3], ["M6 17V47L16 42z", 2], ["M58 17V47L48 42z", 4], ["M6 47 16 42 32 62z", 3], ["M58 47 48 42 32 62z", 4], ["M16 42H48L32 62z", 2]]
-};
-FORMAS[100] = FORMAS[10];
 function comForma(botao, lados) {
-  botao.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="luz-d${lados}" x2="1" y2=".9"><stop offset=".12" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fffbe6" stop-opacity=".85"/><stop offset=".42" stop-color="#fff" stop-opacity=".12"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>${FORMAS[lados].map(([d, tom]) => `<path d="${d}" fill="${OUROS[tom]}"/><path class="luz" d="${d}" fill="url(#luz-d${lados})" opacity="${[.9, .65, .4, .25, .15][tom]}"/>`).join("")}</svg>`);
+  botao.insertAdjacentHTML("afterbegin", `<img src="visual/d${lados}.webp?v=25" alt="">`);
   return botao;
 }
 $("botoes-dados").append(...[4, 6, 8, 10, 12, 20, 100].map(lados => comForma(criarBotao("d" + lados, "leve", "Rolar d" + lados, async () => {
