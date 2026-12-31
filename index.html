@@ -83,6 +83,13 @@ textarea { font: inherit; color: inherit; background: var(--mesa); border: 1px s
 .barra i { position: absolute; inset: 0 auto 0 0; transition: width .25s; }
 .barra.pv i { background: #c93f33; } .barra.pm i { background: #2f74c0; } .barra.peso i { background: linear-gradient(#fff3, transparent 45%, #0004), #96661c; } .barra.xp i { background: linear-gradient(#fff3, transparent 45%, #0004), #3f8f4a; } .barra.peso.cheio i { background: linear-gradient(#fff3, transparent 45%, #0004), #b3261e; }
 .barra span { position: relative; }
+#mochila-moedas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+#moedas-tem { white-space: pre-line; }
+.moeda { width: 100%; display: grid; justify-items: center; gap: .3rem; padding: .7rem .3rem; border: 1px solid var(--linha); border-image: none; border-radius: 10px; background: #0005; box-shadow: none; color: var(--texto); font-variant-numeric: lining-nums; overflow-wrap: anywhere; }
+.moeda:disabled { opacity: 1; }
+.moeda small { color: var(--suave); }
+.moeda::before { content: ""; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff9, transparent 45%), var(--metal); box-shadow: inset 0 0 0 3px #0003, inset 0 0 0 4px #fff4, 0 2px 4px #000a; }
+.moeda.ouro { --metal: #d9a21b; } .moeda.prata { --metal: #aeb6bd; } .moeda.bronze { --metal: #a8622d; }
 .barra.grande { height: 1.9rem; font-size: 1.05rem; line-height: 1.9rem; }
 @media (prefers-reduced-motion: reduce) { .barra i { transition: none; } }
 .ajuste, .contador, .junto { display: flex; align-items: center; gap: .6rem; }
@@ -230,7 +237,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=42">
+<link rel="stylesheet" href="visual.css?v=43">
 </head>
 <body>
 <header>
@@ -742,10 +749,24 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <p id="sem-itens" class="suave">A mochila está vazia.</p>
     <ul id="lista-itens"></ul>
     <span id="mochila-peso" class="barra peso grande" role="img"><i></i><span></span></span>
+    <h2>Moedas</h2>
+    <div id="mochila-moedas"></div>
     <div id="salvar-mochila" class="bloco"></div>
     <form id="form-item"><div class="junto"><input name="nome" maxlength="80" autocomplete="off" aria-label="Novo item" placeholder="Novo item"><button>Adicionar</button></div></form>
     <p class="estado suave" role="status"></p>
   </div>
+</dialog>
+
+<dialog id="moedas" aria-labelledby="moedas-titulo">
+  <form id="form-moedas" class="bloco">
+    <h2 id="moedas-titulo"></h2>
+    <p class="erro aviso-janela" role="alert" hidden></p>
+    <p id="moedas-tem" class="suave"></p>
+    <label>Quantas moedas?<input name="quantas" type="number" inputmode="numeric" min="1" max="9999999" value="1"></label>
+    <div class="acoes"><button type="button" id="moedas-por">Colocar</button><button type="button" id="moedas-gastar">Gastar</button></div>
+    <div id="moedas-trocas" class="bloco"></div>
+    <button type="button" class="leve" data-fechar>Fechar</button>
+  </form>
 </dialog>
 
 <dialog id="magias" class="cheia" aria-labelledby="magias-titulo">
@@ -825,24 +846,24 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=42"></script>
-<script src="supabase.js?v=42"></script>
-<script src="dados.js?v=42"></script>
-<script src="voz.js?v=42"></script>
-<script src="elementos.js?v=42"></script>
-<script src="sons.js?v=42"></script>
-<script src="efeitos.js?v=42"></script>
-<script src="morte.js?v=42"></script>
-<script src="sofrer.js?v=42"></script>
-<script src="magias.js?v=42"></script>
-<script src="personagens.js?v=42"></script>
-<script src="mapa.js?v=42"></script>
-<script src="manuais.js?v=42"></script>
-<script src="chat.js?v=42"></script>
-<script src="anotacoes.js?v=42"></script>
-<script src="combate.js?v=42"></script>
-<script src="acoes.js?v=42"></script>
-<script src="avisos.js?v=42"></script>
+<script src="config.js?v=43"></script>
+<script src="supabase.js?v=43"></script>
+<script src="dados.js?v=43"></script>
+<script src="voz.js?v=43"></script>
+<script src="elementos.js?v=43"></script>
+<script src="sons.js?v=43"></script>
+<script src="efeitos.js?v=43"></script>
+<script src="morte.js?v=43"></script>
+<script src="sofrer.js?v=43"></script>
+<script src="magias.js?v=43"></script>
+<script src="personagens.js?v=43"></script>
+<script src="mapa.js?v=43"></script>
+<script src="manuais.js?v=43"></script>
+<script src="chat.js?v=43"></script>
+<script src="anotacoes.js?v=43"></script>
+<script src="combate.js?v=43"></script>
+<script src="acoes.js?v=43"></script>
+<script src="avisos.js?v=43"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -898,6 +919,10 @@ const ERROS = [
   ["NIVEL_BAIXO", "O atributo não passa do nível. É preciso subir de nível antes."],
   ["ATRIBUTO_SEM_NUMERO", "Esse atributo precisa ter só um número na ficha."],
   ["QUANTIDADE_XP", "Digite uma quantidade de experiência entre -9999 e 9999."],
+  ["MOEDA_SO_MESTRE", "A mochila está salva. Só o mestre pode dar moedas."],
+  ["MOEDAS_FALTAM", "Não há moedas suficientes."],
+  ["TROCA_QUEBRADA", "Essa quantidade não dá uma troca exata."],
+  ["MOEDA_INVALIDA", "Confira a quantidade de moedas."],
   ["PESO_AVISADO", "Passa do limite de peso. Descarte itens da mochila para levar este. O mestre foi avisado."],
   ["PESO_DEMAIS", "Passa do limite de peso do personagem. É preciso descartar itens antes."],
   ["MOCHILA_SALVA", "A mochila está salva. Só o mestre pode liberar mudanças."],
