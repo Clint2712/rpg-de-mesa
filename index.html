@@ -78,7 +78,7 @@ textarea { font: inherit; color: inherit; background: var(--mesa); border: 1px s
 .foto { display: block; width: 68px; height: 68px; flex: none; border-radius: 50%; border: 2px solid var(--acao); object-fit: cover; background: #28453c; }
 .barra { position: relative; display: block; width: 100%; height: 1.15rem; border-radius: 1rem; overflow: hidden; background: #06100d; color: #fff; font: 700 .85rem/1.15rem "Alegreya Sans", system-ui, sans-serif; font-variant-numeric: lining-nums; text-align: center; }
 .barra i { position: absolute; inset: 0 auto 0 0; transition: width .25s; }
-.barra.pv i { background: #c93f33; } .barra.pm i { background: #2f74c0; } .barra.peso i { background: linear-gradient(#fff3, transparent 45%, #0004), #96661c; } .barra.peso.cheio i { background: linear-gradient(#fff3, transparent 45%, #0004), #b3261e; }
+.barra.pv i { background: #c93f33; } .barra.pm i { background: #2f74c0; } .barra.peso i { background: linear-gradient(#fff3, transparent 45%, #0004), #96661c; } .barra.xp i { background: linear-gradient(#fff3, transparent 45%, #0004), #3f8f4a; } .barra.peso.cheio i { background: linear-gradient(#fff3, transparent 45%, #0004), #b3261e; }
 .barra span { position: relative; }
 .barra.grande { height: 1.9rem; font-size: 1.05rem; line-height: 1.9rem; }
 @media (prefers-reduced-motion: reduce) { .barra i { transition: none; } }
@@ -222,10 +222,11 @@ select { font: inherit; color: inherit; background: var(--mesa); border: 1px sol
 .item-nome { min-width: 0; } .item-nome small { display: block; white-space: pre-line; color: var(--suave); line-height: 1.25; } .item-nome button { display: block; min-height: 32px; } #editor .dois button { width: 100%; }
 body.supervisao :is(.sem-supervisao, #voz, #mudo, #painel-dados .opcoes, #soma, #campo-secreta, #botoes-dados, #acao-sala, #criar-npc, #form-chat, #form-pergunta, #form-item, #mochila .estado, #novo-mapa, #mapa-abrir-dados, #liberar-ficha, #apagar-npc),
 body:not(.supervisao) .com-supervisao { display: none; }
+.ajuste .vaga { visibility: hidden; } /* só guarda o lugar, para a barra ter o tamanho das outras */
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=39">
+<link rel="stylesheet" href="visual.css?v=40">
 </head>
 <body>
 <header>
@@ -369,6 +370,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <img id="rodape-foto" class="foto" alt="">
     <span id="rodape-pv" class="barra pv" role="img"><i></i><span></span></span>
     <span id="rodape-pm" class="barra pm" role="img"><i></i><span></span></span>
+    <span id="rodape-xp" class="barra xp" role="img"><i></i><span></span></span>
   </button>
   <button id="abrir-mochila">
     <img id="rodape-mochila" src="visual/mochila.webp?v=38" alt="">
@@ -670,6 +672,9 @@ body:not(.supervisao) .com-supervisao { display: none; }
     <div class="retrato"><img id="ficha-foto" class="foto" alt=""><div class="bloco"><p id="ficha-resumo" class="suave"></p><button class="texto" id="trocar-foto"></button></div></div>
     <div class="ajuste"><button class="leve quadrado" data-barra="pv" data-passo="-1" aria-label="Menos vida">−</button><span id="ficha-pv" class="barra pv grande" role="img"><i></i><span></span></span><button class="leve quadrado" data-barra="pv" data-passo="1" aria-label="Mais vida">+</button></div>
     <div class="ajuste"><button class="leve quadrado" data-barra="pm" data-passo="-1" aria-label="Menos mana">−</button><span id="ficha-pm" class="barra pm grande" role="img"><i></i><span></span></span><button class="leve quadrado" data-barra="pm" data-passo="1" aria-label="Mais mana">+</button></div>
+    <div id="ficha-xp" class="bloco"><div class="ajuste"><button class="leve quadrado vaga" disabled aria-hidden="true">−</button><span id="ficha-xp-barra" class="barra xp grande" role="img"><i></i><span></span></span><button id="xp-vaga" class="leve quadrado vaga" disabled aria-hidden="true">+</button></div>
+      <ul id="ficha-xp-pedido" class="ofertas"></ul><div id="ficha-xp-usar" class="bloco"></div>
+      <form id="form-xp"><label>Dar experiência<span class="junto"><input name="quantos" type="number" inputmode="numeric" min="-9999" max="9999" step="1" required><button class="leve">Dar</button></span></label></form></div>
     <div id="ficha-morte" class="opcao bloco" hidden></div>
     <p class="estado suave" role="status"></p>
     <h2>Atributos</h2>
@@ -805,24 +810,24 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=39"></script>
-<script src="supabase.js?v=39"></script>
-<script src="dados.js?v=39"></script>
-<script src="voz.js?v=39"></script>
-<script src="elementos.js?v=39"></script>
-<script src="sons.js?v=39"></script>
-<script src="efeitos.js?v=39"></script>
-<script src="morte.js?v=39"></script>
-<script src="sofrer.js?v=39"></script>
-<script src="magias.js?v=39"></script>
-<script src="personagens.js?v=39"></script>
-<script src="mapa.js?v=39"></script>
-<script src="manuais.js?v=39"></script>
-<script src="chat.js?v=39"></script>
-<script src="anotacoes.js?v=39"></script>
-<script src="combate.js?v=39"></script>
-<script src="acoes.js?v=39"></script>
-<script src="avisos.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="supabase.js?v=40"></script>
+<script src="dados.js?v=40"></script>
+<script src="voz.js?v=40"></script>
+<script src="elementos.js?v=40"></script>
+<script src="sons.js?v=40"></script>
+<script src="efeitos.js?v=40"></script>
+<script src="morte.js?v=40"></script>
+<script src="sofrer.js?v=40"></script>
+<script src="magias.js?v=40"></script>
+<script src="personagens.js?v=40"></script>
+<script src="mapa.js?v=40"></script>
+<script src="manuais.js?v=40"></script>
+<script src="chat.js?v=40"></script>
+<script src="anotacoes.js?v=40"></script>
+<script src="combate.js?v=40"></script>
+<script src="acoes.js?v=40"></script>
+<script src="avisos.js?v=40"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -874,6 +879,10 @@ const ERROS = [
   ["SEM_VIDA", "Com 0 de Vida não dá para agir."],
   ["COMBATE_ACABOU", "O combate acabou. Falta só rolar o dado da morte."],
   ["CONTA_SOZINHO", "Durante o combate os turnos já contam sozinhos."],
+  ["FALTA_XP", "O personagem ainda não tem experiência suficiente para isso."],
+  ["NIVEL_BAIXO", "O atributo não passa do nível. É preciso subir de nível antes."],
+  ["ATRIBUTO_SEM_NUMERO", "Esse atributo precisa ter só um número na ficha."],
+  ["QUANTIDADE_XP", "Digite uma quantidade de experiência entre -9999 e 9999."],
   ["PESO_AVISADO", "Passa do limite de peso. Descarte itens da mochila para levar este. O mestre foi avisado."],
   ["PESO_DEMAIS", "Passa do limite de peso do personagem. É preciso descartar itens antes."],
   ["MOCHILA_SALVA", "A mochila está salva. Só o mestre pode liberar mudanças."],

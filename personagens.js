@@ -19,7 +19,7 @@ function iniciarPersonagens() {
     if (Object.keys(pendentes).length) gravar(); // tenta de novo o que não foi salvo
     await gravando;
     const antes = versao;
-    const novos = await pedir(sb.from("personagens").select("id, jogador_id, liberado, dados, mochila_salva, ficha_salva, morte, morre_em, fotos(id)").eq("sala_id", id).order("criado_em"));
+    const novos = await pedir(sb.from("personagens").select("id, jogador_id, liberado, dados, mochila_salva, ficha_salva, morte, morre_em, nivel, xp, pedido_xp, fotos(id)").eq("sala_id", id).order("criado_em"));
     if (idSala !== id || versao !== antes) return; // saiu da sala ou mexeu na ficha enquanto a busca vinha
     lista = novos.map(p => ({ ...p, foto: p.fotos ? p.fotos.id : null, dados: { ...p.dados, ...pendentes[p.id] } }));
     desenhar();
@@ -99,6 +99,7 @@ function iniciarPersonagens() {
       const d = meu ? meu.dados : {};
       porFoto($("rodape-foto"), meu && meu.foto);
       porBarra($("rodape-pv"), d, "pv", "Vida"); porBarra($("rodape-pm"), d, "pm", "Mana");
+      porXp($("rodape-xp"), meu || { nivel: 0, xp: 0 });
       porPeso($("rodape-peso"), meu || { jogador_id: eu.id, dados: {} });
     } else {
       const npcs = lista.filter(p => !p.jogador_id);
@@ -116,6 +117,7 @@ function iniciarPersonagens() {
     for (const parte of ["mochila", "ficha"]) desenharSalvar(p, parte);
     desenharMorte(p);
     porFoto($("ficha-foto"), p.foto); porFoto($("foto-atual"), p.foto);
+    desenharXp(p);
     porBarra($("ficha-pv"), d, "pv", "Vida"); porBarra($("ficha-pm"), d, "pm", "Mana");
     for (const b of document.querySelectorAll("[data-barra]")) { b.disabled = d[b.dataset.barra + "_max"] == null; b.hidden = !souMestre && b.dataset.passo > 0; }
     for (const c of campos) { c.readOnly = !posso(p) || travada(p, "ficha"); if (c.tagName === "SELECT") c.disabled = c.readOnly; const v = String(d[c.name] ?? ""); if (c.value !== v) c.value = v; }
@@ -189,6 +191,50 @@ function iniciarPersonagens() {
     li.className = "npc"; li.append(img, nome, acoes);
     return li;
   }
+  // ---------- Experiência ----------
+  // As mesmas contas de privado.conferir_xp. Só personagem de jogador tem nível.
+  const custo = p => 10 * (p.nivel + 1);
+  const cabeNoNivel = (p, a) => /^\s*\d{0,4}\s*$/.test(p.dados[a] || "") && +(p.dados[a] || 0) < p.nivel;
+  function porXp(barra, p) {
+    barra.firstElementChild.style.width = Math.min(100, p.xp / custo(p) * 100) + "%";
+    barra.lastElementChild.textContent = barra.classList.contains("grande") ? `Nível ${p.nivel}, experiência ${p.xp}/${custo(p)}` : `Nv ${p.nivel}: ${p.xp}/${custo(p)}`;
+    barra.setAttribute("aria-label", `Nível ${p.nivel}, experiência ${p.xp} de ${custo(p)}`);
+  }
+  function desenharXp(p) {
+    $("ficha-xp").hidden = !p.jogador_id;
+    if (!p.jogador_id) return;
+    porXp($("ficha-xp-barra"), p);
+    $("xp-vaga").hidden = !mestre();
+    $("form-xp").hidden = !mestre() || supervisando;
+    acoes.naFicha(p.id);
+    const minha = p.jogador_id === eu.id && !supervisando, pedido = p.pedido_xp || {}, podem = ATRIBUTOS.filter(([a]) => cabeNoNivel(p, a));
+    trocarLista($("ficha-xp-usar"), [p.id, minha, p.nivel, p.xp, pedido, podem], () => {
+      if (!minha || pedido.quer) return [];
+      const texto = t => { const e = document.createElement("p"); e.className = "suave"; e.textContent = t; return e; };
+      const botao = (nome, quer) => criarBotao(nome, "leve", nome, async () => {
+        await gravar(); // o atributo pode ter acabado de mudar na ficha
+        await pedir(sb.rpc("pedir_xp", { p_personagem: p.id, p_quer: quer }));
+        await acoes.mudou();
+      });
+      const partes = pedido.recusado ? [texto("O mestre não autorizou o último pedido.")] : [];
+      if (p.xp >= custo(p)) partes.push(botao(`Pedir para subir ao nível ${p.nivel + 1}`, "nivel"));
+      if (p.xp >= 10) {
+        const grupo = document.createElement("div");
+        grupo.className = "acoes"; grupo.append(...podem.map(([a, n]) => botao(`${n} +1`, a)));
+        partes.push(texto(podem.length ? `${p.xp >= custo(p) ? "Ou trocar" : "Trocar"} 10 de experiência por 1 ponto:` : `Nenhum atributo pode subir no nível ${p.nivel}. O atributo não passa do nível.`), grupo);
+      }
+      return partes;
+    });
+  }
+  $("form-xp").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const p = oAberto(), c = ev.target.elements.quantos;
+    if (p) executar(ev.submitter || ev.target.querySelector("button"), async () => {
+      await pedir(sb.rpc("dar_experiencia", { p_personagem: p.id, p_quantidade: c.valueAsNumber }));
+      c.value = "";
+      await atualizar();
+    });
+  });
   // ---------- Peso ----------
   // A mesma conta de privado.limite_de_peso. NPC não tem limite.
   const CARGA = [10, 15, 25, 35, 50, 65], CLASSE = { guerreiro: 5, mago: -2, clerigo: 3 };
