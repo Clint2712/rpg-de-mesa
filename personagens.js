@@ -44,7 +44,7 @@ function iniciarPersonagens() {
       for (const [p, c] of Object.entries(envio)) {
         try { await pedir(sb.rpc("salvar_personagem", { p_personagem: p, p_campos: c })); }
         catch (e) {
-          if (/_SALVA|SO_MESTRE_ENCHE/.test(e.message)) { avisar(e); if (idSala === id) setTimeout(() => buscar(id), 0); continue; } // o servidor recusou de vez: volta ao que está salvo
+          if (/_SALVA|SO_MESTRE_ENCHE|PESO_DEMAIS/.test(e.message)) { avisar(e); if (idSala === id) setTimeout(() => buscar(id), 0); continue; } // o servidor recusou de vez: volta ao que está salvo
           falhou = e;
           if (idSala === id && lista.some(x => x.id === p)) pendentes[p] = { ...c, ...pendentes[p] };
         }
@@ -99,6 +99,7 @@ function iniciarPersonagens() {
       const d = meu ? meu.dados : {};
       porFoto($("rodape-foto"), meu && meu.foto);
       porBarra($("rodape-pv"), d, "pv", "Vida"); porBarra($("rodape-pm"), d, "pm", "Mana");
+      porPeso($("rodape-peso"), meu || { jogador_id: eu.id, dados: {} });
     } else {
       const npcs = lista.filter(p => !p.jogador_id);
       trocarLista($("lista-npcs"), [npcs.map(p => [p.id, p.foto, p.dados.nome]), sala.foto_mostrada], () => npcs.map(linhaNpc));
@@ -117,7 +118,7 @@ function iniciarPersonagens() {
     porFoto($("ficha-foto"), p.foto); porFoto($("foto-atual"), p.foto);
     porBarra($("ficha-pv"), d, "pv", "Vida"); porBarra($("ficha-pm"), d, "pm", "Mana");
     for (const b of document.querySelectorAll("[data-barra]")) { b.disabled = d[b.dataset.barra + "_max"] == null; b.hidden = !souMestre && b.dataset.passo > 0; }
-    for (const c of campos) { c.readOnly = !posso(p) || travada(p, "ficha"); const v = String(d[c.name] ?? ""); if (c.value !== v) c.value = v; }
+    for (const c of campos) { c.readOnly = !posso(p) || travada(p, "ficha"); if (c.tagName === "SELECT") c.disabled = c.readOnly; const v = String(d[c.name] ?? ""); if (c.value !== v) c.value = v; }
     trocarLista($("lista-equipamentos"), [p.id, d.equipamentos], () => (d.equipamentos || []).map((e, i) =>
       linha(e.nome, "", criarBotao("Tirar", "leve", `Tirar ${e.nome}`, async () => tirar(p, "equipamentos", i)))));
     $("sem-equipamentos").hidden = !!(d.equipamentos || []).length;
@@ -130,11 +131,12 @@ function iniciarPersonagens() {
     const esperando = magias.esperando(p.id);
     $("magias-esperando").textContent = esperando.length ? `Esperando o mestre aprovar: ${esperando.join(", ")}.` : "";
     $("magias-esperando").hidden = !esperando.length;
+    porPeso($("mochila-peso"), p);
     $("mochila-dono").textContent = p.jogador_id === eu.id ? "" : nomeDe(p);
     acoes.naMochila(p.id);
   }
   // Botão Salvar do jogador; para o mestre, o botão que libera. NPC não tem.
-  const PARTES = { mochila: ["Salvar mochila", "Salvar a mochila?", "A quantidade e os itens não mudam mais pela sua mão. Usar, oferecer e receber itens continua funcionando. Só o mestre pode liberar."],
+  const PARTES = { mochila: ["Salvar mochila", "Salvar a mochila?", "A quantidade e os itens não mudam mais pela sua mão. Usar, oferecer, receber e descartar itens continua funcionando. Só o mestre pode liberar."],
     ficha: ["Salvar ficha", "Salvar a ficha?", "Atributos, Vida, Mana, textos e foto não mudam mais pela sua mão. O combate continua descontando sozinho. Só o mestre pode liberar."] };
   function desenharSalvar(p, parte) {
     const salva = p[parte + "_salva"], [texto, titulo, aviso] = PARTES[parte], minha = p.jogador_id === eu.id && !supervisando, manda = mestre() && !supervisando && p.jogador_id;
@@ -187,16 +189,52 @@ function iniciarPersonagens() {
     li.className = "npc"; li.append(img, nome, acoes);
     return li;
   }
+  // ---------- Peso ----------
+  // A mesma conta de privado.limite_de_peso. NPC não tem limite.
+  const CARGA = [10, 15, 25, 35, 50, 65], CLASSE = { guerreiro: 5, mago: -2, clerigo: 3 };
+  const FORTES = /^\s*(minotaur[oa]|centaur[oa]|ogr[oa]|orc|orquis|orquisa|hobgoblin|orbgoblin|construto|constructo|construtor)(s|es)?(?![a-z0-9_])/;
+  const kg = n => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kg`;
+  const carga = itens => Math.round((itens || []).reduce((s, e) => s + (e.peso || 0) * e.qtd, 0) * 100) / 100;
+  function limite(p) {
+    if (!p.jogador_id) return Infinity;
+    const d = p.dados, f = /^\s*\d{1,4}\s*$/.test(d.for || "") ? +d.for : 0;
+    return CARGA[Math.min(f, 5)] + Math.max(f - 5, 0) * 15 + (CLASSE[d.classe] || 0) + (FORTES.test((d.raca || "").toLowerCase()) ? 5 : 0);
+  }
+  function porPeso(barra, p) {
+    const c = carga(p.dados.itens), max = limite(p), temLimite = max < Infinity, texto = temLimite ? `${c.toLocaleString("pt-BR")}/${kg(max)}` : kg(c);
+    barra.firstElementChild.style.width = (temLimite ? Math.min(100, c / max * 100) : 0) + "%";
+    barra.lastElementChild.textContent = (barra.classList.contains("grande") ? "Peso " : "") + texto;
+    barra.classList.toggle("cheio", c >= max);
+    barra.setAttribute("aria-label", `Peso: ${temLimite ? `${kg(c)} de ${kg(max)}` : kg(c)}`);
+  }
+  // Para quando os itens novos passam do limite. Se foi o jogador, o mestre é avisado.
+  async function conferirPeso(p, itens, nome) {
+    if (carga(itens) > Math.max(limite(p), carga(p.dados.itens))) await barrado(p.id, nome);
+  }
+  async function barrado(id, nome) {
+    if (mestre()) throw "PESO_DEMAIS";
+    await pedir(sb.rpc("avisar_peso", { p_personagem: id, p_item: nome }));
+    avisarSala();
+    throw "PESO_AVISADO";
+  }
   function linhaItem(p, e, i) {
     const caixa = document.createElement("span"), n = document.createElement("b");
     const por = qtd => mudar(p, { itens: p.dados.itens.map((x, k) => k === i ? { ...x, qtd } : x) });
     n.textContent = e.qtd;
     caixa.className = "contador";
-    if (supervisando || travada(p, "mochila")) { caixa.append(n); return linhaCom(e, caixa, tudo(e)); }
+    if (supervisando || travada(p, "mochila")) {
+      caixa.append(n);
+      if (!supervisando) caixa.append(criarBotao("Descartar", "leve", `Descartar ${e.nome}`, async () => {
+        if (!await confirmar(`Descartar 1 ${e.nome}?`, "Não dá para desfazer.", "Descartar")) return;
+        await pedir(sb.rpc("descartar_item", { p_personagem: p.id, p_ref: e.id || e.nome }));
+        await atualizar();
+      }));
+      return linhaCom(e, caixa, tudo(e));
+    }
     caixa.append(criarBotao("−", "leve quadrado", `Menos ${e.nome}`, async () => {
       if (e.qtd > 1) return por(e.qtd - 1);
       if (await confirmar(`Tirar ${e.nome} da mochila?`, "É a última unidade.", "Tirar")) tirar(p, "itens", i);
-    }), n, criarBotao("+", "leve quadrado", `Mais ${e.nome}`, async () => { if (e.qtd < 9999) por(e.qtd + 1); }));
+    }), n, criarBotao("+", "leve quadrado", `Mais ${e.nome}`, async () => { if (e.qtd >= 9999) return; await conferirPeso(p, p.dados.itens.map((x, k) => k === i ? { ...x, qtd: e.qtd + 1 } : x), e.nome); por(e.qtd + 1); }));
     const li = linhaCom(e, caixa);
     li.firstChild.append(criarBotao("Editar", "texto", `Editar ${e.nome}`, async () => editar("itens", i)));
     return li;
@@ -224,7 +262,8 @@ function iniciarPersonagens() {
     const dura = !["vida", "mana"].includes(e.aumenta) && e.rodadas;
     return [`${soma}${dura ? ` por ${dura} rodada${dura > 1 ? "s" : ""}` : ""}`, e.usos && `${e.usos} uso${e.usos > 1 ? "s" : ""} por batalha`].filter(Boolean).join(", ");
   }
-  function resumo(e) {
+  const resumo = e => [numerosDe(e), e.peso != null && kg(e.peso)].filter(Boolean).join(", ");
+  function numerosDe(e) {
     const n = numeros(e), mana = e.pm ? `${e.pm} de Mana` : "";
     if (e.tipo === "arma") return [e.magica ? "Arma mágica" : "Arma", n && `${n} de dano`].filter(Boolean).join(", ");
     if (e.tipo === "escudo" || e.tipo === "armadura") return [e.tipo === "escudo" ? "Escudo" : "Armadura", n && `${n} de defesa`].filter(Boolean).join(", ");
@@ -269,7 +308,8 @@ function iniciarPersonagens() {
     editor.reset();
     $("editor-manual").hidden = true; $("editor-salvar").textContent = "Salvar";
     $("editor-titulo").textContent = campo === "itens" ? e ? "Item" : "Novo item" : e ? "Magia" : "Nova magia";
-    $("editor-qtd").hidden = campo !== "itens";
+    $("editor-qtd").hidden = $("editor-peso").hidden = campo !== "itens";
+    c.peso.required = campo === "itens"; c.peso.value = e && e.peso != null ? e.peso : "";
     opcoes(c.tipo, TIPOS[campo]);
     c.lados.value = 6;
     c.nome.value = nome || ""; c.quantos.value = editando.qtd = e ? e.qtd : 1;
@@ -340,13 +380,18 @@ function iniciarPersonagens() {
     if ((tipo === "ataque" || tipo === "arma") && c.golpe.value) novo.golpe = c.golpe.value;
     if (tipo === "arma" && c.magica.checked) novo.magica = true;
     if (tipo === "suporte" && c.protege.value) novo.protege = c.protege.value;
+    if (editando.campo === "itens") novo.peso = c.peso.valueAsNumber;
     if (editando.campo === "magias") novo.pm = n(c.pm);
     if (livre) { novo.aumenta = c.aumenta.value; novo.rodadas = n(c.rodadas); }
     else if (editando.campo === "itens") novo.habilidades = [...$("editor-habilidades").children].map(d =>
       Object.fromEntries(CAMPOS_HAB.filter(h => !d.querySelector(`[name=h-${h}]`).closest("[hidden]")).map(h => { const v = d.querySelector(`[name=h-${h}]`).value; return [h, TEXTOS.includes(h) ? v.trim() : +v || 0]; }))).filter(h => h.nome);
     if (editando.pedido) return executar($("editor-salvar"), async () => { await magias.aprovar(editando.pedido, novo); $("editor").close(); });
-    mudar(p, { [editando.campo]: k < 0 ? [...atual, novo] : atual.map((x, i) => i === k ? novo : x) });
-    $("editor").close();
+    const nova = k < 0 ? [...atual, novo] : atual.map((x, i) => i === k ? novo : x);
+    executar($("editor-salvar"), async () => {
+      if (editando.campo === "itens") await conferirPeso(p, nova, nome);
+      mudar(p, { [editando.campo]: nova });
+      $("editor").close();
+    });
   });
   $("editor-apagar").onclick = async () => {
     const p = lista.find(x => x.id === editando.p), nome = editando.original.nome;
@@ -531,7 +576,7 @@ function iniciarPersonagens() {
   window.addEventListener("beforeunload", ev => { if (enviando || Object.keys(pendentes).length) { gravar(); ev.preventDefault(); } });
 
   return {
-    buscar, salvar: gravar, aberta: oAberto, usarDoManual, abrir, abrirDoJogador, mostrarImagem, desenhar, numeros, efeito, resumo, porFoto, porBarra, blocoDaMorte, reduzir, abrirLink,
+    buscar, salvar: gravar, aberta: oAberto, usarDoManual, abrir, abrirDoJogador, mostrarImagem, desenhar, numeros, efeito, resumo, barrado, kg, porFoto, porBarra, blocoDaMorte, reduzir, abrirLink,
     lista: () => lista,
     entrar(id) { idSala = id; },
     sair() {

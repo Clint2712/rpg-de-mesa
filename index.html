@@ -78,7 +78,7 @@ textarea { font: inherit; color: inherit; background: var(--mesa); border: 1px s
 .foto { display: block; width: 68px; height: 68px; flex: none; border-radius: 50%; border: 2px solid var(--acao); object-fit: cover; background: #28453c; }
 .barra { position: relative; display: block; width: 100%; height: 1.15rem; border-radius: 1rem; overflow: hidden; background: #06100d; color: #fff; font: 700 .85rem/1.15rem "Alegreya Sans", system-ui, sans-serif; font-variant-numeric: lining-nums; text-align: center; }
 .barra i { position: absolute; inset: 0 auto 0 0; transition: width .25s; }
-.barra.pv i { background: #c93f33; } .barra.pm i { background: #2f74c0; }
+.barra.pv i { background: #c93f33; } .barra.pm i { background: #2f74c0; } .barra.peso i { background: linear-gradient(#fff3, transparent 45%, #0004), #96661c; } .barra.peso.cheio i { background: linear-gradient(#fff3, transparent 45%, #0004), #b3261e; }
 .barra span { position: relative; }
 .barra.grande { height: 1.9rem; font-size: 1.05rem; line-height: 1.9rem; }
 @media (prefers-reduced-motion: reduce) { .barra i { transition: none; } }
@@ -225,7 +225,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=38">
+<link rel="stylesheet" href="visual.css?v=39">
 </head>
 <body>
 <header>
@@ -373,6 +373,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
   <button id="abrir-mochila">
     <img id="rodape-mochila" src="visual/mochila.webp?v=38" alt="">
     Mochila
+    <span id="rodape-peso" class="barra peso" role="img"><i></i><span></span></span>
   </button>
 </nav>
 
@@ -702,6 +703,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
         <label>Nome<input name="nome" maxlength="60" autocomplete="off"></label>
         <label>Raça<input name="raca" maxlength="80" autocomplete="off"></label>
         <label>Kit<input name="kit" maxlength="80" autocomplete="off"></label>
+        <label>Classe<select name="classe"><option value="">Escolher</option><option value="guerreiro">Guerreiro</option><option value="mago">Mago</option><option value="clerigo">Clérigo</option><option value="especialista">Especialista</option></select></label>
         <div class="tres"><label>Idade<input name="idade" maxlength="20" autocomplete="off"></label><label>Altura<input name="altura" maxlength="20" autocomplete="off"></label><label>Peso<input name="peso" maxlength="20" autocomplete="off"></label></div></div></details>
       <details><summary>História</summary><div class="bloco"><textarea name="historia" rows="8" maxlength="20000" aria-label="História"></textarea></div></details>
     </div>
@@ -715,9 +717,11 @@ body:not(.supervisao) .com-supervisao { display: none; }
   <div class="bloco">
     <div class="cabeca"><h1 id="mochila-titulo">Mochila</h1><button class="leve" data-fechar>Fechar</button></div>
     <p id="mochila-dono" class="papel"></p>
+    <p class="erro aviso-janela" role="alert" hidden></p>
     <ul id="mochila-ofertas" class="ofertas"></ul>
     <p id="sem-itens" class="suave">A mochila está vazia.</p>
     <ul id="lista-itens"></ul>
+    <span id="mochila-peso" class="barra peso grande" role="img"><i></i><span></span></span>
     <div id="salvar-mochila" class="bloco"></div>
     <form id="form-item"><div class="junto"><input name="nome" maxlength="80" autocomplete="off" aria-label="Novo item" placeholder="Novo item"><button>Adicionar</button></div></form>
     <p class="estado suave" role="status"></p>
@@ -745,6 +749,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <label>Nome<input name="nome" maxlength="80" required autocomplete="off"></label>
       <label>Tipo<select name="tipo"></select></label>
       <div id="editor-qtd"><label for="editor-quantos">Quantidade</label><div class="junto"><button type="button" class="leve quadrado" data-passo="-1" aria-label="Diminuir a quantidade">−</button><input id="editor-quantos" name="quantos" type="number" inputmode="numeric" min="1" max="9999" value="1" required><button type="button" class="leve quadrado" data-passo="1" aria-label="Aumentar a quantidade">+</button></div></div>
+      <label id="editor-peso">Peso de cada um, em kg<input name="peso" type="number" inputmode="decimal" min="0" max="9999" step="0.01"></label>
       <label data-para="ataque">Soma com<select name="soma"><option value="pdf">PdF + Hab</option><option value="for">Força + Hab</option><option value="escolher">Força ou PdF, escolher na hora</option><option value="hab">Só Hab</option></select></label>
       <label data-para="item suporte">Efeito em quem recebe<select name="aumenta"></select></label>
       <div class="bloco" data-para="arma escudo armadura ataque item suporte"><p id="editor-numeros" class="suave"></p><div class="rolagem"><label>Quant.<input name="nd" type="number" inputmode="numeric" min="0" max="10" value="0" required></label><label>Dado<select name="lados"></select></label><label>Valor fixo<input name="fixo" type="number" inputmode="numeric" min="0" max="999" value="0" required></label></div></div>
@@ -800,24 +805,24 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=38"></script>
-<script src="supabase.js?v=38"></script>
-<script src="dados.js?v=38"></script>
-<script src="voz.js?v=38"></script>
-<script src="elementos.js?v=38"></script>
-<script src="sons.js?v=38"></script>
-<script src="efeitos.js?v=38"></script>
-<script src="morte.js?v=38"></script>
-<script src="sofrer.js?v=38"></script>
-<script src="magias.js?v=38"></script>
-<script src="personagens.js?v=38"></script>
-<script src="mapa.js?v=38"></script>
-<script src="manuais.js?v=38"></script>
-<script src="chat.js?v=38"></script>
-<script src="anotacoes.js?v=38"></script>
-<script src="combate.js?v=38"></script>
-<script src="acoes.js?v=38"></script>
-<script src="avisos.js?v=38"></script>
+<script src="config.js?v=39"></script>
+<script src="supabase.js?v=39"></script>
+<script src="dados.js?v=39"></script>
+<script src="voz.js?v=39"></script>
+<script src="elementos.js?v=39"></script>
+<script src="sons.js?v=39"></script>
+<script src="efeitos.js?v=39"></script>
+<script src="morte.js?v=39"></script>
+<script src="sofrer.js?v=39"></script>
+<script src="magias.js?v=39"></script>
+<script src="personagens.js?v=39"></script>
+<script src="mapa.js?v=39"></script>
+<script src="manuais.js?v=39"></script>
+<script src="chat.js?v=39"></script>
+<script src="anotacoes.js?v=39"></script>
+<script src="combate.js?v=39"></script>
+<script src="acoes.js?v=39"></script>
+<script src="avisos.js?v=39"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];
@@ -869,6 +874,8 @@ const ERROS = [
   ["SEM_VIDA", "Com 0 de Vida não dá para agir."],
   ["COMBATE_ACABOU", "O combate acabou. Falta só rolar o dado da morte."],
   ["CONTA_SOZINHO", "Durante o combate os turnos já contam sozinhos."],
+  ["PESO_AVISADO", "Passa do limite de peso. Descarte itens da mochila para levar este. O mestre foi avisado."],
+  ["PESO_DEMAIS", "Passa do limite de peso do personagem. É preciso descartar itens antes."],
   ["MOCHILA_SALVA", "A mochila está salva. Só o mestre pode liberar mudanças."],
   ["FICHA_SALVA", "A ficha está salva. Só o mestre pode liberar mudanças."],
   ["SEM_USOS", "Essa habilidade já foi usada o máximo de vezes nesta batalha."],
