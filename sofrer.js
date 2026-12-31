@@ -73,7 +73,7 @@ void main(){float menor=min(tela.x,tela.y);vec2 u=(gl_FragCoord.xy-.5*tela)/meno
   const alvo = {}, agora = {}, prontos = {}; for (const n of NOMES) alvo[n] = agora[n] = 0;
   const quieto = matchMedia("(prefers-reduced-motion: reduce)");
   let caixa, quadro, gl, aves, rodando = 0, antes = 0;
-  const AVE = `<img src="visual/passarinho.webp?v=34" alt=""><img class="asa" src="visual/passarinho.webp?v=34" alt="">`, ESTRELA = `<img src="visual/estrela.webp?v=34" alt="">`;
+  const AVE = `<img src="visual/passarinho.webp?v=36" alt=""><img class="asa" src="visual/passarinho.webp?v=36" alt="">`, ESTRELA = `<img src="visual/estrela.webp?v=36" alt="">`;
   const RASTRO = `<svg class="rastro" viewBox="0 0 440 150" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#ffd873" stroke-linecap="round"><ellipse cx="220" cy="75" rx="212" ry="56" stroke-width="2.2"/><ellipse cx="226" cy="78" rx="196" ry="44" stroke-width="1.4"/><ellipse cx="214" cy="72" rx="204" ry="66" stroke-width="1"/></g></svg>`;
   // Com o mapa aberto, o efeito fica dentro dele, abaixo dos botões; sem o mapa, por cima da página e acima do rodapé.
   function por() {
