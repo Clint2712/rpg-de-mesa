@@ -238,7 +238,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 #ficha.travada :is(form, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado), #mochila.travada :is(#form-item, .estado) { display: none; }
 #ficha.so-ler :is(form, #mais-magia, #lista-magias button, #trocar-foto, .ajuste button, #lista-equipamentos button, .estado) { display: none; }
 </style>
-<link rel="stylesheet" href="visual.css?v=44">
+<link rel="stylesheet" href="visual.css?v=45">
 </head>
 <body>
 <header>
@@ -311,13 +311,13 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <h2>Pedidos de magia</h2>
       <button id="abrir-pedidos"></button>
     </div>
-    <div class="bloco painel atalho">
+    <div class="bloco painel atalho maior">
       <img src="visual/chat.webp?v=38" alt="">
       <h2>Chat</h2>
       <p class="suave">Todos na sala veem todas as mensagens.</p>
       <button id="abrir-chat">Abrir chat<span class="novas" hidden></span></button>
     </div>
-    <div class="bloco painel atalho" id="painel-anotacoes" hidden>
+    <div class="bloco painel atalho maior" id="painel-anotacoes" hidden>
       <img src="visual/anotacoes.webp?v=38" alt="">
       <h2>Anotações do mestre</h2>
       <p class="suave"><span class="sem-supervisao">Só você vê. </span>Os jogadores não veem nem o que está escrito sobre eles.</p>
@@ -328,6 +328,12 @@ body:not(.supervisao) .com-supervisao { display: none; }
       <h2>Mapa</h2>
       <p id="texto-mapa" class="suave"></p>
       <button id="abrir-mapa">Abrir mapa</button>
+    </div>
+    <div class="bloco painel atalho">
+      <img src="visual/combate.webp?v=45" alt="">
+      <h2>Combate</h2>
+      <p class="suave">Iniciativa, turnos, ataque e defesa, sem precisar abrir o mapa.</p>
+      <button id="abrir-combate">Abrir combate<span class="novas" hidden></span></button>
     </div>
     <div class="bloco painel atalho">
       <img src="visual/manuais.webp?v=38" alt="">
@@ -668,7 +674,7 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <dialog id="chat" class="cheia" aria-labelledby="chat-titulo">
-  <div class="cabeca"><h1 id="chat-titulo">Chat</h1><button class="leve" data-fechar>Fechar</button></div>
+  <div class="cabeca"><h1 id="chat-titulo">Chat</h1><button class="leve" id="chat-abrir-combate">Combate<span class="novas" hidden></span></button><button class="leve" data-fechar>Fechar</button></div>
   <p id="sem-mensagens" class="suave">Nenhuma mensagem ainda.</p>
   <ul id="mensagens" role="log" aria-label="Mensagens da sala" tabindex="0"></ul>
   <p class="erro aviso-janela" role="alert" hidden></p>
@@ -876,25 +882,25 @@ body:not(.supervisao) .com-supervisao { display: none; }
 </dialog>
 
 <!-- Ao publicar mudança em qualquer .js ou no visual.css, aumente o v: sem isso o celular pode misturar arquivos novos e antigos por 10 minutos. -->
-<script src="config.js?v=44"></script>
-<script src="supabase.js?v=44"></script>
-<script src="dados.js?v=44"></script>
-<script src="voz.js?v=44"></script>
-<script src="elementos.js?v=44"></script>
-<script src="sons.js?v=44"></script>
-<script src="efeitos.js?v=44"></script>
-<script src="morte.js?v=44"></script>
-<script src="sofrer.js?v=44"></script>
-<script src="magias.js?v=44"></script>
-<script src="personagens.js?v=44"></script>
-<script src="mapa.js?v=44"></script>
-<script src="manuais.js?v=44"></script>
-<script src="chat.js?v=44"></script>
-<script src="anotacoes.js?v=44"></script>
-<script src="combate.js?v=44"></script>
-<script src="acoes.js?v=44"></script>
-<script src="loja.js?v=44"></script>
-<script src="avisos.js?v=44"></script>
+<script src="config.js?v=45"></script>
+<script src="supabase.js?v=45"></script>
+<script src="dados.js?v=45"></script>
+<script src="voz.js?v=45"></script>
+<script src="elementos.js?v=45"></script>
+<script src="sons.js?v=45"></script>
+<script src="efeitos.js?v=45"></script>
+<script src="morte.js?v=45"></script>
+<script src="sofrer.js?v=45"></script>
+<script src="magias.js?v=45"></script>
+<script src="personagens.js?v=45"></script>
+<script src="mapa.js?v=45"></script>
+<script src="manuais.js?v=45"></script>
+<script src="chat.js?v=45"></script>
+<script src="anotacoes.js?v=45"></script>
+<script src="combate.js?v=45"></script>
+<script src="acoes.js?v=45"></script>
+<script src="loja.js?v=45"></script>
+<script src="avisos.js?v=45"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TELAS = ["config", "entrar", "salas", "sala"];

@@ -109,8 +109,13 @@ section { gap: 14px; }
 #tela-sala { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 #tela-sala > * { grid-column: 1 / -1; }
 #tela-sala > .atalho { grid-column: span 2; justify-items: center; align-content: center; gap: .1rem; padding: .8rem .3rem .7rem; text-align: center; }
-#tela-sala:has(#painel-anotacoes:not([hidden])) > .atalho { grid-column: span 3; }
-@media (min-width: 761px) { #tela-sala:has(#painel-anotacoes:not([hidden])) { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+/* Mestre: cinco atalhos, dois em cima e três embaixo. Jogador, sem as anotações: quatro, dois a dois. No computador, todos numa linha. */
+#tela-sala > .atalho.maior, #tela-sala:has(#painel-anotacoes[hidden]) > .atalho { grid-column: span 3; }
+@media (min-width: 761px) {
+  #tela-sala { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+  #tela-sala > .atalho.atalho { grid-column: span 4; padding-inline: 1.2rem; }
+  #tela-sala:has(#painel-anotacoes[hidden]) > .atalho.atalho { grid-column: span 5; }
+}
 .atalho > img { width: 58px; height: 58px; filter: drop-shadow(0 3px 3px #000b); }
 .painel h2 { text-shadow: 0 2px 3px #000; }
 #tela-sala > .atalho:active { translate: 0 2px; }
@@ -143,6 +148,7 @@ section { gap: 14px; }
 .cheia .cabeca [data-fechar] { align-self: flex-start; flex: none; }
 .cheia h1 { font-size: 2.1rem; }
 .cheia .bloco > h2 { padding-bottom: .3rem; border-bottom: 1px solid; border-image: linear-gradient(90deg, #b08a4e, #b08a4e59 70%, transparent) 1; }
+#chat .cabeca h1 { margin-right: auto; } #chat-abrir-combate { align-self: flex-start; flex: none; } #chat-abrir-combate .novas { margin-left: .4rem; }
 #chat .cabeca { flex: none; margin: 0; min-height: 150px; padding: .7rem 1rem; }
 @media (max-height: 560px) { .cheia .cabeca, .cheia .bloco > .cabeca, #chat .cabeca { min-height: 0; } }
 #leitor .cabeca { border-bottom: 1px solid var(--acao); }
