@@ -6,6 +6,7 @@ function iniciarCombate() {
   let idSala = null, ataques = [], fichas = {}, primeira = true, pedido = 0;
   let turno = null;               // o combate em andamento, com a ordem e de quem é a vez
   let recebido = null;            // o que acabou de chegar do servidor e ainda espera o dado parar
+  const ENTRADAS = ["mapa-abrir-combate", "abrir-combate", "chat-abrir-combate"]; // mapa, tela da mesa e chat
   let vista = null;               // "turnos", "atacar", "magia", "item", "trocar" ou o número do ataque que está na tela
   let mostrarDepois = null;       // o ataque que acabei de fazer, para voltar à tela quando o dado parar
   let premiados = [];             // jogadores do combate que acabou, até o mestre dar a experiência
@@ -258,8 +259,8 @@ function iniciarCombate() {
     desenharReforco(); desenharConvite();
     if (primeira) for (const a of ataques) if (a.estado !== "esperando") vistos.add(chave(a));
     primeira = false;
-    const n = ataques.filter(esperaDefesa).length + (chaveTurno() ? 1 : 0), aviso = $("mapa-abrir-combate").querySelector(".novas");
-    aviso.textContent = n; aviso.hidden = !n;
+    const n = ataques.filter(esperaDefesa).length + (chaveTurno() ? 1 : 0), avisos = ENTRADAS.map(e => $(e).querySelector(".novas"));
+    for (const aviso of avisos) { aviso.textContent = n; aviso.hidden = !n; }
     const defesa = ataques.find(x => !vistos.has(chave(x)) && esperaDefesa(x));
     refazerConta();
     if (typeof vista === "number") desenhar();
@@ -332,6 +333,7 @@ function iniciarCombate() {
     if (!janela.open) {
       janela.showModal();
       if ($("oferta").open) { $("oferta").close(); $("oferta").showModal(); } // a pergunta da troca fica por cima
+      mapa.buscarPecas().then(() => { if (vista === "turnos") desenhar(); }).catch(avisar); // abriu sozinho, com o mapa fechado
     }
     if (outra) { janela.scrollTop = 0; efeitosNaConta = efeitosDe(); pedirReforco().catch(avisar); }
   }
@@ -668,7 +670,7 @@ function iniciarCombate() {
     $("combate-titulo").textContent = "Iniciar combate";
     $("combate-morrendo").replaceChildren(...personagens.lista().filter(p => p.jogador_id && p.morre_em).map(p => { const d = document.createElement("div"); d.className = "opcao bloco"; d.append(...personagens.blocoDaMorte(p)); return d; }));
     const gente = [...new Map(mapa.pecas().filter(p => p.personagem).map(p => [p.personagem, p])).values()];
-    participantes ??= new Set(gente.filter(p => !p.oculta).map(p => p.personagem));
+    if (gente.length) participantes ??= new Set(gente.filter(p => !p.oculta).map(p => p.personagem));
     $("iniciar-quem").replaceChildren(...gente.length ? gente.map(p => escolha({ nome: p.nome, foto: p.foto, inimigo: !p.jogador }, participantes.has(p.personagem), () => {
       if (!participantes.delete(p.personagem)) participantes.add(p.personagem);
       desenharInicio();
@@ -784,7 +786,7 @@ function iniciarCombate() {
   }
   async function agir(funcao, dados) { await pedir(sb.rpc(funcao, dados)); await depois(null); }
   for (const b of iniciar.querySelectorAll("[data-maior]")) b.onclick = () => { maior = b.dataset.maior === "1"; desenharInicio(); };
-  aoEnviar("form-iniciar", c => agir("comecar_combate", { p_sala: sala.id, p_personagens: [...participantes], p_lados: +c.lados.value, p_maior: maior }));
+  aoEnviar("form-iniciar", c => agir("comecar_combate", { p_sala: sala.id, p_personagens: [...participantes || []], p_lados: +c.lados.value, p_maior: maior }));
   $("atacar-avulso").onclick = () => abrir("atacar");
   suporte.elements.ref.onchange = desenharSuporte;
   aoEnviar("form-suporte", c => {
@@ -827,9 +829,9 @@ function iniciarCombate() {
     await pedir(sb.rpc("criar_personagem", { p_sala: sala.id, p_jogador: eu.id }));
     await personagens.buscar(sala.id);
   }
-  $("mapa-abrir-combate").onclick = ev => executar(ev.currentTarget, async () => {
+  for (const e of ENTRADAS) $(e).onclick = ev => executar(ev.currentTarget, async () => {
     if (supervisando && !turno) throw "SEM_COMBATE";
-    await garantirFicha();
+    await Promise.all([garantirFicha(), mapa.buscarPecas()]);
     abrir(turno || mestre() ? "turnos" : "atacar");
   });
 

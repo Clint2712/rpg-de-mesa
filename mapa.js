@@ -15,8 +15,19 @@ function iniciarMapa() {
   const naTela = el => el.getBoundingClientRect();
 
   // ---------- Buscar ----------
+  // Com o mapa fechado, o combate aberto pela mesa ou pelo chat ainda precisa saber quem está nele.
+  let fora = null;
+  async function buscarFora(id) {
+    const novo = await pedir(sb.rpc("ver_mapa", { p_sala: id, p_mapa: mestre() ? escolhido : null, p_marca: fora && fora.marca }));
+    if (idSala !== id || aberto()) return;
+    if (!novo && mestre() && escolhido) { escolhido = null; return buscarFora(id); }
+    if (novo && fora && novo.marca === fora.marca) return;
+    if (supervisando && novo) for (const p of novo.pecas) p.minha = false;
+    fora = novo;
+  }
   async function buscar(id) {
-    if (idSala !== id || !aberto()) return;
+    if (idSala !== id) return;
+    if (!aberto()) return $("combate").open ? buscarFora(id) : undefined;
     const antes = versao, pedido = mestre() ? escolhido : null;
     const novo = await pedir(sb.rpc("ver_mapa", { p_sala: id, p_mapa: pedido, p_marca: m && m.marca }));
     if (idSala !== id || versao !== antes) return; // mexeu no mapa enquanto a busca vinha
@@ -389,7 +400,7 @@ function iniciarMapa() {
   $("mapa").addEventListener("close", () => {
     for (const j of ["dados-mapa", "mapas", "pecas", "mapa-form", "acoes"]) if ($(j).open) $(j).close();
     for (const [marca, e] of lugares.splice(0)) marca.replaceWith(e);
-    m = selecionada = medida = null; largar(); dedos.clear();
+    fora = m; m = selecionada = medida = null; largar(); dedos.clear();
     $("mapa-imagem").removeAttribute("src");
     if (sala) desenharBotao();
   });
@@ -575,7 +586,7 @@ function iniciarMapa() {
   $("novo-mapa").onclick = ev => executar(ev.currentTarget, () => abrirForm(null));
 
   return {
-    buscar, desenharBotao, pecas: () => m ? m.pecas : [], batalha: () => !!m && m.tipo === "batalha",
+    buscar, desenharBotao, pecas: () => (m || !aberto() && fora || { pecas: [] }).pecas, buscarPecas: async () => { if (!aberto()) await buscarFora(idSala); }, batalha: () => !!m && m.tipo === "batalha",
     andar(id) { ferramenta = "mover"; medida = null; selecionada = id; desenhar(); },
     esconder: p => mudar("esconder_peca", { p_peca: p.id, p_oculta: !p.oculta }),
     tirar: p => mudar("tirar_peca", { p_peca: p.id }),
@@ -585,6 +596,6 @@ function iniciarMapa() {
       canal.on("broadcast", { event: "pedir-visao" }, () => { if (mestre()) enviarVisao(); });
     },
     pedirVisao,
-    sair() { if (aberto()) $("mapa").close(); clearTimeout(espera); idSala = escolhido = combinada = espera = null; }
+    sair() { if (aberto()) $("mapa").close(); clearTimeout(espera); idSala = escolhido = combinada = espera = fora = null; }
   };
 }
