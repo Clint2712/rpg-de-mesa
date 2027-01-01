@@ -25,7 +25,7 @@ body:has(#tela-sala:not([hidden])), #dados-mapa {
 #ficha, #foto {
   --mesa: #0d1517; --painel: #1a262a; --claro: #29393e; --linha: #6a5a3e; --borda: #9a7c4a; --suave: #bfc0b3; --cena: url("visual/orc.webp?v=38"); --cor: url("visual/cor-orc.webp?v=38"); --lugar: 50% 20% / cover;
 }
-#mochila, #loja, #editor, #pecas, #mapas, #mapa-form {
+#mochila, #loja, #bestiario, #monstro, #editor, #pecas, #mapas, #mapa-form {
   --mesa: #09140d; --painel: #15271c; --claro: #254029; --linha: #5f5a38; --borda: #9a7c4a; --suave: #bccab0; --cena: url("visual/elfa.webp?v=38"); --cor: url("visual/cor-elfa.webp?v=38"); --lugar: 50% 12% / cover;
 }
 

@@ -427,7 +427,7 @@ function iniciarMapa() {
       }
       const b = criarBotao(jaTem ? npc ? "Colocar outro" : "No mapa" : "Colocar", jaTem ? "leve" : "", `Colocar ${nome}`, async () => {
         $("pecas").close();
-        await colocar(await id());
+        await colocar([await id()]);
       });
       b.disabled = jaTem && !npc;
       li.append(img, n);
@@ -456,9 +456,17 @@ function iniciarMapa() {
     desenharOpcoes();
     $("pecas-npcs").lastElementChild.scrollIntoView({ block: "nearest" });
   });
+  $("pecas-bestiario").onclick = ev => executar(ev.currentTarget, () => bestiario.abrir({
+    vagas: () => 100 - m.pecas.length,
+    colocar: novos => { $("pecas").close(); return colocar(novos); }
+  }));
   $("ficha").addEventListener("close", () => { if (m && $("pecas").open) desenharOpcoes(); }); // nome ou foto podem ter mudado
   // Entra no quadrado livre mais perto do meio da tela.
-  async function colocar(personagem) {
+  async function colocar(novos) {
+    for (const p of novos) await colocarUm(p);
+    await personagens.buscar(sala.id);
+  }
+  async function colocarUm(personagem) {
     const r = naTela(area), meio = noMapa({ x: r.width / 2, y: r.height / 2 });
     const cx = Math.max(0, Math.min(m.cols - 1, Math.floor(meio.x))), cy = Math.max(0, Math.min(m.linhas - 1, Math.floor(meio.y)));
     let melhor = null;
@@ -469,7 +477,6 @@ function iniciarMapa() {
     melhor ??= { x: cx, y: cy };
     ferramenta = "mover";
     await mudar("colocar_peca", { p_mapa: m.id, p_personagem: personagem, p_x: melhor.x, p_y: melhor.y });
-    await personagens.buscar(sala.id);
   }
 
   // ---------- Mapas (mestre) ----------
